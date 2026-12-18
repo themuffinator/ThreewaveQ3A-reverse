@@ -161,8 +161,13 @@ void P_WorldEffects( gentity_t *ent ) {
 				G_AddEvent( ent, EV_POWERUP_BATTLESUIT, 0 );
 			} else {
 				if (ent->watertype & CONTENTS_LAVA) {
-					G_Damage (ent, NULL, NULL, NULL, NULL, 
-						30*waterlevel, 0, MOD_LAVA);
+					if ( g_gametype.integer == GT_CCTF || level.isLithium || g_gametype.integer == GT_ARENA ) {
+						G_Damage (ent, NULL, NULL, NULL, NULL,
+							20 * ( waterlevel / 2 ), 0, MOD_LAVA);
+					} else {
+						G_Damage (ent, NULL, NULL, NULL, NULL,
+							30 * waterlevel, 0, MOD_LAVA);
+					}
 				}
 
 				if (ent->watertype & CONTENTS_SLIME) {
@@ -473,6 +478,11 @@ qboolean ClientInactivityTimer( gclient_t *client ) {
 		client->inactivityTime = level.time + g_inactivity.integer * 1000;
 		client->inactivityWarning = qfalse;
 	} else if ( !client->pers.localClient ) {
+		if ( g_matchMode.integer ) {
+			client->inactivityTime = level.time + 60 * 1000;
+			client->inactivityWarning = qfalse;
+			return qtrue;
+		}
 		if ( level.time > client->inactivityTime ) {
 			trap_DropClient( client - level.clients, "Dropped due to inactivity" );
 			return qfalse;

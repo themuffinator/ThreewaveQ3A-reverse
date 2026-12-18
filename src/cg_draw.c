@@ -1531,6 +1531,10 @@ static float CG_DrawAttacker( float y ) {
 		return y;
 	}
 
+	if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && cg.ctfsCountdownEnd > cg.time ) {
+		return y;
+	}
+
 	clientNum = cg.predictedPlayerState.persistant[PERS_ATTACKER];
 	if ( clientNum < 0 || clientNum >= MAX_CLIENTS || clientNum == cg.snap->ps.clientNum ) {
 		return y;
@@ -3716,6 +3720,10 @@ static void CG_DrawAmmoWarning( void ) {
 	}
 
 	if ( !cg.lowAmmoWarning ) {
+		return;
+	}
+
+	if ( cgs.gametype == GT_PORTAL ) {
 		return;
 	}
 

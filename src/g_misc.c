@@ -91,6 +91,32 @@ void TeleportPlayer( gentity_t *player, vec3_t origin, vec3_t angles ) {
 		}
 	}
 
+	if ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) {
+		int i;
+		for ( i = 0; i < g_maxclients.integer; i++ ) {
+			gentity_t *other = &g_entities[i];
+			if ( !other->client ) {
+				continue;
+			}
+			if ( !other->client->pers.connected ) {
+				continue;
+			}
+			if ( !other->inuse ) {
+				continue;
+			}
+			if ( !other->client->hook ) {
+				continue;
+			}
+			if ( !other->client->hook->enemy ) {
+				continue;
+			}
+			if ( other->client->hook->enemy == player ) {
+				// Retail passes `other` (not `other->client->hook`) to Weapon_HookRelease.
+				Weapon_HookRelease( other );
+			}
+		}
+	}
+
 	// unlink to make sure it can't possibly interfere with G_KillBox
 	trap_UnlinkEntity (player);
 

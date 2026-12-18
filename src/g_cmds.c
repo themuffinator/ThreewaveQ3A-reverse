@@ -776,6 +776,7 @@ char *ConcatArgs( int start ) {
 	char		arg[MAX_STRING_CHARS];
 
 	len = 0;
+	memset( line, 0, sizeof( line ) );
 	c = trap_Argc();
 	for ( i = start; i < c; i++ ) {
 		trap_Argv( i, arg, sizeof( arg ) );

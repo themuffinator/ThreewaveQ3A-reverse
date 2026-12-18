@@ -200,7 +200,7 @@ void TossClientItems( gentity_t *self ) {
 						self->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
 					}
 					self->client->ps.powerups[item->giTag] = -666;
-					self->client->lastMessageTime = level.time + 1000;
+					self->client->runeCooldownTime = level.time + 1000;
 					continue;
 				}
 				drop = Drop_Item( self, item, angle );
@@ -367,6 +367,20 @@ body_die
 ==================
 */
 void body_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int meansOfDeath ) {
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		int vampDmg = ( damage > self->health - GIB_HEALTH ) ? ( self->health - GIB_HEALTH ) : damage;
+		if ( 0.75f * vampDmg > 0 && attacker && attacker->client &&
+			attacker->client->ps.powerups[PW_VAMPIRE] > 0 &&
+			attacker->health < 125 ) {
+			G_AddEvent( attacker, EV_VMP_CCTF, 0 );
+			attacker->health = (int)( attacker->health + 0.75f * vampDmg );
+			if ( attacker->health > 125 ) {
+				attacker->health = 125;
+			}
+			attacker->client->ps.stats[STAT_HEALTH] = attacker->health;
+		}
+	}
+
 	if ( self->health > GIB_HEALTH ) {
 		return;
 	}

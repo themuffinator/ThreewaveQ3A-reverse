@@ -1173,6 +1173,9 @@ static void CG_PlayerAnimation( centity_t *cent, int *legsOld, int *legs, float 
 
 	if ( cent->currentState.powerups & ( 1 << PW_HASTE ) ) {
 		speedScale = 1.5;
+	} else if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) &&
+		( cent->currentState.powerups & ( 1 << PW_HASTE_RUNE ) ) ) {
+		speedScale = 1.1;
 	} else {
 		speedScale = 1;
 	}

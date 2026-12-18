@@ -98,11 +98,13 @@ UI_RemoveBotsMenu_SetBotNames
 static void UI_RemoveBotsMenu_SetBotNames( void ) {
 	int		n;
 	char	info[MAX_INFO_STRING];
+	char	namebuf[64];
 
 	for ( n = 0; (n < 7) && (removeBotsMenuInfo.baseBotNum + n < removeBotsMenuInfo.numBots); n++ ) {
 		trap_GetConfigString( CS_PLAYERS + removeBotsMenuInfo.botClientNums[removeBotsMenuInfo.baseBotNum + n], info, MAX_INFO_STRING );
-		Q_strncpyz( removeBotsMenuInfo.botnames[n], Info_ValueForKey( info, "n" ), sizeof(removeBotsMenuInfo.botnames[n]) );
-		Q_CleanStr( removeBotsMenuInfo.botnames[n] );
+		Q_strncpyz( namebuf, Info_ValueForKey( info, "n" ), sizeof( namebuf ) );
+		Q_CleanStr( namebuf );
+		Q_strncpyz( removeBotsMenuInfo.botnames[n], namebuf, sizeof(removeBotsMenuInfo.botnames[n]) );
 	}
 }
 

@@ -44,6 +44,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define	RESPAWN_POWERUP		120
 
 static int numSillyQuads = 0;
+static int totalSillyQuads = 0;
 static gentity_t *lastSillyQuad = NULL;
 static int runeSpawnDir = 0;
 static int lastRuneTeam = -1;
@@ -658,7 +659,7 @@ void RespawnItem( gentity_t *ent ) {
 		if ( numSillyQuads >= 1 ) {
 			return;
 		}
-		if ( ( (int)( random() * 10.0f ) % 2 ) != 0 ) {
+		if ( ( (int)( random() * 10.0f ) % 2 ) == 0 ) {
 			return;
 		}
 		lastSillyQuad = ent;
@@ -689,6 +690,10 @@ void RespawnItem( gentity_t *ent ) {
 
 		for ( count = 0, ent = master; count < choice; ent = ent->teamchain, count++ )
 			;
+	}
+
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		ent->s.clientNum = -1;
 	}
 
 	ent->r.contents = CONTENTS_TRIGGER;
@@ -723,7 +728,9 @@ void RespawnItem( gentity_t *ent ) {
 	}
 
 	// play the normal respawn sound only to nearby clients
-	G_AddEvent( ent, EV_ITEM_RESPAWN, 0 );
+	if ( g_gametype.integer != GT_PORTAL ) {
+		G_AddEvent( ent, EV_ITEM_RESPAWN, 0 );
+	}
 
 	ent->nextthink = 0;
 }
@@ -1676,15 +1683,8 @@ G_ItemDisabled
 int G_ItemDisabled( gitem_t *item ) {
 	char name[128];
 
-	if ( G_IsRuneItem( item ) ) {
-		if ( !g_runes.integer ) {
-			return qtrue;
-		}
-		if ( g_gametype.integer == GT_CCTF &&
-			!g_cctfNewRunes.integer &&
-			( item->giTag == PW_VAMPIRE || item->giTag == PW_GRAPPLE_RUNE ) ) {
-			return qtrue;
-		}
+	if ( g_gametype.integer == GT_PORTAL || g_gametype.integer == GT_CCTF ) {
+		return 0;
 	}
 
 	Com_sprintf(name, sizeof(name), "disable_%s", item->classname);
@@ -1709,6 +1709,10 @@ void G_SpawnItem (gentity_t *ent, gitem_t *item) {
 	if ( G_ItemDisabled(item) )
 		return;
 
+	if ( g_gametype.integer == GT_PORTAL && item->giTag == PW_SILLYQUAD ) {
+		totalSillyQuads++;
+	}
+
 	ent->item = item;
 	// some movers spawn on the second frame, so delay item
 	// spawns until the third frame so they can ride trains
@@ -1717,14 +1721,16 @@ void G_SpawnItem (gentity_t *ent, gitem_t *item) {
 
 	ent->physicsBounce = 0.50;		// items are bouncy
 
-	if ( item->giType == IT_POWERUP ) {
+	if ( item->giType == IT_POWERUP && item->giType != IT_TEAM && g_gametype.integer != GT_PORTAL ) {
 		G_SoundIndex( "sound/items/poweruprespawn.wav" );
 		G_SpawnFloat( "noglobalsound", "0", &ent->speed);
 	}
 
+#ifdef MISSIONPACK
 	if ( item->giType == IT_PERSISTANT_POWERUP ) {
 		ent->s.generic1 = ent->spawnflags;
 	}
+#endif
 }
 
 

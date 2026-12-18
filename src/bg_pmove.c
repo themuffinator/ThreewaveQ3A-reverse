@@ -988,6 +988,10 @@ static void PM_CrashLand( void ) {
 	vel = pml.previous_velocity[2];
 	acc = -pm->ps->gravity;
 
+	if ( vel >= 0 ) {
+		return;
+	}
+
 	a = acc / 2;
 	b = vel;
 	c = -dist;
@@ -1028,7 +1032,9 @@ static void PM_CrashLand( void ) {
 	// SURF_NODAMAGE is used for bounce pads where you don't ever
 	// want to take damage or play a crunch sound
 	if ( !(pml.groundTrace.surfaceFlags & SURF_NODAMAGE) )  {
-		if ( delta > 60 ) {
+		if ( pm->ps->stats[STAT_HEALTH] <= 0 ) {
+			PM_AddEvent( EV_FALL_SHORT );
+		} else if ( delta > 60 ) {
 			PM_AddEvent( EV_FALL_FAR );
 		} else if ( delta > 40 ) {
 			// this is a pain grunt, so don't play it if dead
@@ -1311,8 +1317,8 @@ static void PM_CheckDuck (void)
 		pm->ps->viewheight = CROUCH_VIEWHEIGHT;
 		return;
 	}
-	pm->ps->pm_flags &= ~PMF_INVULEXPAND;
 #endif
+	pm->ps->pm_flags &= ~PMF_INVULEXPAND;
 
 	pm->mins[0] = -15;
 	pm->mins[1] = -15;

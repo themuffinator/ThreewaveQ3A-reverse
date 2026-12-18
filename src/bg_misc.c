@@ -1483,7 +1483,7 @@ void BG_TouchJumpPad( playerState_t *ps, entityState_t *jumppad ) {
 	int effectNum;
 
 	// spectators don't use jump pads
-	if ( ps->pm_type != PM_NORMAL ) {
+	if ( ps->pm_type != PM_FREEZE_WEAPONS && ps->pm_type != PM_NORMAL ) {
 		return;
 	}
 
@@ -1562,16 +1562,18 @@ void BG_PlayerStateToEntityState( playerState_t *ps, entityState_t *s, qboolean 
 	if ( ps->externalEvent ) {
 		s->event = ps->externalEvent;
 		s->eventParm = ps->externalEventParm;
-	} else if ( ps->entityEventSequence < ps->eventSequence ) {
+	} else {
 		int		seq;
 
 		if ( ps->entityEventSequence < ps->eventSequence - MAX_PS_EVENTS) {
 			ps->entityEventSequence = ps->eventSequence - MAX_PS_EVENTS;
 		}
-		seq = ps->entityEventSequence & (MAX_PS_EVENTS-1);
+		seq = (ps->entityEventSequence-1) & (MAX_PS_EVENTS-1);
 		s->event = ps->events[ seq ] | ( ( ps->entityEventSequence & 3 ) << 8 );
 		s->eventParm = ps->eventParms[ seq ];
-		ps->entityEventSequence++;
+		if ( ps->entityEventSequence < ps->eventSequence ) {
+			ps->entityEventSequence++;
+		}
 	}
 
 	s->weapon = ps->weapon;
@@ -1648,16 +1650,18 @@ void BG_PlayerStateToEntityStateExtraPolate( playerState_t *ps, entityState_t *s
 	if ( ps->externalEvent ) {
 		s->event = ps->externalEvent;
 		s->eventParm = ps->externalEventParm;
-	} else if ( ps->entityEventSequence < ps->eventSequence ) {
+	} else {
 		int		seq;
 
 		if ( ps->entityEventSequence < ps->eventSequence - MAX_PS_EVENTS) {
 			ps->entityEventSequence = ps->eventSequence - MAX_PS_EVENTS;
 		}
-		seq = ps->entityEventSequence & (MAX_PS_EVENTS-1);
+		seq = (ps->entityEventSequence-1) & (MAX_PS_EVENTS-1);
 		s->event = ps->events[ seq ] | ( ( ps->entityEventSequence & 3 ) << 8 );
 		s->eventParm = ps->eventParms[ seq ];
-		ps->entityEventSequence++;
+		if ( ps->entityEventSequence < ps->eventSequence ) {
+			ps->entityEventSequence++;
+		}
 	}
 
 	s->weapon = ps->weapon;

@@ -1167,6 +1167,22 @@ static void G_InitPortalConfigstrings( void ) {
 
 		if ( portalNum >= 1 && portalNum <= 64 ) {
 			if ( strlen( cv->string ) > 0 ) {
+				const char *info;
+				char *longname;
+				char *author;
+
+				info = G_GetArenaInfoByMap( cv->string );
+				if ( info ) {
+					longname = Info_ValueForKey( info, "longname" );
+					if ( strstr( info, "author" ) ) {
+						author = Info_ValueForKey( info, "author" );
+					} else {
+						author = "none";
+					}
+				} else {
+					longname = "none";
+					author = "none";
+				}
 				trap_SetConfigstring( CS_PORTALS + portalNum - 1,
 					va( "\\e\\%i\\m\\%s\\a\\%i\\v\\0", i, cv->string, ent->s.generic1 ) );
 			}
@@ -2801,6 +2817,7 @@ void SendScoreboardMessageToAllClients( void ) {
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		if ( level.clients[ i ].pers.connected == CON_CONNECTED ) {
 			DeathmatchScoreboardMessage( g_entities + i );
+			G_SendScoreStats( g_entities + i );
 		}
 	}
 }
@@ -2850,7 +2867,15 @@ void FindIntermissionPoint( void ) {
 	vec3_t		dir;
 
 	// find the intermission spot
-	ent = G_Find (NULL, FOFS(classname), "info_player_intermission");
+	ent = NULL;
+	while ( ( ent = G_Find (ent, FOFS(classname), "info_player_intermission") ) != NULL ) {
+		if ( !level.hasArenaConfig ) {
+			break;
+		}
+		if ( ent->arena == level.arenaConfig.arenas[level.selectedArena].number ) {
+			break;
+		}
+	}
 	if ( !ent ) {	// the map creator forgot to put in an intermission point...
 		SelectSpawnPoint ( vec3_origin, level.intermission_origin, level.intermission_angle );
 	} else {
@@ -3598,17 +3623,30 @@ FUNCTIONS CALLED EVERY FRAME
 
 
 static void G_ResetCTFSRoundTimer( void ) {
+	int			i;
+	gentity_t	*ent;
+
+	for ( i = 0; i < g_maxclients.integer; i++ ) {
+		ent = &g_entities[i];
+		if ( !ent->client ) {
+			continue;
+		}
+		if ( ent->client->pers.connected == CON_DISCONNECTED ) {
+			continue;
+		}
+		if ( !ent->inuse ) {
+			continue;
+		}
+		if ( ent->client->ps.powerups[PW_BLUEFLAG] ) {
+			ent->client->ps.powerups[PW_BLUEFLAG] = 0;
+		}
+		if ( ent->client->ps.powerups[PW_REDFLAG] ) {
+			ent->client->ps.powerups[PW_REDFLAG] = 0;
+		}
+	}
+
 	level.lastRoundWinner = level.roundWinner;
 	trap_SetConfigstring( CS_TIMER, va( "duration\\%d\\start\\0", g_ctfsRoundTimeLimit.integer ) );
-}
-
-static void G_ClearCTFSRoundFlags( void ) {
-	int i;
-	for ( i = 0; i < g_maxclients.integer; i++ ) {
-		level.clients[i].ps.powerups[PW_REDFLAG] = 0;
-		level.clients[i].ps.powerups[PW_BLUEFLAG] = 0;
-		level.clients[i].ps.powerups[PW_NEUTRALFLAG] = 0;
-	}
 }
 
 static qboolean CheckCTFSExitRules( void ) {
@@ -3869,7 +3907,6 @@ static void CheckCTFS( void ) {
 			level.roundWinner = defTeam;
 			trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, defTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			G_ResetCTFSRoundTimer();
-			G_ClearCTFSRoundFlags();
 			CalculateRanks();
 			return;
 		}
@@ -3883,7 +3920,6 @@ static void CheckCTFS( void ) {
 				trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, defTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			}
 			G_ResetCTFSRoundTimer();
-			G_ClearCTFSRoundFlags();
 			level.roundNextStartTime = level.time + 2000;
 			CalculateRanks();
 			return;
@@ -3893,7 +3929,6 @@ static void CheckCTFS( void ) {
 			level.roundWinner = defTeam;
 			trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, defTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			G_ResetCTFSRoundTimer();
-			G_ClearCTFSRoundFlags();
 			CalculateRanks();
 			return;
 		}
@@ -3904,7 +3939,6 @@ static void CheckCTFS( void ) {
 			level.scoreDirty = qtrue;
 			trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, offTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			G_ResetCTFSRoundTimer();
-			G_ClearCTFSRoundFlags();
 			CalculateRanks();
 			return;
 		}

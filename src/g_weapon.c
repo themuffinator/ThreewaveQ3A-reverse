@@ -199,6 +199,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage ) {
 	gentity_t	*tent;
 	gentity_t	*traceEnt;
 	int			i, passent;
+	qboolean	isFlesh = qfalse;
 
 	damage *= s_quadFactor;
 
@@ -229,6 +230,7 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage ) {
 			if( LogAccuracyHit( traceEnt, ent ) ) {
 				ent->client->accuracy_hits++;
 			}
+			isFlesh = qtrue;
 		} else {
 			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_WALL );
 			tent->s.eventParm = DirToByte( tr.plane.normal );
@@ -236,6 +238,9 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage ) {
 		tent->s.otherEntityNum = ent->s.number;
 
 		if ( traceEnt->takedamage) {
+			if ( isFlesh && g_gametype.integer == GT_PORTAL && ent->inMinigame != 1 ) {
+				break;
+			}
 #ifdef MISSIONPACK
 			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
 				if (G_InvulnerabilityEffect( traceEnt, forward, tr.endpos, impactpoint, bouncedir )) {
@@ -596,7 +601,7 @@ GRAPPLING HOOK
 
 void Weapon_GrapplingHook_Fire (gentity_t *ent)
 {
-	if (!ent->client->fireHeld && !ent->client->hook)
+	if (!ent->client->hook)
 		fire_grapple (ent, muzzle, forward);
 
 	ent->client->fireHeld = qtrue;

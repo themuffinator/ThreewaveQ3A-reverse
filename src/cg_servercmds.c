@@ -588,7 +588,9 @@ static void CG_ParseWarmup( void ) {
 		} else
 #endif
 		{
-			trap_S_StartLocalSound( cgs.media.countPrepareSound, CHAN_ANNOUNCER );
+			if ( cgs.gametype != GT_CTFS && cgs.gametype != GT_ARENA ) {
+				trap_S_StartLocalSound( cgs.media.countPrepareSound, CHAN_ANNOUNCER );
+			}
 		}
 	}
 
@@ -608,6 +610,16 @@ void CG_SetConfigValues( void ) {
 	cgs.levelStartTime = atoi( CG_ConfigString( CS_LEVEL_START_TIME ) );
 	if ( BG_IsFlagGametype( cgs.gametype ) ) {
 		CG_ParseFlagStatus();
+	}
+	if ( cgs.gametype == GT_CTFS ) {
+		const char *tinfo = CG_ConfigString( CS_TIMER );
+		if ( strlen( tinfo ) <= 0 ) {
+			cg.ctfsRoundEndTime = 0;
+			cg.ctfsRoundDuration = 0;
+		} else {
+			cg.ctfsRoundDuration = 1000 * atoi( Info_ValueForKey( tinfo, "duration" ) );
+			cg.ctfsRoundEndTime = atoi( Info_ValueForKey( tinfo, "start" ) ) + cg.ctfsRoundDuration;
+		}
 	}
 	cg.warmup = atoi( CG_ConfigString( CS_WARMUP ) );
 }

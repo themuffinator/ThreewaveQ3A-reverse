@@ -206,6 +206,10 @@ void CG_Respawn( void ) {
 
 	// select the weapon the server says we are using
 	cg.weaponSelect = cg.snap->ps.weapon;
+
+	if ( cgs.clientinfo[cg.clientNum].team != TEAM_SPECTATOR && cgs.gametype != GT_PORTAL ) {
+		cg.motdStartTime = 0;
+	}
 }
 
 extern char *eventnames[];

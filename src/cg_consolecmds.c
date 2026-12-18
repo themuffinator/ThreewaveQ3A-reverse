@@ -334,7 +334,9 @@ static void CG_ScoresDown_f( void ) {
 		// the scores are more than two seconds out of data,
 		// so request new ones
 		cg.scoresRequestTime = cg.time;
-		trap_SendClientCommand( "score" );
+		if ( !cg.demoPlayback ) {
+			trap_SendClientCommand( "score" );
+		}
 
 		// leave the current scores up if they were already
 		// displayed, but if this is the first hit, clear them out

@@ -45,6 +45,10 @@ void SP_info_player_deathmatch( gentity_t *ent ) {
 	if ( i ) {
 		ent->flags |= FL_NO_HUMANS;
 	}
+	G_SpawnInt( "arena", "0", &i );
+	if ( i ) {
+		ent->arena = i;
+	}
 }
 
 /*QUAKED info_player_start (1 0 0) (-16 -16 -24) (16 16 32)
@@ -59,7 +63,12 @@ void SP_info_player_start(gentity_t *ent) {
 The intermission will be viewed from this point.  Target an info_notnull for the view direction.
 */
 void SP_info_player_intermission( gentity_t *ent ) {
+	int		i;
 
+	G_SpawnInt( "arena", "0", &i );
+	if ( i ) {
+		ent->arena = i;
+	}
 }
 
 
@@ -277,6 +286,9 @@ gentity_t *SelectRandomDeathmatchSpawnPoint( void ) {
 	spot = NULL;
 
 	while ((spot = G_Find (spot, FOFS(classname), "info_player_deathmatch")) != NULL) {
+		if ( level.hasArenaConfig && spot->arena != level.arenaConfig.arenas[level.selectedArena].number ) {
+			continue;
+		}
 		if ( SpotWouldTelefrag( spot ) ) {
 			continue;
 		}
@@ -285,6 +297,9 @@ gentity_t *SelectRandomDeathmatchSpawnPoint( void ) {
 	}
 
 	if ( !count ) {	// no spots that won't telefrag
+		if ( g_gametype.integer == GT_ARENA ) {
+			return NULL;
+		}
 		return G_Find( NULL, FOFS(classname), "info_player_deathmatch");
 	}
 
@@ -635,8 +650,10 @@ void respawn( gentity_t *ent ) {
 	ClientSpawn(ent);
 
 	// add a teleportation effect
-	tent = G_TempEntity( ent->client->ps.origin, EV_PLAYER_TELEPORT_IN );
-	tent->s.clientNum = ent->s.clientNum;
+	if ( !level.intermissiontime ) {
+		tent = G_TempEntity( ent->client->ps.origin, EV_PLAYER_TELEPORT_IN );
+		tent->s.clientNum = ent->s.clientNum;
+	}
 }
 
 /*

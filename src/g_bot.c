@@ -346,8 +346,14 @@ int G_CountHumanPlayers( int team ) {
 		if ( g_entities[cl->ps.clientNum].r.svFlags & SVF_BOT ) {
 			continue;
 		}
-		if ( team >= 0 && cl->sess.sessionTeam != team ) {
-			continue;
+		if ( g_gametype.integer == GT_CTFS ) {
+			if ( team >= 0 && cl->sess.realTeam != team ) {
+				continue;
+			}
+		} else {
+			if ( team >= 0 && cl->sess.sessionTeam != team ) {
+				continue;
+			}
 		}
 		num++;
 	}
@@ -372,8 +378,14 @@ int G_CountBotPlayers( int team ) {
 		if ( !(g_entities[cl->ps.clientNum].r.svFlags & SVF_BOT) ) {
 			continue;
 		}
-		if ( team >= 0 && cl->sess.sessionTeam != team ) {
-			continue;
+		if ( g_gametype.integer == GT_CTFS ) {
+			if ( team >= 0 && cl->sess.realTeam != team ) {
+				continue;
+			}
+		} else {
+			if ( team >= 0 && cl->sess.sessionTeam != team ) {
+				continue;
+			}
 		}
 		num++;
 	}

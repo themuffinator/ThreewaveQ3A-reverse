@@ -146,6 +146,13 @@ void trigger_push_touch (gentity_t *self, gentity_t *other, trace_t *trace ) {
 		return;
 	}
 
+	if ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) {
+		if ( other->client && ( other->client->ps.pm_flags & PMF_GRAPPLE_PULL ) ) {
+			other->hookedToFloor = qfalse;
+			return;
+		}
+	}
+
 	BG_TouchJumpPad( &other->client->ps, &self->s );
 }
 
@@ -223,6 +230,12 @@ void Use_target_push( gentity_t *self, gentity_t *other, gentity_t *activator ) 
 	}
 	if ( activator->client->ps.powerups[PW_FLIGHT] ) {
 		return;
+	}
+	if ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) {
+		if ( activator->client->ps.eFlags & PMF_GRAPPLE_PULL ) {
+			other->hookedToFloor = qfalse;
+			return;
+		}
 	}
 
 	VectorCopy (self->s.origin2, activator->client->ps.velocity);

@@ -506,6 +506,7 @@ static void UI_LegsSequencing( playerInfo_t *pi ) {
 	}
 
 	if ( currentAnim == LEGS_LAND ) {
+		UIE_PlayerInfo_PlayAnimSound( -1, LEGS_LAND );
 		UI_SetLegsAnim( pi, LEGS_IDLE );
 		return;
 	}

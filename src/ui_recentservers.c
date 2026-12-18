@@ -247,6 +247,7 @@ static int RecentServers_MaxPing( void ) {
 	int		maxPing;
 
 	maxPing = (int)trap_Cvar_VariableValue( "cl_maxPing" );
+	maxPing = 500;
 	if( maxPing < 100 ) {
 		maxPing = 100;
 	}

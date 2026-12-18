@@ -7,12 +7,12 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with zero warnings/error
 
 | Module | Retail QVM Size | Built QVM Size | Instructions (Built / Retail) | Cvars (Retail / Built / Diffs) | Compiled `.lit` Strings (Matched / Retail) |
 | --- | ---: | ---: | --- | --- | --- |
-| `qagame` | 717,404 B | 694,300 B | 211,721 / 217,747 (97.23%) | 173 / 173 (0 diffs) | 1,935 / 1,957 (98.88%) |
-| `cgame` | 461,312 B | 448,544 B | 132,893 / 137,810 (96.43%) | 132 / 132 (0 diffs) | 1,837 / 1,839 (99.89%) |
-| `ui` | 538,684 B | 528,372 B | 148,716 / 151,648 (98.07%) | 228 / 228 (0 diffs) | 2,443 / 2,447 (99.84%) |
-| **Total** | **1,717,400 B** | **1,671,216 B** | **493,330 / 507,205 (97.26%)** | **533 / 533 (0 diffs)** | **6,215 / 6,243 (99.55%)** |
+| `qagame` | 717,404 B | 696,700 B | 212,469 / 217,747 (97.58%) | 173 / 173 (0 diffs) | 1,938 / 1,957 (99.03%) |
+| `cgame` | 461,312 B | 449,196 B | 133,087 / 137,810 (96.57%) | 132 / 132 (0 diffs) | 1,837 / 1,839 (99.89%) |
+| `ui` | 538,684 B | 528,516 B | 148,760 / 151,648 (98.10%) | 228 / 228 (0 diffs) | 2,443 / 2,447 (99.84%) |
+| **Total** | **1,717,400 B** | **1,674,412 B** | **494,316 / 507,205 (97.46%)** | **533 / 533 (0 diffs)** | **6,218 / 6,243 (99.60%)** |
 
-*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match across all 3 modules; `qagame` 1,032/1,033 functions, `trap_SetConfigstring` 96/96 exact, `trap_AAS_AlternativeRouteGoals` 4/4 exact, 0 unused cvars, full unguarded `GT_1FCTF` + `GT_CTFS` + `GT_ARENA` Bot AI; `cgame` console `commands[]` 36/36 exact match, BSS within 604 B of retail (`6,743,784` vs `6,744,388` B), and only 1 extra `.lit` string (`Q_strncpyz: NULL dest`); `ui` `.data` within -64 B (`24,456` vs `24,520` B), `.lit` within -12 B (`48,512` vs `48,524` B), BSS within 3,300 B (`1,568,828` vs `1,572,128` B), and 0 missing runtime `.lit` strings. Remaining compiled `.lit` deltas are dead/unreachable retail code (`fn#36..38` portal shader remap helpers in `qagame`, unreachable `scripts/%s.vc` in `cgame`, unused `{"DM","Team","Enemy"}` table in `ui`), Q3A 1.27g vs 1.32b SDK differences (`\x01` in `bg_lib.c`, bot AI node debug strings, `G_Alloc` `%u`), and benign formatting refactoring.)*
+*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match across all 3 modules; `qagame` 1,031/1,033 functions, `trap_SetConfigstring` 96/96 exact, `trap_AAS_AlternativeRouteGoals` 4/4 exact, 0 unused cvars, full unguarded `GT_1FCTF` + `GT_CTFS` + `GT_ARENA` Bot AI; `cgame` console `commands[]` 36/36 exact match, BSS within 604 B of retail (`6,743,784` vs `6,744,388` B), and only 1 extra `.lit` string (`Q_strncpyz: NULL dest`); `ui` `.data` within -64 B (`24,456` vs `24,520` B), `.lit` within -12 B (`48,512` vs `48,524` B), BSS within 3,300 B (`1,568,828` vs `1,572,128` B), and 0 missing runtime `.lit` strings. Remaining compiled `.lit` deltas are dead/unreachable retail code (`fn#14`, `fn#36..38` portal shader remap helpers, `fn#653`, `fn#673`, `fn#704` in `qagame`, unreachable `scripts/%s.vc` in `cgame`, unused `{"DM","Team","Enemy"}` table in `ui`), Q3A 1.27g vs 1.32b SDK differences (`\x01` in `bg_lib.c`, bot AI node debug strings), and benign formatting refactoring (`p_portalGametypes%s%d`).)*
 
 ## Reconstructed ThreewaveQ3A Modules & Features
 
