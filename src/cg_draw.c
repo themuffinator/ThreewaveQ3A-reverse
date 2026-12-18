@@ -2103,21 +2103,21 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 	clientInfo_t	*ci;
 	gitem_t			*item;
 	int				ret_y, count;
-	int				myTeam;
+
+	if ( cgs.gametype == GT_PORTAL ) {
+		return y;
+	}
 
 	if ( !cg_drawTeamOverlay.integer ) {
 		return y;
 	}
 
-	myTeam = cg.snap->ps.persistant[PERS_TEAM];
-	if ( myTeam != TEAM_RED && myTeam != TEAM_BLUE ) {
-		if ( cgs.gametype != GT_CTFS && cgs.gametype != GT_ARENA ) {
-			return y;
-		}
-		myTeam = cgs.clientinfo[cg.clientNum].team;
-		if ( myTeam != TEAM_RED && myTeam != TEAM_BLUE ) {
-			return y;
-		}
+	if ( cg.showScores || cg.snap->ps.stats[STAT_HEALTH] <= 0 ) {
+		return y;
+	}
+
+	if ( cg.snap->ps.persistant[PERS_TEAM] != TEAM_RED && cg.snap->ps.persistant[PERS_TEAM] != TEAM_BLUE ) {
+		return y; // Not on any team
 	}
 
 	plyrs = 0;
@@ -2127,7 +2127,7 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 	count = ( numSortedTeamPlayers > 8 ) ? 8 : numSortedTeamPlayers;
 	for ( i = 0; i < count; i++ ) {
 		ci = cgs.clientinfo + sortedTeamPlayers[i];
-		if ( ci->infoValid && ci->team == myTeam ) {
+		if ( ci->infoValid && ci->team == cg.snap->ps.persistant[PERS_TEAM] ) {
 			plyrs++;
 			len = CG_DrawStrlen( ci->name );
 			if ( len > pwidth ) {
@@ -2177,24 +2177,31 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 		ret_y = y;
 	}
 
-	if ( myTeam == TEAM_RED ) {
-		hcolor[0] = 1.0f;
-		hcolor[1] = 0.0f;
-		hcolor[2] = 0.0f;
+	if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_RED ) {
+		hcolor[0] = colorLtRed[0];
+		hcolor[1] = colorLtRed[1];
+		hcolor[2] = colorLtRed[2];
 		hcolor[3] = 0.33f;
 	} else {
-		hcolor[0] = 0.0f;
-		hcolor[1] = 0.0f;
-		hcolor[2] = 1.0f;
+		hcolor[0] = colorLtBlue[0];
+		hcolor[1] = colorLtBlue[1];
+		hcolor[2] = colorLtBlue[2];
 		hcolor[3] = 0.33f;
 	}
-	trap_R_SetColor( hcolor );
-	CG_DrawPic( x, y, w, h, cgs.media.teamStatusBar );
-	trap_R_SetColor( NULL );
+
+	if ( right ) {
+		trap_R_SetColor( hcolor );
+		CG_DrawPic( x - 16, y, w + 16, h, cgs.media.teamStatusBar );
+		trap_R_SetColor( NULL );
+	} else {
+		trap_R_SetColor( hcolor );
+		CG_DrawPic( x, y, w + 24, h, cgs.media.teamStatusBar );
+		trap_R_SetColor( NULL );
+	}
 
 	for ( i = 0; i < count; i++ ) {
 		ci = cgs.clientinfo + sortedTeamPlayers[i];
-		if ( ci->infoValid && ci->team == myTeam ) {
+		if ( ci->infoValid && ci->team == cg.snap->ps.persistant[PERS_TEAM] ) {
 			const char	*armorColor;
 			qboolean	drewPowerup;
 
@@ -2202,8 +2209,27 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 
 			xx = x + TINYCHAR_WIDTH;
 
+			if ( ci->powerups & ( 1 << PW_REDFLAG ) ) {
+				hcolor[0] = colorOrange[0];
+				hcolor[1] = colorOrange[1];
+				hcolor[2] = colorOrange[2];
+				hcolor[3] = 1.0f;
+			}
+			if ( ci->powerups & ( 1 << PW_BLUEFLAG ) ) {
+				hcolor[0] = colorCyan[0];
+				hcolor[1] = colorCyan[1];
+				hcolor[2] = colorCyan[2];
+				hcolor[3] = 1.0f;
+			}
+			if ( cg.snap->ps.clientNum == sortedTeamPlayers[i] ) {
+				hcolor[0] = 1.0f;
+				hcolor[1] = 1.0f;
+				hcolor[2] = 0.0f;
+				hcolor[3] = 1.0f;
+			}
+
 			CG_DrawStringExt( xx, y,
-				ci->name, hcolor, qfalse, qfalse,
+				ci->cleanName, hcolor, qfalse, qfalse,
 				TINYCHAR_WIDTH, TINYCHAR_HEIGHT, TEAM_OVERLAY_MAXNAME_WIDTH );
 
 			if ( lwidth ) {
@@ -2217,6 +2243,7 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 				}
 
 				xx = x + TINYCHAR_WIDTH * 2 + TINYCHAR_WIDTH * pwidth;
+				hcolor[0] = hcolor[1] = hcolor[2] = 1.0f;
 				CG_DrawStringExt( xx, y,
 					p, hcolor, qfalse, qfalse, TINYCHAR_WIDTH, TINYCHAR_HEIGHT,
 					TEAM_OVERLAY_MAXLOCATION_WIDTH );
@@ -4399,6 +4426,9 @@ Perform all drawing needed to completely fill the screen
 void CG_DrawActive( stereoFrame_t stereoView ) {
 	float		separation;
 	vec3_t		baseOrg;
+	centity_t	*cent;
+	static int	sillyQuadStart = 0;
+	static float sillyQuadAngle = 0;
 
 	// optionally draw the info screen instead
 	if ( !cg.snap ) {
@@ -4435,6 +4465,21 @@ void CG_DrawActive( stereoFrame_t stereoView ) {
 	VectorCopy( cg.refdef.vieworg, baseOrg );
 	if ( separation != 0 ) {
 		VectorMA( cg.refdef.vieworg, -separation, cg.refdef.viewaxis[1], cg.refdef.vieworg );
+	}
+
+	cent = &cg_entities[cg.snap->ps.clientNum];
+	if ( cent->currentState.powerups & ( 1 << PW_SILLYQUAD ) ) {
+		int elapsed;
+
+		if ( !sillyQuadStart ) {
+			sillyQuadStart = cg.time / 1000;
+		}
+		elapsed = cg.time / 1000 - sillyQuadStart;
+		sillyQuadAngle += 0.005f * ( (float)( 20 - elapsed ) / 10.0f );
+		cg.refdef.viewaxis[1][2] += sin( sillyQuadAngle );
+		cg.refdef.viewaxis[1][1] += cos( sillyQuadAngle );
+	} else {
+		sillyQuadStart = 0;
 	}
 
 	// draw 3D view

@@ -79,7 +79,6 @@ typedef struct {
 	menubitmap_s	item_maps[4];
 	menubitmap_s	item_rightarrow;
 	menubitmap_s	item_player;
-	menubitmap_s	item_awards[6];
 	menubitmap_s	item_back;
 	menubitmap_s	item_reset;
 	menubitmap_s	item_custom;
@@ -100,8 +99,7 @@ typedef struct {
 
 	char			playerModel[MAX_QPATH];
 	char			playerPicName[MAX_QPATH];
-	int				awardLevels[6];
-	sfxHandle_t		awardSounds[6];
+	award_t			awards;
 
 	int				numBots;
 	qhandle_t		botPics[7];
@@ -460,14 +458,11 @@ UI_SPLevelMenu_AwardEvent
 =================
 */
 static void UI_SPLevelMenu_AwardEvent( void* ptr, int notification ) {
-	int		n;
-
 	if (notification != QM_ACTIVATED) {
 		return;
 	}
 
-	n = ((menucommon_s*)ptr)->id - ID_AWARD1;
-	trap_S_StartLocalSound( levelMenuInfo.awardSounds[n], CHAN_ANNOUNCER );
+	UIE_Awards_Event( &levelMenuInfo.awards, ptr );
 }
 
 
@@ -533,10 +528,9 @@ UI_SPLevelMenu_MenuDraw
 #define LEVEL_DESC_LEFT_MARGIN		332
 
 static void UI_SPLevelMenu_MenuDraw( void ) {
-	int				n, i;
+	int				n;
 	int				x, y;
 	vec4_t			color;
-	int				level;
 //	int				fraglimit;
 	int				pad;
 	char			buf[MAX_INFO_VALUE];
@@ -565,36 +559,7 @@ static void UI_SPLevelMenu_MenuDraw( void ) {
 	Menu_Draw( &levelMenuInfo.menu );
 
 	// draw player award levels
-	y = AWARDS_Y;
-	i = 0;
-	for( n = 0; n < 6; n++ ) {
-		level = levelMenuInfo.awardLevels[n];
-		if( level > 0 ) {
-			if( i & 1 ) {
-				x = 224 - (i - 1 ) / 2 * (48 + 16);
-			}
-			else {
-				x = 368 + i / 2 * (48 + 16);
-			}
-			i++;
-
-			if( level == 1 ) {
-				continue;
-			}
-
-			if( level >= 1000000 ) {
-				Com_sprintf( string, sizeof(string), "%im", level / 1000000 );
-			}
-			else if( level >= 1000 ) {
-				Com_sprintf( string, sizeof(string), "%ik", level / 1000 );
-			}
-			else {
-				Com_sprintf( string, sizeof(string), "%i", level );
-			}
-
-			UI_DrawString( x + 24, y + 48, string, UI_CENTER, color_yellow );
-		}
-	}
+	UIE_Awards_Draw( &levelMenuInfo.awards );
 
 	UI_DrawProportionalString( 18, 38, va( "Tier %i", selectedArenaSet + 1 ), UI_LEFT|UI_SMALLFONT, color_orange );
 
@@ -690,10 +655,7 @@ void UI_SPLevelMenu_Cache( void ) {
 	trap_R_RegisterShaderNoMip( ART_CUSTOM0 );
 	trap_R_RegisterShaderNoMip( ART_CUSTOM1 );
 
-	for( n = 0; n < 6; n++ ) {
-		trap_R_RegisterShaderNoMip( ui_medalPicNames[n] );
-		levelMenuInfo.awardSounds[n] = trap_S_RegisterSound( ui_medalSounds[n], qfalse );
-	}
+	UIE_Awards_Cache( &levelMenuInfo.awards );
 
 	levelMenuInfo.levelSelectedPic = trap_R_RegisterShaderNoMip( ART_LEVELFRAME_SELECTED );
 	levelMenuInfo.levelFocusPic = trap_R_RegisterShaderNoMip( ART_LEVELFRAME_FOCUS );
@@ -713,8 +675,6 @@ UI_SPLevelMenu_Init
 static void UI_SPLevelMenu_Init( void ) {
 	int		skill;
 	int		n;
-	int		x, y;
-	int		count;
 	char	buf[MAX_QPATH];
 
 	skill = (int)trap_Cvar_VariableValue( "g_spSkill" );
@@ -811,35 +771,6 @@ static void UI_SPLevelMenu_Init( void ) {
 	levelMenuInfo.item_player.width					= 64;
 	levelMenuInfo.item_player.height				= 64;
 
-	for( n = 0; n < 6; n++ ) {
-		levelMenuInfo.awardLevels[n] = UI_GetAwardLevel( n );
-	}
-	levelMenuInfo.awardLevels[AWARD_FRAGS] = 100 * (levelMenuInfo.awardLevels[AWARD_FRAGS] / 100);
-
-	y = AWARDS_Y;
-	count = 0;
-	for( n = 0; n < 6; n++ ) {
-		if( levelMenuInfo.awardLevels[n] ) {
-			if( count & 1 ) {
-				x = 224 - (count - 1 ) / 2 * (48 + 16);
-			}
-			else {
-				x = 368 + count / 2 * (48 + 16);
-			}
-
-			levelMenuInfo.item_awards[count].generic.type		= MTYPE_BITMAP;
-			levelMenuInfo.item_awards[count].generic.name		= ui_medalPicNames[n];
-			levelMenuInfo.item_awards[count].generic.flags		= QMF_LEFT_JUSTIFY|QMF_SILENT|QMF_MOUSEONLY;
-			levelMenuInfo.item_awards[count].generic.x			= x;
-			levelMenuInfo.item_awards[count].generic.y			= y;
-			levelMenuInfo.item_awards[count].generic.id			= ID_AWARD1 + n;
-			levelMenuInfo.item_awards[count].generic.callback	= UI_SPLevelMenu_AwardEvent;
-			levelMenuInfo.item_awards[count].width				= 48;
-			levelMenuInfo.item_awards[count].height				= 48;
-			count++;
-		}
-	}
-
 	levelMenuInfo.item_back.generic.type			= MTYPE_BITMAP;
 	levelMenuInfo.item_back.generic.name			= ART_BACK0;
 	levelMenuInfo.item_back.generic.flags			= QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
@@ -906,9 +837,9 @@ static void UI_SPLevelMenu_Init( void ) {
 
 	Menu_AddItem( &levelMenuInfo.menu, &levelMenuInfo.item_player );
 
-	for( n = 0; n < count; n++ ) {
-		Menu_AddItem( &levelMenuInfo.menu, &levelMenuInfo.item_awards[n] );
-	}
+	levelMenuInfo.awards.spacing = 80;
+	UIE_Awards_Init( &levelMenuInfo.menu, &levelMenuInfo.awards, UI_SPLevelMenu_AwardEvent );
+
 	Menu_AddItem( &levelMenuInfo.menu, &levelMenuInfo.item_back );
 	Menu_AddItem( &levelMenuInfo.menu, &levelMenuInfo.item_reset );
 	Menu_AddItem( &levelMenuInfo.menu, &levelMenuInfo.item_custom );

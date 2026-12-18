@@ -971,7 +971,11 @@ void G_InitBots( qboolean restart ) {
 	G_LoadBots();
 	G_LoadArenas();
 
-	trap_Cvar_Register( &bot_minplayers, "bot_minplayers", "0", CVAR_SERVERINFO );
+	if ( g_gametype.integer != GT_PORTAL ) {
+		trap_Cvar_Register( &bot_minplayers, "bot_minplayers", "4", CVAR_SERVERINFO );
+	} else {
+		trap_Cvar_Register( &bot_minplayers, "bot_minplayers", "0", CVAR_SERVERINFO );
+	}
 
 	if( g_gametype.integer == GT_SINGLE_PLAYER ) {
 		trap_GetServerinfo( serverinfo, sizeof(serverinfo) );

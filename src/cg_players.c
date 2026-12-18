@@ -936,6 +936,9 @@ void CG_NewClientInfo( int clientNum ) {
 	// isolate the player's name
 	v = Info_ValueForKey(configstring, "n");
 	Q_strncpyz( newInfo.name, v, sizeof( newInfo.name ) );
+	Q_strncpyz( newInfo.cleanName, v, sizeof( newInfo.cleanName ) );
+	Q_CleanStr( newInfo.cleanName );
+	Q_CleanStr( newInfo.cleanName );
 
 	// promode colors string
 	v = Info_ValueForKey( configstring, "c" );
@@ -983,7 +986,9 @@ void CG_NewClientInfo( int clientNum ) {
 			newInfo.grappleModel = 0;
 		}
 	}
+#ifdef MISSIONPACK
 	newInfo.teamTask = atoi( v );
+#endif
 
 	// team leader
 	v = Info_ValueForKey( configstring, "tl" );
@@ -996,10 +1001,7 @@ void CG_NewClientInfo( int clientNum ) {
 	Q_strncpyz(newInfo.blueTeam, v, MAX_TEAMNAME);
 
 	v = Info_ValueForKey( configstring, "voicetype" );
-	if ( !v[0] ) {
-		v = Info_ValueForKey( configstring, "cg_radioVoice" );
-	}
-	newInfo.voiceType = v[0] ? atoi( v ) : 0;
+	newInfo.voiceType = atoi( v );
 
 	// model
 	v = Info_ValueForKey( configstring, "model" );
@@ -1009,7 +1011,7 @@ void CG_NewClientInfo( int clientNum ) {
 		char modelStr[MAX_QPATH];
 		char *skin;
 
-		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_ARENA ) {
+		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
 			if ( newInfo.team == cgs.clientinfo[cg.clientNum].team ||
 				( cgs.clientinfo[cg.clientNum].team == TEAM_SPECTATOR && newInfo.team == cgs.clientinfo[cg.clientNum].coachTeam ) ||
 				clientNum == cg.clientNum ) {
@@ -1040,7 +1042,7 @@ void CG_NewClientInfo( int clientNum ) {
 			Q_strncpyz( newInfo.modelName, modelStr, sizeof( newInfo.modelName ) );
 		}
 
-		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_ARENA ) {
+		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
 			// keep skin name
 			slash = strchr( v, '/' );
 			if ( slash ) {
@@ -1075,7 +1077,7 @@ void CG_NewClientInfo( int clientNum ) {
 		char modelStr[MAX_QPATH];
 		char *skin;
 
-		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_ARENA ) {
+		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
 			if ( newInfo.team == cgs.clientinfo[cg.clientNum].team ||
 				( cgs.clientinfo[cg.clientNum].team == TEAM_SPECTATOR && newInfo.team == TEAM_RED ) ||
 				clientNum == cg.clientNum ) {
@@ -1106,7 +1108,7 @@ void CG_NewClientInfo( int clientNum ) {
 			Q_strncpyz( newInfo.headModelName, modelStr, sizeof( newInfo.headModelName ) );
 		}
 
-		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_ARENA ) {
+		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
 			// keep skin name
 			slash = strchr( v, '/' );
 			if ( slash ) {

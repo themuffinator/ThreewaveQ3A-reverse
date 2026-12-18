@@ -224,42 +224,40 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 
 		Q_strncpyz( mapname, Info_ValueForKey( info, "mapname" ), sizeof(mapname) );
 		arenaInfo = UI_GetArenaInfoByMap( mapname );
-		if ( arenaInfo ) {
-			val = Info_ValueForKey( arenaInfo, "longname" );
-			if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-				UI_DrawProportionalString( 5, my, va( "%s", val ), UI_TINYFONT|UI_DROPSHADOW, color_white );
+		val = Info_ValueForKey( arenaInfo, "longname" );
+		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
+			UI_DrawProportionalString( 5, my, va( "%s", val ), UI_TINYFONT|UI_DROPSHADOW, color_white );
+			my += 15;
+		}
+		else {
+			trap_GetConfigString( CS_MESSAGE, buf, sizeof(buf) );
+			if ( buf[0] ) {
+				UI_DrawProportionalString( 5, my, va( "%s", Info_ValueForKey( arenaInfo, "longname" ) ), UI_TINYFONT|UI_DROPSHADOW, color_white );
 				my += 15;
 			}
-			else {
-				trap_GetConfigString( CS_MESSAGE, buf, sizeof(buf) );
-				if ( buf[0] ) {
-					UI_DrawProportionalString( 5, my, va( "%s", buf ), UI_TINYFONT|UI_DROPSHADOW, color_white );
-					my += 15;
-				}
-			}
+		}
 
-			val = Info_ValueForKey( arenaInfo, "map" );
-			if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-				UI_DrawProportionalString( 15, my, va( "[%s]", val ), UI_MICROFONT|UI_DROPSHADOW, colorYellow );
-				my += 10;
-			}
+		val = Info_ValueForKey( arenaInfo, "map" );
+		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
+			UI_DrawProportionalString( 15, my, va( "[%s]", val ), UI_MICROFONT|UI_DROPSHADOW, colorYellow );
+			my += 10;
+		}
 
-			val = Info_ValueForKey( arenaInfo, "author" );
-			if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-				UI_DrawProportionalString( 5, my, va( "%s", val ), UI_TINYFONT|UI_DROPSHADOW, color_white );
-				my += 15;
-			}
+		val = Info_ValueForKey( arenaInfo, "author" );
+		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
+			UI_DrawProportionalString( 5, my, va( "%s", val ), UI_TINYFONT|UI_DROPSHADOW, color_white );
+			my += 15;
+		}
 
-			val = Info_ValueForKey( arenaInfo, "quote" );
-			if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-				UI_DrawProportionalString( 15, my, va( "\"%s\"", val ), UI_MICROFONT|UI_DROPSHADOW, colorYellow );
-			}
+		val = Info_ValueForKey( arenaInfo, "quote" );
+		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
+			UI_DrawProportionalString( 15, my, va( "\"%s\"", val ), UI_MICROFONT|UI_DROPSHADOW, colorYellow );
+		}
 
-			val = Info_ValueForKey( arenaInfo, "mod" );
-			if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-				if ( !strcmp( val, "threewave" ) || !strcmp( val, "cctf" ) ) {
-					UI_DrawHandlePic( 5, 95, 48, 48, uis.loadingLogo );
-				}
+		val = Info_ValueForKey( arenaInfo, "mod" );
+		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
+			if ( !strcmp( val, "threewave" ) || !strcmp( val, "cctf" ) ) {
+				UI_DrawHandlePic( 5, 95, 48, 48, uis.loadingLogo );
 			}
 		}
 	}

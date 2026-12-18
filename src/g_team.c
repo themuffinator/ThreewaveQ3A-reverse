@@ -201,6 +201,26 @@ void AddTeamScore(vec3_t origin, int team, int score) {
 OnSameTeam
 ==============
 */
+qboolean OnSameRealTeam( gentity_t *ent1, gentity_t *ent2 ) {
+	if ( !ent1->client || !ent2->client ) {
+		return qfalse;
+	}
+
+	if ( g_gametype.integer < GT_TEAM ) {
+		return qfalse;
+	}
+
+	if ( g_gametype.integer == GT_PORTAL && ent1->inMinigame == 1 ) {
+		return qfalse;
+	}
+
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		return ( ent1->client->sess.realTeam == ent2->client->sess.realTeam );
+	}
+
+	return ( ent1->client->sess.sessionTeam == ent2->client->sess.sessionTeam );
+}
+
 qboolean OnSameTeam( gentity_t *ent1, gentity_t *ent2 ) {
 	if ( !ent1->client || !ent2->client ) {
 		return qfalse;
@@ -208,6 +228,15 @@ qboolean OnSameTeam( gentity_t *ent1, gentity_t *ent2 ) {
 
 	if ( g_gametype.integer < GT_TEAM ) {
 		return qfalse;
+	}
+
+	if ( g_gametype.integer == GT_PORTAL && ent1->inMinigame == 1 ) {
+		return qfalse;
+	}
+
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		return ( ent1->client->sess.realTeam == ent2->client->sess.realTeam &&
+				 ent1->client->sess.sessionTeam == ent2->client->sess.sessionTeam );
 	}
 
 	if ( ent1->client->sess.sessionTeam == ent2->client->sess.sessionTeam ) {
@@ -352,12 +381,21 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 	vec3_t v1, v2;
 	int team;
 
+	if ( !targ || !attacker )
+		return;
+	if ( g_gametype.integer == GT_ARENA )
+		return;
+
 	// no bonus for fragging yourself or team mates
 	if (!targ->client || !attacker->client || targ == attacker || OnSameTeam(targ, attacker))
 		return;
 
 	team = targ->client->sess.sessionTeam;
 	otherteam = OtherTeam(targ->client->sess.sessionTeam);
+	if ( g_gametype.integer == GT_CTFS ) {
+		team = targ->client->sess.realTeam;
+		otherteam = OtherTeam(targ->client->sess.realTeam);
+	}
 	if (otherteam < 0)
 		return; // whoever died isn't on a team
 
@@ -394,7 +432,6 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 		AddScore(attacker, targ->r.currentOrigin, pts);
 		G_LogPrintf("Kill_Carrier: %d (points=%d)\n", attacker - g_entities, pts);
 		attacker->client->pers.teamState.fragcarrier++;
-		attacker->client->pers.carrierKills++;
 		PrintMsg(NULL, "%s" S_COLOR_WHITE " fragged %s's flag carrier!\n",
 			attacker->client->pers.netname, TeamName(team));
 

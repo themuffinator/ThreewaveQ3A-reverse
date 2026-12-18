@@ -576,14 +576,14 @@ float G_ClientEfficiency( gclient_t *cl ) {
 	if ( cl->pers.defends >= 5 ) {
 		eff += (float)cl->pers.defends;
 	}
-	if ( cl->pers.flagPickups >= 5 ) {
-		eff += (float)cl->pers.flagPickups;
+	if ( cl->pers.impressiveCount >= 5 ) {
+		eff += (float)cl->pers.impressiveCount;
 	}
-	if ( cl->pers.returns >= 5 ) {
-		eff += (float)cl->pers.returns;
+	if ( cl->pers.excellentCount >= 5 ) {
+		eff += (float)cl->pers.excellentCount;
 	}
-	if ( cl->pers.carrierKills >= 1 ) {
-		eff += (float)cl->pers.carrierKills;
+	if ( cl->pers.gauntletCount >= 1 ) {
+		eff += (float)cl->pers.gauntletCount;
 	}
 
 	cl->pers.efficiencyTime = level.time + 1000;
@@ -1532,6 +1532,7 @@ void G_GotoPortal( void ) {
 	char buf[1024];
 
 	trap_Cvar_VariableStringBuffer( "GotoPortal", buf, sizeof( buf ) );
+	trap_Cvar_Set( "g_gametype", va( "%i", GT_PORTAL ) );
 	if ( !buf[0] ) {
 		G_Printf( "GotoPortal not set, reverting to \"%s\"\n", "g_gametype 8; map q3start\n" );
 		trap_SendConsoleCommand( EXEC_APPEND, "g_gametype 8; map q3start\n" );
@@ -3510,6 +3511,7 @@ FUNCTIONS CALLED EVERY FRAME
 
 
 static void G_ResetCTFSRoundTimer( void ) {
+	level.lastRoundWinner = level.roundWinner;
 	trap_SetConfigstring( CS_TIMER, va( "duration\\%d\\start\\0", g_ctfsRoundTimeLimit.integer ) );
 }
 
@@ -3638,12 +3640,9 @@ static void CheckCTFS( void ) {
 		if ( humans == 0 ) {
 			if ( !level.emptyServerPortalTime ) {
 				level.emptyServerPortalTime = level.time + 120000;
-			} else if ( level.time >= level.emptyServerPortalTime ) {
+			} else if ( level.emptyServerPortalTime < level.time ) {
 				G_GotoPortal();
-				return;
 			}
-		} else {
-			level.emptyServerPortalTime = 0;
 		}
 	}
 
@@ -3690,14 +3689,18 @@ static void CheckCTFS( void ) {
 
 		if ( level.roundNumber >= 0 ) {
 			// Safe carrier bonus check for previous round
-			if ( level.roundWinner == TEAM_RED && !level.roundFlagDropped && level.roundFlagTaken &&
+			if ( level.lastRoundWinner == TEAM_RED && !level.roundFlagDropped && level.roundFlagTaken &&
 				 ( level.roundNumber % 2 ) == 0 &&
-				 ( level.roundFlagCaptured || ( level.roundFlagHoldBonusTime && level.time >= level.roundFlagHoldBonusTime ) ) ) {
+				 ( level.roundFlagCaptured || level.roundLastDefenderSuicided ||
+				   ( level.roundFlagHoldBonusTime && level.time > level.roundFlagHoldBonusTime ) ) ) {
 				level.teamScores[TEAM_RED]++;
-			} else if ( level.roundWinner == TEAM_BLUE && !level.roundFlagDropped && level.roundFlagTaken &&
+				level.scoreDirty = qtrue;
+			} else if ( level.lastRoundWinner == TEAM_BLUE && !level.roundFlagDropped && level.roundFlagTaken &&
 				 ( level.roundNumber % 2 ) == 1 &&
-				 ( level.roundFlagCaptured || ( level.roundFlagHoldBonusTime && level.time >= level.roundFlagHoldBonusTime ) ) ) {
+				 ( level.roundFlagCaptured || level.roundLastDefenderSuicided ||
+				   ( level.roundFlagHoldBonusTime && level.time > level.roundFlagHoldBonusTime ) ) ) {
 				level.teamScores[TEAM_BLUE]++;
+				level.scoreDirty = qtrue;
 			}
 		}
 
@@ -3706,21 +3709,24 @@ static void CheckCTFS( void ) {
 		}
 
 		if ( level.roundNumber >= 0 ) {
-			if ( level.roundWinner == TEAM_RED ) {
+			if ( level.lastRoundWinner == TEAM_RED ) {
 				info = 1;
 				if ( !level.roundFlagDropped && level.roundFlagTaken && ( level.roundNumber % 2 ) == 0 &&
-					 ( level.roundFlagCaptured || ( level.roundFlagHoldBonusTime && level.time >= level.roundFlagHoldBonusTime ) ) ) {
+					 ( level.roundFlagCaptured || level.roundLastDefenderSuicided ||
+					   ( level.roundFlagHoldBonusTime && level.time > level.roundFlagHoldBonusTime ) ) ) {
 					info = 4;
 				}
-			} else if ( level.roundWinner == TEAM_BLUE ) {
+			} else if ( level.lastRoundWinner == TEAM_BLUE ) {
 				info = 2;
 				if ( !level.roundFlagDropped && level.roundFlagTaken && ( level.roundNumber % 2 ) == 1 &&
-					 ( level.roundFlagCaptured || ( level.roundFlagHoldBonusTime && level.time >= level.roundFlagHoldBonusTime ) ) ) {
+					 ( level.roundFlagCaptured || level.roundLastDefenderSuicided ||
+					   ( level.roundFlagHoldBonusTime && level.time > level.roundFlagHoldBonusTime ) ) ) {
 					info = 5;
 				}
 			}
 		}
 
+		level.roundLastDefenderSuicided = qfalse;
 		level.roundFlagCaptured = qfalse;
 		level.roundFlagHoldBonusTime = 0;
 		level.roundFlagTaken = qfalse;
@@ -3736,9 +3742,7 @@ static void CheckCTFS( void ) {
 		}
 
 		trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\round\\%d\\info\\%d", 1, level.roundNumber, info ) );
-		if ( level.ctfsRoundSwap && level.roundNumber > 0 ) {
-			Team_SwapCTFSBases();
-		}
+		Team_SetupCTFSFlags();
 		Team_RespawnAllPlayers();
 		Team_ReturnAllFlags();
 		CalculateRanks();
@@ -3786,6 +3790,7 @@ static void CheckCTFS( void ) {
 			level.roundBonusPending = qfalse;
 			if ( level.roundWinner == offTeam ) {
 				level.teamScores[offTeam] += 2;
+				level.scoreDirty = qtrue;
 				trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, offTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			} else {
 				trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, defTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
@@ -3809,6 +3814,7 @@ static void CheckCTFS( void ) {
 			level.roundNextStartTime = level.time + 2000;
 			level.roundWinner = offTeam;
 			level.teamScores[offTeam] += 2;
+			level.scoreDirty = qtrue;
 			trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, offTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			G_ResetCTFSRoundTimer();
 			G_ClearCTFSRoundFlags();
@@ -3818,8 +3824,7 @@ static void CheckCTFS( void ) {
 		return;
 	}
 
-	if ( g_ctfsRoundTimeLimit.integer > 0 &&
-		 level.time > level.roundStartTime + g_ctfsRoundTimeLimit.integer * 1000 ) {
+	if ( level.time > level.roundStartTime + g_ctfsRoundTimeLimit.integer * 1000 ) {
 		level.roundEnding = qtrue;
 		level.roundEndWaitTime = level.time;
 		trap_SendServerCommand( -1, "cp \"Round timelimit hit!\nDefensive team wins!\"" );

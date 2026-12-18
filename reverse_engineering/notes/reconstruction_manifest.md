@@ -7,12 +7,12 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with zero warnings/error
 
 | Module | Retail QVM Size | Built QVM Size | Cvars (Retail / Built / Diffs) | Compiled `.lit` Strings (Matched / Retail) |
 | --- | ---: | ---: | --- | --- |
-| `qagame` | 717,404 B | 665,384 B | 173 / 173 (0 diffs) | 1,928 / 1,957 (98.5%) |
-| `cgame` | 461,312 B | 489,412 B | 132 / 132 (0 diffs) | 1,838 / 1,839 (99.95%) |
-| `ui` | 538,684 B | 525,804 B | 228 / 228 (0 diffs) | 2,442 / 2,447 (99.80%) |
-| **Total** | **1,717,400 B** | **1,680,600 B** | **533 / 533 (0 diffs)** | **6,208 / 6,243 (99.44%)** |
+| `qagame` | 717,404 B | 666,728 B | 173 / 173 (0 diffs) | 1,929 / 1,957 (98.57%) |
+| `cgame` | 461,312 B | 454,168 B | 132 / 132 (0 diffs) | 1,838 / 1,839 (99.95%) |
+| `ui` | 538,684 B | 524,612 B | 228 / 228 (0 diffs) | 2,442 / 2,447 (99.80%) |
+| **Total** | **1,717,400 B** | **1,645,508 B** | **533 / 533 (0 diffs)** | **6,209 / 6,243 (99.46%)** |
 
-*(Remaining compiled `.lit` deltas are dead/unreachable retail code (`fn#36..38` portal shader remap helpers in `qagame`, unused `{"DM","Team","Enemy"}` table in `ui`), Q3A 1.27g vs 1.32b SDK differences (`\x01` in `bg_lib.c`, bot AI strings, `G_Alloc` `%u`), and benign formatting refactoring.)*
+*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match across all 3 modules; `cgame` console `commands[]` 36/36 exact match and BSS within 80 B of retail (`6,744,308` vs `6,744,388` B). Remaining compiled `.lit` deltas are dead/unreachable retail code (`fn#36..38` portal shader remap helpers in `qagame`, unused `{"DM","Team","Enemy"}` table in `ui`), Q3A 1.27g vs 1.32b SDK differences (`\x01` in `bg_lib.c`, bot AI strings, `G_Alloc` `%u`), and benign formatting refactoring.)*
 
 ## Reconstructed ThreewaveQ3A Modules & Features
 

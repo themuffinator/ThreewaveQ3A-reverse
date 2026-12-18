@@ -30,7 +30,7 @@ displayContextDef_t cgDC;
 #endif
 
 int forceModelModificationCount = -1;
-int enemyColorsModificationCount = -1;
+int forceGrappleModelModificationCount = -1;
 int enemyModelModificationCount = -1;
 int enemyHeadModelModificationCount = -1;
 
@@ -429,14 +429,16 @@ void CG_RegisterCvars( void ) {
 	cgs.localServer = atoi( var );
 
 	forceModelModificationCount = cg_forceModel.modificationCount;
-	enemyColorsModificationCount = cg_enemyColors.modificationCount;
+	forceGrappleModelModificationCount = cg_forcegrapplemodel.modificationCount;
 	enemyModelModificationCount = cg_enemymodel.modificationCount;
 	enemyHeadModelModificationCount = cg_enemyheadmodel.modificationCount;
 
 	trap_Cvar_Register(NULL, "model", DEFAULT_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "headmodel", DEFAULT_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
+#ifdef MISSIONPACK
 	trap_Cvar_Register(NULL, "team_model", DEFAULT_TEAM_MODEL, CVAR_USERINFO | CVAR_ARCHIVE );
 	trap_Cvar_Register(NULL, "team_headmodel", DEFAULT_TEAM_HEAD, CVAR_USERINFO | CVAR_ARCHIVE );
+#endif
 }
 
 /*																																			
@@ -488,8 +490,8 @@ void CG_UpdateCvars( void ) {
 		forceModelModificationCount = cg_forceModel.modificationCount;
 		CG_ForceModelChange();
 	}
-	if ( enemyColorsModificationCount != cg_enemyColors.modificationCount ) {
-		enemyColorsModificationCount = cg_enemyColors.modificationCount;
+	if ( forceGrappleModelModificationCount != cg_forcegrapplemodel.modificationCount ) {
+		forceGrappleModelModificationCount = cg_forcegrapplemodel.modificationCount;
 		CG_ForceModelChange();
 		cg.forceModelReloadTime = cg.time + 500;
 	}
@@ -1403,7 +1405,9 @@ static void CG_RegisterGraphics( void ) {
 		trap_Cvar_Set( "r_picmip", va( "%i", savedPicmip ) );
 	}
 
+#ifdef MISSIONPACK
 	CG_ClearParticles ();
+#endif
 /*
 	for (i=1; i<MAX_PARTICLES_AREAS; i++)
 	{

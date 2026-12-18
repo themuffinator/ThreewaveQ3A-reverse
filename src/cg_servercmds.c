@@ -850,7 +850,9 @@ static void CG_MapRestart( void ) {
 
 	CG_InitLocalEntities();
 	CG_InitMarkPolys();
+#ifdef MISSIONPACK
 	CG_ClearParticles ();
+#endif
 
 	// make sure the "3 frags left" warnings play again
 	cg.fraglimitWarnings = 0;
@@ -863,14 +865,20 @@ static void CG_MapRestart( void ) {
 
 	cg.mapRestart = qtrue;
 
+	memset( &cg.predictedPlayerState, 0, sizeof( cg.predictedPlayerState ) );
+
 	CG_StartMusic();
+
+	if ( cgs.gametype == GT_PORTAL ) {
+		CG_InitPortalRemaps();
+	}
 
 	trap_S_ClearLoopingSounds(qtrue);
 
 	// we really should clear more parts of cg here and stop sounds
 
 	// play the "fight" sound if this is a restart without warmup
-	if ( cg.warmup == 0 /* && cgs.gametype == GT_TOURNAMENT */) {
+	if ( cgs.gametype != GT_CTFS && cgs.gametype != GT_ARENA && cg.warmup == 0 ) {
 		trap_S_StartLocalSound( cgs.media.countFightSound, CHAN_ANNOUNCER );
 		CG_CenterPrint( "FIGHT!", 120, GIANTCHAR_WIDTH*2 );
 	}
@@ -881,8 +889,8 @@ static void CG_MapRestart( void ) {
 			trap_SendConsoleCommand(va("set g_synchronousclients 1 ; record %s \n", cg_recordSPDemoName.string));
 		}
 	}
-#endif
 	trap_Cvar_Set("cg_thirdPerson", "0");
+#endif
 }
 
 #define MAX_VOICEFILESIZE	16384

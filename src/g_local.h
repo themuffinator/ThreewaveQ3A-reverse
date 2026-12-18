@@ -463,6 +463,8 @@ typedef struct {
 	qboolean	roundFlagDropped;
 	int			roundFlagHoldBonusTime;
 	int			roundWinner;
+	int			lastRoundWinner;
+	qboolean	roundLastDefenderSuicided;
 	qboolean	roundInit;
 
 	// Bonus quad & missing item monitoring
@@ -901,6 +903,7 @@ void G_RunClient( gentity_t *ent );
 //
 // g_team.c
 //
+qboolean OnSameRealTeam( gentity_t *ent1, gentity_t *ent2 );
 qboolean OnSameTeam( gentity_t *ent1, gentity_t *ent2 );
 void Team_CheckDroppedItem( gentity_t *dropped );
 qboolean CheckObeliskAttack( gentity_t *obelisk, gentity_t *attacker );

@@ -147,10 +147,6 @@ void CG_ExecuteEventItemCommand( const char *eventName, const char *itemName ) {
 	}
 }
 
-static void CG_Autoradio_f( void ) {
-	CG_ExecuteEventCommand( CG_Argv( 1 ) );
-}
-
 static void CG_Radio_f( void ) {
 	CG_RadioMenuToggle();
 }
@@ -786,7 +782,6 @@ static consoleCommand_t	commands[] = {
 	{ "vtell_target", CG_VoiceTellTarget_f },
 	{ "vtell_attacker", CG_VoiceTellAttacker_f },
 	{ "tcmd", CG_TargetCommand_f },
-	{ "autoradio", CG_Autoradio_f },
 	{ "radio", CG_Radio_f },
 	{ "radio_ignore", CG_RadioIgnore_f },
 	{ "radio_unignore", CG_RadioUnignore_f },

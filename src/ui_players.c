@@ -2707,7 +2707,7 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 		}
 
 		trap_Cvar_VariableStringBuffer( "model", buf, sizeof( buf ) );
-		if ( Q_stricmp( buf, m->modelskin ) != 0 || s_usePromodeSkins != m->bPromode || promodeChanged ) {
+		if ( ( Q_stricmp( buf, m->modelskin ) != 0 && s_usePromodeSkins != m->bPromode ) || promodeChanged ) {
 			if ( s_usePromodeSkins ) {
 				UIE_ApplyPromodeSkin( buf );
 				m->bPromode = qtrue;
@@ -2719,7 +2719,7 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 		}
 
 		trap_Cvar_VariableStringBuffer( "headmodel", buf, sizeof( buf ) );
-		if ( Q_stricmp( buf, m->headskin ) != 0 || s_usePromodeSkins != m->bPromode || promodeChanged ) {
+		if ( ( Q_stricmp( buf, m->headskin ) != 0 && s_usePromodeSkins != m->bPromode ) || promodeChanged ) {
 			if ( s_usePromodeSkins ) {
 				UIE_ApplyPromodeSkin( buf );
 				m->bPromode = qtrue;
@@ -2743,7 +2743,7 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 		}
 
 		trap_Cvar_VariableStringBuffer( "cg_enemymodel", buf, sizeof( buf ) );
-		if ( Q_stricmp( buf, m->enemy_modelskin ) != 0 || s_usePromodeSkins != m->bPromode || promodeChanged ) {
+		if ( ( Q_stricmp( buf, m->enemy_modelskin ) != 0 && s_usePromodeSkins != m->bPromode ) || promodeChanged ) {
 			if ( s_usePromodeSkins ) {
 				UIE_ApplyPromodeSkin( buf );
 				m->bPromode = qtrue;
@@ -2755,7 +2755,7 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 		}
 
 		trap_Cvar_VariableStringBuffer( "cg_enemyheadmodel", buf, sizeof( buf ) );
-		if ( Q_stricmp( buf, m->enemy_headskin ) != 0 || s_usePromodeSkins != m->bPromode || promodeChanged ) {
+		if ( ( Q_stricmp( buf, m->enemy_headskin ) != 0 && s_usePromodeSkins != m->bPromode ) || promodeChanged ) {
 			if ( s_usePromodeSkins ) {
 				UIE_ApplyPromodeSkin( buf );
 				m->bPromode = qtrue;
@@ -2796,6 +2796,10 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 		m->nextIdleTime = uis.realtime + 8000;
 	}
 	m->bForceUpdate = qfalse;
+	{
+		float unused = random();
+		(void)unused;
+	}
 
 	UIE_PlayerInfo_UpdateTimers( m );
 	UI_DrawPlayerModel( b->generic.x, b->generic.y, b->width, b->height, m, (int)( (float)uis.realtime / 1.7f ) );

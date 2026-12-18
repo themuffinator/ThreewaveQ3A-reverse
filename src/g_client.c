@@ -959,7 +959,7 @@ void ClientUserinfoChanged( int clientNum ) {
 	}
 
 	if ( !( g_entities[clientNum].r.svFlags & SVF_BOT ) ) {
-		level.scoreDirty = qfalse;
+		level.emptyServerPortalTime = 0;
 	}
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {

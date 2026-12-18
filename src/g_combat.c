@@ -586,16 +586,16 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 
 	if ( g_gametype.integer == GT_CTFS ) {
 		if ( ( level.roundNumber % 2 ) == 0 &&
-			self->client->sess.sessionTeam == TEAM_RED &&
+			self->client->sess.realTeam == TEAM_RED &&
 			Team_AliveCount( TEAM_RED ) == 1 ) {
 			if ( !attacker || !attacker->client || attacker == self ) {
-				level.roundBonusPending = qtrue;
+				level.roundLastDefenderSuicided = qtrue;
 			}
 		} else if ( ( level.roundNumber % 2 ) == 1 &&
-			self->client->sess.sessionTeam == TEAM_BLUE &&
+			self->client->sess.realTeam == TEAM_BLUE &&
 			Team_AliveCount( TEAM_BLUE ) == 1 ) {
 			if ( !attacker || !attacker->client || attacker == self ) {
-				level.roundBonusPending = qtrue;
+				level.roundLastDefenderSuicided = qtrue;
 			}
 		}
 	}
@@ -1164,7 +1164,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 			if ( mod == MOD_SHOTGUN ) {
 				if ( knockback * DEFAULT_SHOTGUN_COUNT > g_maxTeamKnockback.integer ) {
 					knockback = g_maxTeamKnockback.integer / DEFAULT_SHOTGUN_COUNT;
-					if ( knockback < 1 && g_maxTeamKnockback.integer > 5 ) {
+					if ( knockback < 0 && g_maxTeamKnockback.integer > 5 ) {
 						knockback = 1;
 					}
 				}
@@ -1209,11 +1209,9 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	// check for completely getting out of the damage
 	if ( !(dflags & DAMAGE_NO_PROTECTION) ) {
-		if ( targ != attacker && OnSameTeam( targ, attacker ) ) {
+		if ( targ != attacker && OnSameRealTeam( targ, attacker ) ) {
 			if ( !g_friendlyFire.integer ) {
-				if ( !( g_gametype.integer == GT_PORTAL && attacker->inMinigame == 1 ) ) {
-					return;
-				}
+				return;
 			}
 		}
 
@@ -1234,7 +1232,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	}
 
 	// Arena countdown falling protection
-	if ( mod == MOD_FALLING && level.roundStartTime > level.time && g_gametype.integer == GT_ARENA ) {
+	if ( mod == MOD_FALLING && level.roundCountdownTime > level.time && g_gametype.integer == GT_ARENA ) {
 		return;
 	}
 

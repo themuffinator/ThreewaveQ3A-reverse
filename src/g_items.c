@@ -1393,7 +1393,7 @@ void FinishSpawningItem( gentity_t *ent ) {
 	ent->s.modelindex2 = 0; // zero indicates this isn't a dropped item
 
 	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
-		ent->s.time = g_weaponRespawnCCTF.integer;
+		ent->s.otherEntityNum2 = g_weaponRespawnCCTF.integer;
 	}
 
 	ent->r.contents = CONTENTS_TRIGGER;
@@ -1401,7 +1401,7 @@ void FinishSpawningItem( gentity_t *ent ) {
 	ent->use = Use_Item;
 
 	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
-		ent->s.otherEntityNum = -1;
+		ent->s.clientNum = -1;
 	}
 
 	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && G_IsRuneClassname( ent->classname ) ) {
@@ -1409,7 +1409,7 @@ void FinishSpawningItem( gentity_t *ent ) {
 		const char *flagClass;
 		gentity_t *flagEnt;
 
-		if ( g_fixedRunes.integer && g_runes.integer == 2 ) {
+		if ( g_fixedRunes.integer && ( !g_runes.integer ) == 2 ) {
 			if ( !strcmp( ent->classname, "item_hst_cctf" ) ||
 				 !strcmp( ent->classname, "item_reg_cctf" ) ||
 				 !strcmp( ent->classname, "item_grp_cctf" ) ||

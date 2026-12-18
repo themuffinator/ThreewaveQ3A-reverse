@@ -1326,7 +1326,7 @@ static void Controls_MenuInit( void )
 	s_controls.model.bitmap.generic.type      = MTYPE_BITMAP;
 	s_controls.model.bitmap.generic.flags     = QMF_INACTIVE;
 	s_controls.model.bitmap.generic.ownerdraw = Controls_DrawPlayer;
-	s_controls.model.bitmap.generic.x	      = 400;
+	s_controls.model.bitmap.generic.x	      = 360;
 	s_controls.model.bitmap.generic.y	      = -40;
 	s_controls.model.bitmap.width	          = 32*10;
 	s_controls.model.bitmap.height            = 56*10;
@@ -1464,7 +1464,6 @@ static void Controls_MenuInit( void )
 	s_controls.notaunt.generic.name       = "No voice taunts";
 	s_controls.notaunt.generic.id         = ID_NOTAUNT;
 	s_controls.notaunt.generic.callback   = Controls_MenuEvent;
-	s_controls.notaunt.generic.statusbar  = Controls_StatusBar;
 
 	s_controls.forcevoice.generic.type      = MTYPE_SPINCONTROL;
 	s_controls.forcevoice.generic.flags     = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
@@ -1472,7 +1471,6 @@ static void Controls_MenuInit( void )
 	s_controls.forcevoice.generic.name      = "Force voice";
 	s_controls.forcevoice.generic.id        = ID_FORCEVOICE;
 	s_controls.forcevoice.generic.callback  = Controls_MenuEvent;
-	s_controls.forcevoice.generic.statusbar = Controls_StatusBar;
 	s_controls.forcevoice.itemnames         = forcevoice_items;
 
 	s_controls.radiovoice.generic.type      = MTYPE_SPINCONTROL;
@@ -1481,7 +1479,6 @@ static void Controls_MenuInit( void )
 	s_controls.radiovoice.generic.name      = "Radio voice";
 	s_controls.radiovoice.generic.id        = ID_RADIOVOICE;
 	s_controls.radiovoice.generic.callback  = Controls_MenuEvent;
-	s_controls.radiovoice.generic.statusbar = Controls_StatusBar;
 	s_controls.radiovoice.itemnames         = radiovoice_items;
 
 	s_controls.autoradio.generic.type       = MTYPE_RADIOBUTTON;
@@ -1490,7 +1487,6 @@ static void Controls_MenuInit( void )
 	s_controls.autoradio.generic.name       = "Auto-radio";
 	s_controls.autoradio.generic.id         = ID_AUTORADIO;
 	s_controls.autoradio.generic.callback   = Controls_MenuEvent;
-	s_controls.autoradio.generic.statusbar  = Controls_StatusBar;
 
 	s_controls.teamvoiceonly.generic.type       = MTYPE_RADIOBUTTON;
 	s_controls.teamvoiceonly.generic.flags      = QMF_SMALLFONT;
@@ -1498,7 +1494,6 @@ static void Controls_MenuInit( void )
 	s_controls.teamvoiceonly.generic.name       = "Only team messages";
 	s_controls.teamvoiceonly.generic.id         = ID_TEAMVOICEONLY;
 	s_controls.teamvoiceonly.generic.callback   = Controls_MenuEvent;
-	s_controls.teamvoiceonly.generic.statusbar  = Controls_StatusBar;
 
 	s_controls.novoicechats.generic.type       = MTYPE_RADIOBUTTON;
 	s_controls.novoicechats.generic.flags      = QMF_SMALLFONT;
@@ -1506,7 +1501,6 @@ static void Controls_MenuInit( void )
 	s_controls.novoicechats.generic.name       = "Disable voice chats";
 	s_controls.novoicechats.generic.id         = ID_NOVOICECHATS;
 	s_controls.novoicechats.generic.callback   = Controls_MenuEvent;
-	s_controls.novoicechats.generic.statusbar  = Controls_StatusBar;
 
 	s_controls.name.generic.type	= MTYPE_PTEXT;
 	s_controls.name.generic.flags	= QMF_CENTER_JUSTIFY|QMF_INACTIVE;
@@ -1554,8 +1548,8 @@ static void Controls_MenuInit( void )
 	Menu_AddItem( &s_controls.menu, &s_controls.sidestep );
 
 	Menu_AddItem( &s_controls.menu, &s_controls.attack );
-	Menu_AddItem( &s_controls.menu, &s_controls.nextweapon );
 	Menu_AddItem( &s_controls.menu, &s_controls.prevweapon );
+	Menu_AddItem( &s_controls.menu, &s_controls.nextweapon );
 	Menu_AddItem( &s_controls.menu, &s_controls.lastweapon );
 	Menu_AddItem( &s_controls.menu, &s_controls.autoswitch );
 	Menu_AddItem( &s_controls.menu, &s_controls.chainsaw );
@@ -1595,16 +1589,16 @@ static void Controls_MenuInit( void )
 	Menu_AddItem( &s_controls.menu, &s_controls.radioneedarmor );
 	Menu_AddItem( &s_controls.menu, &s_controls.radioaffirmative );
 	Menu_AddItem( &s_controls.menu, &s_controls.radionegative );
-	Menu_AddItem( &s_controls.menu, &s_controls.notaunt );
-	Menu_AddItem( &s_controls.menu, &s_controls.forcevoice );
 	Menu_AddItem( &s_controls.menu, &s_controls.radiovoice );
+	Menu_AddItem( &s_controls.menu, &s_controls.forcevoice );
+	Menu_AddItem( &s_controls.menu, &s_controls.notaunt );
 	Menu_AddItem( &s_controls.menu, &s_controls.autoradio );
 	Menu_AddItem( &s_controls.menu, &s_controls.teamvoiceonly );
 	Menu_AddItem( &s_controls.menu, &s_controls.novoicechats );
 
 	Menu_AddItem( &s_controls.menu, &s_controls.back );
 
-	trap_Cvar_VariableStringBuffer( "name", s_controls.name.string, 16 );
+	trap_Cvar_VariableStringBuffer( "name", s_controls.name.string, 32 );
 	Q_CleanStr( s_controls.name.string );
 
 	// initialize the configurable cvars

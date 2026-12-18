@@ -834,7 +834,7 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 			}
 			checkedDemoVersion = 1;
 		}
-	} else if ( cgs.firstFrameTime && ( cg.time - cgs.firstFrameTime ) > 1000 && !checkedLiveVersion ) {
+	} else if ( ( cg.time - cgs.firstFrameTime ) > 1000 && !checkedLiveVersion ) {
 		const char *ver = CG_ConfigString( CS_GAME_VERSION );
 		if ( strcmp( ver, GAME_VERSION ) != 0 ) {
 			CG_Error( "Client/Server game mismatch from CG_View: %s/%s", GAME_VERSION, ver );
@@ -849,20 +849,20 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 
 		trap_Cvar_VariableStringBuffer( "cl_timeNudge", buf, sizeof( buf ) );
 		val = atoi( buf );
-		if ( cgs.minNudge && val < cgs.minNudge ) {
+		if ( val < cgs.minNudge ) {
 			val = cgs.minNudge;
 		}
-		if ( cgs.maxNudge && val > cgs.maxNudge ) {
+		if ( val > cgs.maxNudge ) {
 			val = cgs.maxNudge;
 		}
 		trap_Cvar_Set( "cl_timeNudge", va( "%i", val ) );
 
 		trap_Cvar_VariableStringBuffer( "cl_maxpackets", buf, sizeof( buf ) );
 		val = atoi( buf );
-		if ( cgs.minPackets && val < cgs.minPackets ) {
+		if ( val < cgs.minPackets ) {
 			val = cgs.minPackets;
 		}
-		if ( cgs.maxPackets && val > cgs.maxPackets ) {
+		if ( val > cgs.maxPackets ) {
 			val = cgs.maxPackets;
 		}
 		trap_Cvar_Set( "cl_maxpackets", va( "%i", val ) );
@@ -958,7 +958,9 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 	if ( !cg.hyperspace ) {
 		CG_AddPacketEntities();			// adter calcViewValues, so predicted player state is correct
 		CG_AddMarks();
+#ifdef MISSIONPACK
 		CG_AddParticles ();
+#endif
 		CG_AddLocalEntities();
 	}
 	CG_AddViewWeapon( &cg.predictedPlayerState );

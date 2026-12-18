@@ -356,15 +356,16 @@ MapSelect_BuildMapList
 =================
 */
 static void MapSelect_BuildMapList( const char *selectMap, qboolean precache ) {
-	int count, matchbits, i, n, p;
+	int count, matchbits, i, j;
+	int maxLineLen, lastSpace, lineLen, wrapOffset;
 	const char *info;
-	char *longname;
+	char *str;
 
-	s_mapselect.nummaps = 0;
 	count = UI_GetNumArenas();
 	if ( count > MAX_MAPSEL_MAPS ) {
 		count = MAX_MAPSEL_MAPS;
 	}
+	s_mapselect.nummaps = 0;
 
 	matchbits = 1 << s_mapselect.gametype;
 	if ( s_mapselect.gametype == GT_FFA ) {
@@ -376,43 +377,50 @@ static void MapSelect_BuildMapList( const char *selectMap, qboolean precache ) {
 
 	for ( i = 0; i < count; i++ ) {
 		info = UI_GetArenaInfoByNumber( i );
-		if ( !info ) {
-			Com_Printf( "Load Map error (%i)\n", i );
+		if ( !info || !MapSelect_AcceptArena( info, matchbits, precache ) ) {
+			if ( !info ) {
+				trap_Print( va( "Load Map error (%i)\n", i ) );
+			}
 			continue;
 		}
 
-		if ( !MapSelect_AcceptArena( info, matchbits, precache ) ) {
-			continue;
-		}
+		s_mapselect.map_arenas[s_mapselect.nummaps] = i;
+		Q_strncpyz( s_mapselect.map_longname[s_mapselect.nummaps], Info_ValueForKey( info, "longname" ), 64 );
+		Q_strncpyz( s_mapselect.map_wrappedname[s_mapselect.nummaps], s_mapselect.map_longname[s_mapselect.nummaps], 64 );
 
-		n = s_mapselect.nummaps;
-		s_mapselect.map_arenas[n] = i;
-
-		longname = Info_ValueForKey( info, "longname" );
-		if ( !longname[0] ) {
-			longname = Info_ValueForKey( info, "map" );
-		}
-
-		Q_strncpyz( s_mapselect.map_longname[n], longname, sizeof( s_mapselect.map_longname[n] ) );
-		Q_strncpyz( s_mapselect.map_wrappedname[n], longname, sizeof( s_mapselect.map_wrappedname[n] ) );
-
-		if ( (int)strlen( s_mapselect.map_wrappedname[n] ) > 19 ) {
-			p = 19;
-			while ( p > 0 && s_mapselect.map_wrappedname[n][p] != ' ' ) {
-				p--;
+		str = s_mapselect.map_wrappedname[s_mapselect.nummaps];
+		str[63] = '\0';
+		maxLineLen = 19;
+		lastSpace = 0;
+		lineLen = 0;
+		wrapOffset = 0;
+		for ( j = 0; j < 64; j++ ) {
+			if ( str[j] == '\0' ) {
+				break;
 			}
-			if ( p > 0 ) {
-				s_mapselect.map_wrappedname[n][p] = '\0';
-				s_mapselect.map_wrapoffset[n] = p + 1;
-			} else {
-				memmove( s_mapselect.map_wrappedname[n] + 20, s_mapselect.map_wrappedname[n] + 19, 64 - 20 );
-				s_mapselect.map_wrappedname[n][19] = '\0';
-				s_mapselect.map_wrapoffset[n] = 20;
+			if ( str[j] == ' ' ) {
+				lastSpace = j;
 			}
-		} else {
-			s_mapselect.map_wrapoffset[n] = 0;
+			lineLen++;
+			if ( ( lineLen % maxLineLen ) == 0 ) {
+				if ( lastSpace != 0 ) {
+					str[lastSpace] = '\0';
+					lineLen = j - lastSpace;
+					if ( !wrapOffset ) {
+						wrapOffset = lastSpace + 1;
+					}
+					lastSpace = 0;
+				} else {
+					memcpy( &str[j + 1], &str[j], 64 - j - 2 );
+					str[j] = '\0';
+					lineLen = 0;
+					if ( !wrapOffset ) {
+						wrapOffset = j + 1;
+					}
+				}
+			}
 		}
-
+		s_mapselect.map_wrapoffset[s_mapselect.nummaps] = wrapOffset;
 		s_mapselect.nummaps++;
 	}
 
