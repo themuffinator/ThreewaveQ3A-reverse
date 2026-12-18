@@ -188,6 +188,13 @@ static void CG_ParseHighscores( int category ) {
 	cgs.highscoresValid[idx] = qtrue;
 }
 
+qboolean CG_IsDigit( char c ) {
+	if ( c >= '0' && c <= '9' ) {
+		return qtrue;
+	}
+	return qfalse;
+}
+
 void CG_RemapPortalShader( int portalIndex ) {
 	portalInfo_t *p;
 

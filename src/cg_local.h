@@ -1762,6 +1762,7 @@ void CG_DrawString( int x, int y, const char *s, int charWidth, int charHeight, 
 void CG_DrawTinyString( int x, int y, const char *s, vec4_t color );
 qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName );
 char *CG_BuildDemoName( void );
+qboolean CG_IsDigit( char c );
 int trap_RealTime( qtime_t *qtime );
 
 //

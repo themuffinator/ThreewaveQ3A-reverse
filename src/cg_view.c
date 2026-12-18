@@ -771,17 +771,16 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 	static int	lastEchoSync = 0;
 
 	if ( cg.paused ) {
-		int dt = serverTime - cg.time;
-		cgs.levelStartTime += dt;
+		cgs.levelStartTime += serverTime - cg.time;
 		if ( cg.warmup > 0 ) {
-			cg.warmup += dt;
+			cg.warmup += serverTime - cg.time;
 		}
 		if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
 			if ( cg.ctfsCountdownEnd > cg.time ) {
-				cg.ctfsCountdownEnd += dt;
+				cg.ctfsCountdownEnd += serverTime - cg.time;
 			}
 			if ( cg.ctfsRoundEndTime > cg.time ) {
-				cg.ctfsRoundEndTime += dt;
+				cg.ctfsRoundEndTime += serverTime - cg.time;
 			}
 		}
 	}
@@ -793,14 +792,15 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 	CG_UpdateCvars();
 
 	// deferred forceModel reload
-	if ( cg_forceModel.integer && cg.forceModelReloadTime != -1 && cg.forceModelReloadTime < cg.time ) {
+	if ( cg_forceModel.integer && cg.forceModelReloadTime < cg.time && cg.forceModelReloadTime != -1 ) {
 		int i;
 		cg.forceModelReloadTime = -1;
 		for ( i = 0; i < MAX_CLIENTS; i++ ) {
 			const char *clientInfo = CG_ConfigString( CS_PLAYERS + i );
-			if ( clientInfo[0] ) {
-				CG_NewClientInfo( i );
+			if ( !clientInfo[0] ) {
+				continue;
 			}
+			CG_NewClientInfo( i );
 		}
 		CG_LoadDeferredPlayers();
 	}
@@ -872,50 +872,66 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 		trap_Cvar_Set( "cl_maxpackets", va( "%i", val ) );
 	}
 
-	// enforce anti-cheat renderer / timescale clamps on remote live servers
+	// enforce anti-cheat timescale clamp on remote live servers
 	if ( !cgs.localServer && !cg.demoPlayback ) {
-		char buf[16];
-		int val;
-
 		if ( nextTimescaleCheck < cg.time ) {
+			char buf[16];
 			trap_Cvar_VariableStringBuffer( "timescale", buf, sizeof( buf ) );
-			if ( buf[0] < '0' || buf[0] > '9' || atoi( buf ) != 1 ) {
+			if ( CG_IsDigit( buf[0] ) ) {
+				int val = atoi( buf );
+				if ( val != 1 ) {
+					trap_Cvar_Set( "timescale", "1" );
+				}
+			} else {
 				trap_Cvar_Set( "timescale", "1" );
 			}
 			nextTimescaleCheck = cg.time + 1000;
 		}
+	}
+
+	// enforce anti-cheat renderer clamps on remote live servers
+	if ( !cgs.localServer && !cg.demoPlayback ) {
 		if ( nextRenderCheck < cg.time ) {
+			char buf[16];
+			int val;
 			trap_Cvar_VariableStringBuffer( "r_fullbright", buf, sizeof( buf ) );
-			if ( atoi( buf ) != 0 ) {
+			val = atoi( buf );
+			if ( val != 0 ) {
 				trap_Cvar_Set( "r_fullbright", "0" );
 			}
 			trap_Cvar_VariableStringBuffer( "r_shownormals", buf, sizeof( buf ) );
-			(void)atoi( buf );
+			val = atoi( buf );
 			trap_Cvar_VariableStringBuffer( "r_subdivisions", buf, sizeof( buf ) );
 			val = atoi( buf );
 			if ( val < 1 ) {
 				trap_Cvar_Set( "r_subdivisions", "1" );
-			} else if ( val > 32 ) {
+			}
+			if ( val > 32 ) {
 				trap_Cvar_Set( "r_subdivisions", "32" );
 			}
 			trap_Cvar_VariableStringBuffer( "r_showtris", buf, sizeof( buf ) );
-			if ( atoi( buf ) != 0 ) {
+			val = atoi( buf );
+			if ( val != 0 ) {
 				trap_Cvar_Set( "r_showtris", "0" );
 			}
 			trap_Cvar_VariableStringBuffer( "r_speeds", buf, sizeof( buf ) );
-			if ( atoi( buf ) != 0 ) {
+			val = atoi( buf );
+			if ( val != 0 ) {
 				trap_Cvar_Set( "r_speeds", "0" );
 			}
 			trap_Cvar_VariableStringBuffer( "r_novis", buf, sizeof( buf ) );
-			if ( atoi( buf ) != 0 ) {
+			val = atoi( buf );
+			if ( val != 0 ) {
 				trap_Cvar_Set( "r_novis", "0" );
 			}
 			trap_Cvar_VariableStringBuffer( "r_drawworld", buf, sizeof( buf ) );
-			if ( atoi( buf ) != 1 ) {
+			val = atoi( buf );
+			if ( val != 1 ) {
 				trap_Cvar_Set( "r_drawworld", "1" );
 			}
 			trap_Cvar_VariableStringBuffer( "r_nocurves", buf, sizeof( buf ) );
-			if ( atoi( buf ) != 0 ) {
+			val = atoi( buf );
+			if ( val != 0 ) {
 				trap_Cvar_Set( "r_nocurves", "0" );
 			}
 			nextRenderCheck = cg.time + 500;
@@ -923,18 +939,20 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 	}
 
 	// echo cl_timeNudge / cl_maxpackets to server userinfo cvars
-	if ( cgs.firstFrameTime > 0 && ( cg.time - cgs.firstFrameTime ) > 5000 && ( cg.time - lastEchoSync ) > 1000 ) {
-		char buf[16];
+	if ( ( cg.time - cgs.firstFrameTime ) > 5000 && cgs.firstFrameTime > 0 ) {
 		qboolean updated = qfalse;
-		lastEchoSync = cg.time;
-		trap_Cvar_VariableStringBuffer( "cl_timeNudge", buf, sizeof( buf ) );
-		if ( strcmp( echo_nudge.string, buf ) != 0 ) {
-			trap_Cvar_Set( "echo_nudge", buf );
-			updated = qtrue;
-		}
-		trap_Cvar_VariableStringBuffer( "cl_maxpackets", buf, sizeof( buf ) );
-		if ( !updated && strcmp( echo_packets.string, buf ) != 0 ) {
-			trap_Cvar_Set( "echo_packets", buf );
+		if ( ( cg.time - lastEchoSync ) > 1000 ) {
+			char buf[16];
+			lastEchoSync = cg.time;
+			trap_Cvar_VariableStringBuffer( "cl_timeNudge", buf, sizeof( buf ) );
+			if ( strcmp( echo_nudge.string, buf ) != 0 ) {
+				trap_Cvar_Set( "echo_nudge", buf );
+				updated = qtrue;
+			}
+			trap_Cvar_VariableStringBuffer( "cl_maxpackets", buf, sizeof( buf ) );
+			if ( strcmp( echo_packets.string, buf ) != 0 && !updated ) {
+				trap_Cvar_Set( "echo_packets", buf );
+			}
 		}
 	}
 

@@ -259,7 +259,7 @@ char *CG_BuildDemoName( void ) {
 	name1[63] = '\0';
 	Q_CleanStr( name1 );
 	for ( p = name1; *p; p++ ) {
-		if ( !Q_isalpha( *p ) && ( *p < '0' || *p > '9' ) ) {
+		if ( !Q_isalpha( *p ) && !CG_IsDigit( *p ) ) {
 			*p = '_';
 		}
 	}
@@ -268,7 +268,7 @@ char *CG_BuildDemoName( void ) {
 	name2[63] = '\0';
 	Q_CleanStr( name2 );
 	for ( p = name2; *p; p++ ) {
-		if ( !Q_isalpha( *p ) && ( *p < '0' || *p > '9' ) ) {
+		if ( !Q_isalpha( *p ) && !CG_IsDigit( *p ) ) {
 			*p = '_';
 		}
 	}
