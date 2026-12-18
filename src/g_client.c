@@ -103,6 +103,11 @@ qboolean SpotWouldTelefrag( gentity_t *spot ) {
 		if ( hit->client) {
 			return qtrue;
 		}
+		if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+			if ( hit->item && hit->item->giType == IT_POWERUP ) {
+				return qtrue;
+			}
+		}
 
 	}
 

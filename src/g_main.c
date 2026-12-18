@@ -3649,6 +3649,26 @@ static void G_ResetCTFSRoundTimer( void ) {
 	trap_SetConfigstring( CS_TIMER, va( "duration\\%d\\start\\0", g_ctfsRoundTimeLimit.integer ) );
 }
 
+static void G_ClearCTFSRoundFlags( void ) {
+	int			i;
+	gentity_t	*ent;
+
+	for ( i = 0; i < g_maxclients.integer; i++ ) {
+		ent = &g_entities[i];
+		if ( !ent->client ) {
+			continue;
+		}
+		if ( ent->client->pers.connected == CON_DISCONNECTED ) {
+			continue;
+		}
+		if ( !ent->inuse ) {
+			continue;
+		}
+		ent->client->ps.powerups[PW_REDFLAG] = 0;
+		ent->client->ps.powerups[PW_BLUEFLAG] = 0;
+	}
+}
+
 static qboolean CheckCTFSExitRules( void ) {
 	if ( !level.roundNumber ) {
 		return qfalse;
@@ -3907,6 +3927,7 @@ static void CheckCTFS( void ) {
 			level.roundWinner = defTeam;
 			trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, defTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			G_ResetCTFSRoundTimer();
+			G_ClearCTFSRoundFlags();
 			CalculateRanks();
 			return;
 		}
@@ -3920,6 +3941,7 @@ static void CheckCTFS( void ) {
 				trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, defTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			}
 			G_ResetCTFSRoundTimer();
+			G_ClearCTFSRoundFlags();
 			level.roundNextStartTime = level.time + 2000;
 			CalculateRanks();
 			return;
@@ -3929,6 +3951,7 @@ static void CheckCTFS( void ) {
 			level.roundWinner = defTeam;
 			trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, defTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			G_ResetCTFSRoundTimer();
+			G_ClearCTFSRoundFlags();
 			CalculateRanks();
 			return;
 		}
@@ -3939,6 +3962,7 @@ static void CheckCTFS( void ) {
 			level.scoreDirty = qtrue;
 			trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\team\\%d\\info\\%d", 2, offTeam, ( !level.roundFlagDropped && level.roundFlagTaken ) ? 1 : 0 ) );
 			G_ResetCTFSRoundTimer();
+			G_ClearCTFSRoundFlags();
 			CalculateRanks();
 			return;
 		}

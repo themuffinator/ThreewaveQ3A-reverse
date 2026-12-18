@@ -1225,7 +1225,9 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	if ( !(dflags & DAMAGE_NO_PROTECTION) ) {
 		if ( targ != attacker && OnSameRealTeam( targ, attacker ) ) {
 			if ( !g_friendlyFire.integer ) {
-				return;
+				if ( g_gametype.integer != GT_PORTAL || attacker->inMinigame != 1 ) {
+					return;
+				}
 			}
 		}
 

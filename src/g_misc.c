@@ -85,7 +85,7 @@ void TeleportPlayer( gentity_t *player, vec3_t origin, vec3_t angles ) {
 		tent = G_TempEntity( player->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
 		tent->s.clientNum = player->s.clientNum;
 
-		if ( g_gametype.integer != GT_PORTAL || ( player->votedPortal <= 0 && player->votedGametype <= 0 ) ) {
+		if ( g_gametype.integer != GT_PORTAL || player->votedGametype <= 0 ) {
 			tent = G_TempEntity( origin, EV_PLAYER_TELEPORT_IN );
 			tent->s.clientNum = player->s.clientNum;
 		}
@@ -111,8 +111,8 @@ void TeleportPlayer( gentity_t *player, vec3_t origin, vec3_t angles ) {
 				continue;
 			}
 			if ( other->client->hook->enemy == player ) {
-				// Retail passes `other` (not `other->client->hook`) to Weapon_HookRelease.
-				Weapon_HookRelease( other );
+				// Retail fn#787 passes `other` (not `other->client->hook`) to Weapon_HookFree (fn#1024).
+				Weapon_HookFree( other );
 			}
 		}
 	}

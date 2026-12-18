@@ -789,6 +789,13 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace) {
 		return;
 	}
 
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		if ( !BG_CanItemBeGrabbed( g_gametype.integer, &ent->s, &other->client->ps, level.isLithium ) &&
+			( ent->item->giType != IT_WEAPON || !g_weaponRespawnCCTF.integer ) ) {
+			return;
+		}
+	}
+
 	// Bonus quad team restrictions
 	if ( level.bonusQuadRed && ent == level.bonusQuadRed &&
 		 other && other->client && other->client->sess.sessionTeam == TEAM_BLUE ) {

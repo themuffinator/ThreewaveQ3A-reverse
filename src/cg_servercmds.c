@@ -608,17 +608,17 @@ void CG_SetConfigValues( void ) {
 	cgs.scores1 = atoi( CG_ConfigString( CS_SCORES1 ) );
 	cgs.scores2 = atoi( CG_ConfigString( CS_SCORES2 ) );
 	cgs.levelStartTime = atoi( CG_ConfigString( CS_LEVEL_START_TIME ) );
-	if ( BG_IsFlagGametype( cgs.gametype ) ) {
+	if ( cgs.gametype == GT_CTF || cgs.gametype == GT_CTFS || cgs.gametype == GT_CCTF ) {
 		CG_ParseFlagStatus();
-	}
-	if ( cgs.gametype == GT_CTFS ) {
-		const char *tinfo = CG_ConfigString( CS_TIMER );
-		if ( strlen( tinfo ) <= 0 ) {
-			cg.ctfsRoundEndTime = 0;
-			cg.ctfsRoundDuration = 0;
-		} else {
-			cg.ctfsRoundDuration = 1000 * atoi( Info_ValueForKey( tinfo, "duration" ) );
-			cg.ctfsRoundEndTime = atoi( Info_ValueForKey( tinfo, "start" ) ) + cg.ctfsRoundDuration;
+		if ( cgs.gametype == GT_CTFS ) {
+			const char *tinfo = CG_ConfigString( CS_TIMER );
+			if ( strlen( tinfo ) <= 0 ) {
+				cg.ctfsRoundEndTime = 0;
+				cg.ctfsRoundDuration = 0;
+			} else {
+				cg.ctfsRoundDuration = 1000 * atoi( Info_ValueForKey( tinfo, "duration" ) );
+				cg.ctfsRoundEndTime = atoi( Info_ValueForKey( tinfo, "start" ) ) + cg.ctfsRoundDuration;
+			}
 		}
 	}
 	cg.warmup = atoi( CG_ConfigString( CS_WARMUP ) );

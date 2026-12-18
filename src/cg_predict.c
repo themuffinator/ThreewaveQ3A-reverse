@@ -323,28 +323,56 @@ static void CG_TouchItem( centity_t *cent ) {
 
 	item = &bg_itemlist[ cent->currentState.modelindex ];
 
-	// Special case for flags.  
-	// We don't predict touching our own flag
-#ifdef MISSIONPACK
-	if( cgs.gametype == GT_1FCTF ) {
-		if( item->giTag != PW_NEUTRALFLAG ) {
+	// Special case for flags.
+	// We don't predict touching flags (note: unreachable after early return above, kept for retail parity)
+	if ( BG_IsFlagGametype( cgs.gametype ) ) {
+		if ( item->giType == IT_TEAM ) {
+			return;
+		}
+		if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
+			item->giType == IT_TEAM && item->giTag == PW_REDFLAG ) {
+			return;
+		}
+		if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_BLUE &&
+			item->giType == IT_TEAM && item->giTag == PW_BLUEFLAG ) {
 			return;
 		}
 	}
-	if( ( BG_IsFlagGametype( cgs.gametype ) && cgs.gametype != GT_1FCTF ) || cgs.gametype == GT_HARVESTER ) {
-#else
-	if( BG_IsFlagGametype( cgs.gametype ) && cgs.gametype != GT_1FCTF ) {
-#endif
-		if (cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
-			item->giTag == PW_REDFLAG)
-			return;
-		if (cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_BLUE &&
-			item->giTag == PW_BLUEFLAG)
-			return;
+	if ( cgs.gametype == GT_CTFS ) {
+		if ( ( cg.ctfsRound % 2 ) == 0 ) {
+			if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
+				!Q_stricmp( item->classname, "team_CTF_neutralflag" ) ) {
+				return;
+			}
+			if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
+				item->giTag == PW_REDFLAG ) {
+				return;
+			}
+		} else {
+			if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_BLUE &&
+				!Q_stricmp( item->classname, "team_CTF_neutralflag" ) ) {
+				return;
+			}
+			if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
+				item->giTag == PW_BLUEFLAG ) {
+				return;
+			}
+		}
 	}
 
-	// grab it
-	BG_AddPredictableEventToPlayerstate( EV_ITEM_PICKUP, cent->currentState.modelindex , &cg.predictedPlayerState);
+	// grab it (skip predictable pickup event for CCTF/Lithium runes)
+	if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
+		if ( item->giType == IT_POWERUP &&
+			( item->giTag == PW_STRENGTH || item->giTag == PW_REGEN_RUNE ||
+			  item->giTag == PW_HASTE_RUNE || item->giTag == PW_RESISTANCE ||
+			  item->giTag == PW_VAMPIRE || item->giTag == PW_GRAPPLE_RUNE ) ) {
+			// no predictable pickup event for runes
+		} else {
+			BG_AddPredictableEventToPlayerstate( EV_ITEM_PICKUP, cent->currentState.modelindex, &cg.predictedPlayerState );
+		}
+	} else {
+		BG_AddPredictableEventToPlayerstate( EV_ITEM_PICKUP, cent->currentState.modelindex, &cg.predictedPlayerState );
+	}
 
 	// remove it from the frame so it won't be drawn
 	cent->currentState.eFlags |= EF_NODRAW;

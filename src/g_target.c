@@ -481,7 +481,8 @@ void G_FixLocationName( const char *in, char *out ) {
 		q += 4;
 		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "%s", q );
 	} else {
-		Q_strncpyz( out, clean, 128 );
+		Com_sprintf( out, 128, "^7" );
+		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "%s", clean );
 	}
 }
 

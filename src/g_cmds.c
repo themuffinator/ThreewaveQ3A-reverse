@@ -3753,7 +3753,10 @@ void ClientCommand( int clientNum ) {
 	} else if ( Q_stricmp( cmd, "levelshot" ) == 0 ) {
 		Cmd_LevelShot_f( ent );
 	} else if ( Q_stricmp( cmd, "follow" ) == 0 ) {
-		Cmd_Follow_f( ent, -1 );
+		if ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA &&
+			!( g_matchMode.integer && ent->client->sess.coachTeam ) ) {
+			Cmd_Follow_f( ent, -1 );
+		}
 	} else if ( Q_stricmp( cmd, "follownext" ) == 0 ) {
 		Cmd_FollowCycle_f( ent, 1 );
 	} else if ( Q_stricmp( cmd, "followprev" ) == 0 ) {
@@ -3783,7 +3786,12 @@ void ClientCommand( int clientNum ) {
 	} else if ( Q_stricmp( cmd, "listmacros" ) == 0 ) {
 		Cmd_ListMacros_f( ent );
 	} else if ( Q_stricmp( cmd, "stopfollowing" ) == 0 ) {
-		StopFollowing( ent );
+		if ( !( g_matchMode.integer && ent->client->sess.coachTeam ) &&
+			( ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA ) ||
+			  ent->client->sess.realTeam == TEAM_SPECTATOR ) ) {
+			StopFollowing( ent );
+			ent->client->lastFollowClient = -1;
+		}
 	} else if ( Q_stricmp( cmd, "ready" ) == 0 ) {
 		Cmd_Ready_f( ent, 1 );
 	} else if ( Q_stricmp( cmd, "notready" ) == 0 ) {

@@ -722,6 +722,10 @@ void Svcmd_AddBot_f( void ) {
 		return;
 	}
 
+	if ( g_gametype.integer == GT_PORTAL ) {
+		return;
+	}
+
 	// name
 	trap_Argv( 1, name, sizeof( name ) );
 	if ( !name[0] ) {
