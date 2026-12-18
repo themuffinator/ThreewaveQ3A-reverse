@@ -1178,9 +1178,8 @@ static void G_InitPortalConfigstrings( void ) {
 
 		cv = G_FindCvar( ent->target );
 		if ( !cv ) {
-			G_Printf( "trigger_button votemap targetname needs to be votemap##->%s.  Consult the portal editing documentation.\n",
+			G_Error( "trigger_button votemap targetname needs to be votemap##->%s.  Consult the portal editing documentation.\n",
 				ent->target );
-			continue;
 		}
 
 		if ( portalNum >= 1 && portalNum <= 64 ) {

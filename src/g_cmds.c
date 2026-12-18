@@ -1375,7 +1375,7 @@ void BroadcastTeamChange( gclient_t *client, int oldTeam ) {
 	int team;
 
 	if ( g_gametype.integer == GT_PORTAL ) {
-		trap_SendServerCommand( -1, va( "print \"%s^7 joined the battle.\n\"", client->pers.netname ) );
+		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the battle.\n\"", client->pers.netname ) );
 		return;
 	}
 
@@ -1386,10 +1386,10 @@ void BroadcastTeamChange( gclient_t *client, int oldTeam ) {
 	}
 
 	if ( team == TEAM_RED ) {
-		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the ^1red^7 team.\n\"",
+		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the red team.\n\"",
 			client->pers.netname ) );
 	} else if ( team == TEAM_BLUE ) {
-		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the ^4blue^7 team.\n\"",
+		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the blue team.\n\"",
 			client->pers.netname ) );
 	} else if ( team == TEAM_SPECTATOR && oldTeam != TEAM_SPECTATOR ) {
 		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the spectators.\n\"",
@@ -1689,25 +1689,19 @@ Cmd_FollowCycle_f (fn#693)
 void Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 	int		clientnum;
 	int		original;
-	int		restrictTeam = 0;
+	int		fallback = -1;
 
 	if ( g_gametype.integer == GT_TOURNAMENT && ent->client->sess.sessionTeam == TEAM_FREE ) {
 		ent->client->sess.losses++;
 	}
 
-	if ( ent->client->sess.spectatorState == SPECTATOR_NOT ) {
+	if ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA &&
+		 ent->client->sess.spectatorState == SPECTATOR_NOT ) {
 		SetTeam( ent, "spectator" );
 	}
 
 	if ( dir != 1 && dir != -1 ) {
 		G_Error( "Cmd_FollowCycle_f: bad dir %i", dir );
-	}
-
-	if ( g_matchMode.integer && ent->client->sess.coachTeam ) {
-		restrictTeam = ent->client->sess.coachTeam;
-	} else if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
-				ent->client->sess.realTeam != TEAM_SPECTATOR ) {
-		restrictTeam = ent->client->sess.realTeam;
 	}
 
 	clientnum = ent->client->sess.spectatorClient;
@@ -1730,14 +1724,70 @@ void Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 		if ( level.clients[clientnum].sess.sessionTeam == TEAM_SPECTATOR ) {
 			continue;
 		}
-		if ( restrictTeam && level.clients[clientnum].sess.sessionTeam != restrictTeam ) {
-			continue;
+
+		if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+			 ent->client->sess.realTeam != TEAM_SPECTATOR ) {
+			if ( level.clients[clientnum].sess.sessionTeam != ent->client->sess.realTeam ) {
+				if ( level.clients[clientnum].sess.sessionTeam == TEAM_RED ||
+					 level.clients[clientnum].sess.sessionTeam == TEAM_BLUE ) {
+					fallback = clientnum;
+				}
+				continue;
+			}
+		}
+
+		if ( g_matchMode.integer &&
+			 ent->client->sess.sessionTeam == TEAM_SPECTATOR &&
+			 ent->client->sess.coachTeam != 0 ) {
+			if ( level.clients[clientnum].sess.sessionTeam != ent->client->sess.coachTeam ) {
+				if ( level.clients[clientnum].sess.sessionTeam == TEAM_RED ||
+					 level.clients[clientnum].sess.sessionTeam == TEAM_BLUE ) {
+					fallback = clientnum;
+				}
+				continue;
+			}
 		}
 
 		ent->client->sess.spectatorClient = clientnum;
 		ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
 		return;
 	} while ( clientnum != original );
+
+	if ( g_matchMode.integer ) {
+		if ( ent->client->sess.sessionTeam == TEAM_SPECTATOR &&
+			 ent->client->sess.coachTeam != 0 &&
+			 g_gametype.integer != GT_CTFS &&
+			 g_gametype.integer != GT_ARENA ) {
+			if ( fallback != -1 ) {
+				ent->client->sess.spectatorClient = fallback;
+				ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+				return;
+			}
+			ent->client->sess.spectatorState = SPECTATOR_FREE;
+			return;
+		}
+		if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+			 ent->client->sess.realTeam == TEAM_SPECTATOR &&
+			 ent->client->sess.coachTeam != 0 ) {
+			if ( fallback != -1 ) {
+				ent->client->sess.spectatorClient = fallback;
+				ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+				return;
+			}
+			ent->client->sess.spectatorState = SPECTATOR_FREE;
+			return;
+		}
+	}
+
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		if ( fallback != -1 ) {
+			ent->client->sess.spectatorClient = fallback;
+			ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+			return;
+		}
+		ent->client->sess.spectatorState = SPECTATOR_FREE;
+		return;
+	}
 }
 
 /*
@@ -1760,23 +1810,34 @@ static qboolean G_CanCoachChat( gentity_t *ent, gentity_t *other ) {
 	if ( G_IsCoachOfPlayer( ent, other ) || G_IsCoachOfPlayer( other, ent ) ) {
 		return qtrue;
 	}
-	if ( ent->client->sess.coachTeam && ent->client->sess.coachTeam == other->client->sess.coachTeam ) {
+	if ( ent->client->sess.sessionTeam == TEAM_SPECTATOR &&
+		 other->client->sess.sessionTeam == TEAM_SPECTATOR &&
+		 ent->client->sess.coachTeam &&
+		 other->client->sess.coachTeam &&
+		 ent->client->sess.coachTeam == other->client->sess.coachTeam ) {
 		return qtrue;
 	}
 	return qfalse;
 }
 
 static void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color, const char *name, const char *message ) {
-	char trunc[152];
-
 	if ( !other || !other->inuse || !other->client ) {
 		return;
 	}
 	if ( other->client->pers.connected != CON_CONNECTED ) {
 		return;
 	}
-	if ( ( mode == SAY_TEAM || mode == SAY_TEAMNL ) && !OnSameTeam( ent, other ) && !G_CanCoachChat( ent, other ) ) {
-		return;
+	if ( !( ( mode == SAY_TEAM || mode == SAY_TELL ) && G_CanCoachChat( ent, other ) ) ) {
+		if ( mode == SAY_TEAM || mode == SAY_TELL ) {
+			if ( ( ent->client->sess.coachTeam == 0 && other->client->sess.coachTeam != 0 ) ||
+				 ( ent->client->sess.coachTeam != 0 && other->client->sess.coachTeam == 0 ) ||
+				 ( ent->client->sess.coachTeam != other->client->sess.coachTeam ) ) {
+				return;
+			}
+		}
+		if ( mode == SAY_TEAM && !OnSameTeam( ent, other ) ) {
+			return;
+		}
 	}
 	if ( g_gametype.integer == GT_TOURNAMENT &&
 		 other->client->sess.sessionTeam == TEAM_FREE &&
@@ -1784,10 +1845,19 @@ static void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color, cons
 		return;
 	}
 
-	Q_strncpyz( trunc, message, sizeof( trunc ) );
-	trap_SendServerCommand( other - g_entities, va( "%s \"%s%c%c%s\"",
-		( mode == SAY_TEAM || mode == SAY_TEAMNL ) ? "tchat" : "chat",
-		name, Q_COLOR_ESCAPE, color, trunc ) );
+	if ( strlen( message ) > MAX_SAY_TEXT ) {
+		char trunc[MAX_SAY_TEXT];
+		memset( trunc, 0, sizeof( trunc ) );
+		Q_strncpyz( trunc, message, sizeof( trunc ) );
+		trunc[sizeof( trunc ) - 1] = '\0';
+		trap_SendServerCommand( other - g_entities, va( "%s \"%s%c%c%s\"",
+			mode == SAY_TEAM ? "tchat" : "chat",
+			name, Q_COLOR_ESCAPE, color, trunc ) );
+	} else {
+		trap_SendServerCommand( other - g_entities, va( "%s \"%s%c%c%s\"",
+			mode == SAY_TEAM ? "tchat" : "chat",
+			name, Q_COLOR_ESCAPE, color, message ) );
+	}
 }
 
 #define EC		"\x19"
@@ -1831,6 +1901,7 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 		Com_sprintf( name, sizeof( name ), EC "(%s%c%c" EC ")" EC ": ",
 			ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
 		color = COLOR_CYAN;
+		mode = SAY_TEAM;
 		break;
 	case SAY_TELL:
 		if ( target && g_gametype.integer >= GT_TEAM &&
@@ -1916,14 +1987,26 @@ static void G_VoiceTo( gentity_t *ent, gentity_t *other, int mode, const char *i
 	if ( !other || !other->inuse || !other->client ) {
 		return;
 	}
-	if ( ( mode == SAY_TEAM || mode == SAY_TEAMNL ) && !OnSameTeam( ent, other ) && !G_CanCoachChat( ent, other ) ) {
+	if ( other->client->pers.connected != CON_CONNECTED ) {
 		return;
+	}
+	if ( !( mode == SAY_TEAM && G_CanCoachChat( ent, other ) ) ) {
+		if ( mode == SAY_TEAM ) {
+			if ( ( ent->client->sess.coachTeam == 0 && other->client->sess.coachTeam != 0 ) ||
+				 ( ent->client->sess.coachTeam != 0 && other->client->sess.coachTeam == 0 ) ||
+				 ( ent->client->sess.coachTeam != other->client->sess.coachTeam ) ) {
+				return;
+			}
+			if ( !OnSameTeam( ent, other ) ) {
+				return;
+			}
+		}
 	}
 	if ( g_gametype.integer == GT_TOURNAMENT ) {
 		return;
 	}
 
-	if ( mode == SAY_TEAM || mode == SAY_TEAMNL ) {
+	if ( mode == SAY_TEAM ) {
 		color = COLOR_CYAN;
 		cmd = "vtchat";
 	} else if ( mode == SAY_TELL ) {
@@ -1944,6 +2027,8 @@ void G_Voice( gentity_t *ent, gentity_t *target, int mode, const char *id, qbool
 	if ( ( g_gametype.integer < GT_TEAM || g_gametype.integer == GT_PORTAL ) &&
 		 ( mode == SAY_TEAM || mode == SAY_TEAMNL ) ) {
 		mode = SAY_ALL;
+	} else if ( mode == SAY_TEAMNL ) {
+		mode = SAY_TEAM;
 	}
 
 	if ( target ) {

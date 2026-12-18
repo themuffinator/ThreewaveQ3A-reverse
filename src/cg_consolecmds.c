@@ -829,6 +829,39 @@ static consoleCommand_t	commands[] = {
 
 /*
 =================
+CG_ConcatArgs
+=================
+*/
+static char *CG_ConcatArgs( int start ) {
+	int		i, c, tlen;
+	static char	line[MAX_STRING_CHARS];
+	int		len;
+	char	arg[MAX_STRING_CHARS];
+
+	len = 0;
+	c = trap_Argc();
+	for ( i = start ; i < c ; i++ ) {
+		trap_Argv( i, arg, sizeof( arg ) );
+		tlen = strlen( arg );
+		if ( len + tlen >= MAX_STRING_CHARS - 1 ) {
+			break;
+		}
+		memcpy( line + len, arg, tlen );
+		len += tlen;
+		if ( i != c - 1 ) {
+			line[len] = ' ';
+			len++;
+		}
+	}
+
+	line[len] = 0;
+
+	return line;
+}
+
+
+/*
+=================
 CG_ConsoleCommand
 
 The string has been tokenized and can be retrieved with
@@ -840,6 +873,15 @@ qboolean CG_ConsoleCommand( void ) {
 	int		i;
 
 	cmd = CG_Argv(0);
+
+	if ( cg.radioMenuPage > 0 ) {
+		int key = trap_Key_GetKey( CG_ConcatArgs( 0 ) );
+		if ( key == '1' || key == '2' || key == '3' ||
+			 key == '4' || key == '5' || key == '6' ||
+			 key == ' ' ) {
+			return qtrue;
+		}
+	}
 
 	for ( i = 0 ; i < sizeof( commands ) / sizeof( commands[0] ) ; i++ ) {
 		if ( !Q_stricmp( cmd, commands[i].cmd ) ) {

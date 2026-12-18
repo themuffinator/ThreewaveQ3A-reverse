@@ -792,6 +792,18 @@ static sfxHandle_t PlayerModel_MenuKey( int key ) {
 
 /*
 =================
+PlayerModel_RequestModelUpdate
+=================
+*/
+static void PlayerModel_RequestModelUpdate( void ) {
+	if ( trap_MemoryRemaining() > LOW_MEMORY ) {
+		s_playermodel.model.bForceUpdate = qtrue;
+	}
+}
+
+
+/*
+=================
 PlayerModel_PicEvent
 =================
 */
@@ -829,7 +841,7 @@ static void PlayerModel_PicEvent( void *ptr, int event ) {
 		strcpy( head, buf );
 	}
 
-	s_playermodel.model.bForceUpdate = qtrue;
+	PlayerModel_RequestModelUpdate();
 	PlayerModel_SelectCurrent( qtrue );
 	PlayerModel_UpdateSkinGrid();
 }
@@ -881,7 +893,7 @@ static void PlayerModel_SkinEvent( void *ptr, int event ) {
 		strcpy( head, buf );
 	}
 
-	s_playermodel.model.bForceUpdate = qtrue;
+	PlayerModel_RequestModelUpdate();
 }
 
 

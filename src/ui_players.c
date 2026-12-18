@@ -1647,11 +1647,21 @@ static qboolean UI_RegisterClientModelnameEx( model_t *m, const char *modelSkinN
 	pi->torsoModel = 0;
 	pi->headModel = 0;
 
-	if ( !modelSkinName[0] ) {
-		return qfalse;
+	m->bUnknownModel = qfalse;
+	m->bUnknownHead = qfalse;
+	if ( !modelSkinName || !modelSkinName[0] ) {
+		m->bUnknownModel = qtrue;
+	}
+	if ( !headModelSkinName || !headModelSkinName[0] ) {
+		m->bUnknownHead = qtrue;
 	}
 
-	Q_strncpyz( modelName, modelSkinName, sizeof( modelName ) );
+	if ( m->bUnknownModel ) {
+		Q_strncpyz( modelName, "sarge", sizeof( modelName ) );
+		m->bUnknownModel = qfalse;
+	} else {
+		Q_strncpyz( modelName, modelSkinName, sizeof( modelName ) );
+	}
 	slash = strchr( modelName, '/' );
 	if ( !slash ) {
 		Q_strncpyz( skinName, "default", sizeof( skinName ) );
@@ -1660,46 +1670,55 @@ static qboolean UI_RegisterClientModelnameEx( model_t *m, const char *modelSkinN
 		*slash = 0;
 	}
 
-	if ( !headModelSkinName || !headModelSkinName[0] ) {
-		Q_strncpyz( headModelName, modelName, sizeof( headModelName ) );
-		Q_strncpyz( headSkinName, skinName, sizeof( headSkinName ) );
+	if ( m->bUnknownHead ) {
+		Q_strncpyz( headModelName, "sarge", sizeof( headModelName ) );
+		m->bUnknownHead = qfalse;
 	} else {
 		Q_strncpyz( headModelName, headModelSkinName, sizeof( headModelName ) );
-		slash = strchr( headModelName, '/' );
-		if ( !slash ) {
-			Q_strncpyz( headSkinName, "default", sizeof( headSkinName ) );
-		} else {
-			Q_strncpyz( headSkinName, slash + 1, sizeof( headSkinName ) );
-			*slash = 0;
-		}
 	}
-
-	m->bUnknownModel = qfalse;
-	m->bUnknownHead = qfalse;
+	slash = strchr( headModelName, '/' );
+	if ( !slash ) {
+		Q_strncpyz( headSkinName, "default", sizeof( headSkinName ) );
+	} else {
+		Q_strncpyz( headSkinName, slash + 1, sizeof( headSkinName ) );
+		*slash = 0;
+	}
 
 	// load cmodels before models so filecache works
 	Com_sprintf( filename, sizeof( filename ), "models/players/%s/lower.md3", modelName );
 	pi->legsModel = trap_R_RegisterModel( filename );
 	if ( !pi->legsModel ) {
-		Com_Printf( "Failed to load model file %s\n", filename );
-		m->bUnknownModel = qtrue;
-		return qfalse;
+		Com_sprintf( filename, sizeof( filename ), "models/players/%s/lower.md3", "sarge" );
+		pi->legsModel = trap_R_RegisterModel( filename );
+		if ( !pi->legsModel ) {
+			Com_Printf( "Failed to load model file %s\n", filename );
+			m->bUnknownModel = qtrue;
+			return qfalse;
+		}
 	}
 
 	Com_sprintf( filename, sizeof( filename ), "models/players/%s/upper.md3", modelName );
 	pi->torsoModel = trap_R_RegisterModel( filename );
 	if ( !pi->torsoModel ) {
-		Com_Printf( "Failed to load model file %s\n", filename );
-		m->bUnknownModel = qtrue;
-		return qfalse;
+		Com_sprintf( filename, sizeof( filename ), "models/players/%s/upper.md3", "sarge" );
+		pi->torsoModel = trap_R_RegisterModel( filename );
+		if ( !pi->torsoModel ) {
+			Com_Printf( "Failed to load model file %s\n", filename );
+			m->bUnknownModel = qtrue;
+			return qfalse;
+		}
 	}
 
 	Com_sprintf( filename, sizeof( filename ), "models/players/%s/head.md3", headModelName );
 	pi->headModel = trap_R_RegisterModel( filename );
 	if ( !pi->headModel ) {
-		Com_Printf( "Failed to load model file %s\n", filename );
-		m->bUnknownHead = qtrue;
-		return qfalse;
+		Com_sprintf( filename, sizeof( filename ), "models/players/%s/head.md3", "sarge" );
+		pi->headModel = trap_R_RegisterModel( filename );
+		if ( !pi->headModel ) {
+			Com_Printf( "Failed to load model file %s\n", filename );
+			m->bUnknownHead = qtrue;
+			return qfalse;
+		}
 	}
 
 	// if any skins failed to load, fall back to default
@@ -1723,7 +1742,6 @@ static qboolean UI_RegisterClientModelnameEx( model_t *m, const char *modelSkinN
 	Com_sprintf( filename, sizeof( filename ), "models/players/%s/animation.cfg", modelName );
 	if ( !UI_ParseAnimationFile( filename, pi->animations ) ) {
 		Com_Printf( "Failed to load animation file %s\n", filename );
-		m->bUnknownModel = qtrue;
 		return qfalse;
 	}
 
