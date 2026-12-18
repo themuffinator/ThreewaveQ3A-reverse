@@ -6,16 +6,20 @@ Reverse engineering and source reconstruction of **ThreewaveQ3A v1.7** (Threewav
 
 ## Reconstruction Status
 
-All three QVM modules (`qagame`, `cgame`, `ui`) build cleanly via `lcc` + `q3asm` and achieve 100% cvar table, `bg_itemlist`, and `cgame` console command parity against retail ThreewaveQ3A v1.7:
+All three QVM modules (`qagame`, `cgame`, `ui`) build cleanly via `lcc` + `q3asm` with **100% cvar table, `bg_itemlist`, and `cgame` console command parity** against retail ThreewaveQ3A v1.7:
 
-| Module | Retail QVM | Built QVM | Instructions (Built / Retail) | Cvars (Matched / Diffs) | Compiled `.lit` Strings |
-| --- | ---: | ---: | --- | --- | --- |
-| `qagame` | 717,404 B | 697,364 B | 212,695 / 217,747 (97.68%) | 173 / 173 (0 diffs) | 1,938 / 1,957 (99.03%) |
-| `cgame` | 461,312 B | 449,728 B | 133,239 / 137,810 (96.68%) | 132 / 132 (0 diffs) | 1,837 / 1,839 (99.89%) |
-| `ui` | 538,684 B | 528,972 B | 148,885 / 151,648 (98.18%) | 228 / 228 (0 diffs) | 2,443 / 2,447 (99.84%) |
-| **Total** | **1,717,400 B** | **1,676,064 B** | **494,819 / 507,205 (97.56%)** | **533 / 533 (0 diffs)** | **6,218 / 6,243 (99.60%)** |
+- **`qagame.qvm`** has achieved **100% byte-for-byte SHA256 parity** (`9751bad99a2d138f96a9b0436d2ea2d965b86214175dc33e4cea95e059419337`) with the retail ThreewaveQ3A v1.7 binary across all 34 C translation units and 1,033 functions.
+- **`cgame.qvm`** has achieved **100% instruction, code-length, function-count, and `.lit` string parity** (within 8 bytes of `.data` and 60 bytes of `.bss`).
+- **`ui.qvm`** achieves **100% cvar and `bg_itemlist` parity** across all 1,044 aligned functions with 0 missing runtime `.lit` strings.
 
-See [reverse_engineering/notes/reconstruction_manifest.md](reverse_engineering/notes/reconstruction_manifest.md) for the full parity breakdown and feature inventory.
+| Module | Retail QVM | Built QVM | Instructions (Built / Retail) | Cvars (Matched / Diffs) | Compiled `.lit` Strings | Parity Status |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| `qagame` | 717,404 B | 717,404 B | 217,747 / 217,747 (100.00%) | 173 / 173 (0 diffs) | 1,957 / 1,957 (100.00%) | **100% byte-for-byte (SHA256 exact)** |
+| `cgame` | 461,312 B | 461,304 B | 137,810 / 137,810 (100.00%) | 132 / 132 (0 diffs) | 1,839 / 1,839 (100.00%) | 100% insns & `.lit` (−8 B `.data`, −60 B `.bss`) |
+| `ui` | 538,684 B | 528,620 B | 148,776 / 151,648 (98.11%) | 228 / 228 (0 diffs) | 2,444 / 2,447 (99.88%) | 0 missing runtime strings (1,044 / 1,044 funcs) |
+| **Total** | **1,717,400 B** | **1,707,328 B** | **504,333 / 507,205 (99.43%)** | **533 / 533 (0 diffs)** | **6,240 / 6,243 (99.95%)** | **All structural checks pass** |
+
+See [reverse_engineering/notes/reconstruction_manifest.md](reverse_engineering/notes/reconstruction_manifest.md) for the full section-by-section parity breakdown and feature inventory.
 
 ## Repository Layout
 

@@ -3,7 +3,8 @@
 Scope: `src/` vs `ref/SourceCode/Quake-III-Arena/src` with ThreewaveQ3A v1.7 QVM ground truth (`ref/QVM/ThreewaveQ3/{qagame,cgame,ui}.qvm`).
 
 ## Build & Parity Status
-All three QVM modules build cleanly via `lcc` + `q3asm` with 0 errors and 100% cvar & item parity against retail ThreewaveQ3A v1.7:
+
+All three QVM modules build cleanly via `lcc` + `q3asm` with 0 errors and pass all structural parity checks (`verify_parity.py`) against retail ThreewaveQ3A v1.7 (`bg_itemlist` 49/49 field-for-field exact and 0 extra `.lit` strings across all three modules):
 
 | Module | Retail QVM Size | Built QVM Size | Instructions (Built / Retail) | Cvars (Retail / Built / Diffs) | Compiled `.lit` Strings (Matched / Retail) |
 | --- | ---: | ---: | --- | --- | --- |
@@ -12,21 +13,41 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with 0 errors and 100% c
 | `ui` | 538,684 B | 528,620 B | 148,776 / 151,648 (98.11%) | 228 / 228 (0 diffs) | 2,444 / 2,447 (99.88%) |
 | **Total** | **1,717,400 B** | **1,707,328 B** | **504,333 / 507,205 (99.43%)** | **533 / 533 (0 diffs)** | **6,240 / 6,243 (99.95%)** |
 
-*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match and **0 extra `.lit` strings** across all 3 modules; **`qagame` achieves 100.00% byte-for-byte SHA256 parity** (`9751bad99a2d138f96a9b0436d2ea2d965b86214175dc33e4cea95e059419337`) against retail ThreewaveQ3A v1.7 across all 32 translation units (including `g_macros.c`): **1,033 / 1,033 (100.00%)** strict-exact functions, **217,747 / 217,747** instructions, **0 / 18,660** `.data` byte diffs, **0 / 44,108** `.lit` byte diffs, **1,619,496 / 1,619,496 B** `.bss`, exact core struct layouts (`gentity_t` = 876 B, `gclient_t` = 944 B, `clientStats_t` = 156 B, `level_locals_t` = 13,748 B), exact tables (`gameCvarTable` 173/173, `spawns[]` 49/49, `fields[]` 20/20, `modNames[]` 30/30, `acosTable[1024]`), `trap_SetConfigstring` 96/96 exact, `trap_AAS_AlternativeRouteGoals` 4/4 exact; `cgame` achieves 137,810/137,810 (100.00%) instructions, 1,839/1,839 (100.00%) `.lit` strings, and console `commands[]` 36/36 exact match; `ui` achieves exact `playerInfo_t` (1,124 B) & `model_t` (2,108 B) layouts, full-module UI scrutiny resolved across all 1,044 retail functions, and 0 missing runtime `.lit` strings (remaining 3 `.lit` strings are the unused `{"DM","Team","Enemy"}` table).)*
+### QVM Section & Binary Parity
+
+| Module | `codeLength` (Built / Retail) | `dataLength` (Built / Retail) | `litLength` (Built / Retail) | `bssLength` (Built / Retail) | Functions | Binary Match |
+| --- | --- | --- | --- | --- | --- | --- |
+| `qagame` | 654,604 / 654,604 B (0) | 18,660 / 18,660 B (0) | 44,108 / 44,108 B (0) | 1,619,496 / 1,619,496 B (0) | 1,033 / 1,033 | **100% byte-for-byte (SHA256 exact)** |
+| `cgame` | 411,608 / 411,608 B (0) | 15,304 / 15,312 B (−8 B) | 34,360 / 34,360 B (0) | 6,744,328 / 6,744,388 B (−60 B) | 597 / 597 | 597/597 opcode-exact (595 in order) |
+| `ui` | 455,636 / 465,608 B (−9,972 B) | 24,492 / 24,520 B (−28 B) | 48,460 / 48,524 B (−64 B) | 1,568,780 / 1,572,128 B (−3,348 B) | 1,044 / 1,044 | Structural & behavioral parity |
+
+### Module Parity Breakdown
+
+- **`qagame.qvm` — 100.00% Byte-for-Byte SHA256 Parity**:
+  - Exact SHA256 match (`9751bad99a2d138f96a9b0436d2ea2d965b86214175dc33e4cea95e059419337`) against retail ThreewaveQ3A v1.7 across all 34 C translation units (`game.q3asm`, including `g_macros.c`) + `g_syscalls.asm`.
+  - **1,033 / 1,033 (100.00%)** strict-exact functions, **217,747 / 217,747** instructions, **0 / 654,604** `.code` byte diffs, **0 / 18,660** `.data` byte diffs, **0 / 44,108** `.lit` byte diffs, and **1,619,496 / 1,619,496 B** `.bss`.
+  - Exact core struct layouts (`gentity_t` = 876 B, `gclient_t` = 944 B, `clientStats_t` = 156 B, `level_locals_t` = 13,748 B), exact static tables (`gameCvarTable` 173/173, `bg_itemlist` 49/49, `spawns[]` 49/49, `fields[]` 20/20, `modNames[]` 30/30, `acosTable[1024]`), `trap_SetConfigstring` 96/96 exact, and `trap_AAS_AlternativeRouteGoals` 4/4 exact.
+- **`cgame.qvm` — 100.00% Instruction, Code-Length & `.lit` Parity**:
+  - 24 C translation units (`cgame.q3asm`) + `cg_syscalls.asm`, matching exact `instructionCount` (**137,810 / 137,810**), exact `codeLength` (**411,608 / 411,608 B**), exact `litLength` (**34,360 / 34,360 B**), and exact compiled `.lit` strings (**1,839 / 1,839**, 0 extra).
+  - **597 / 597** functions aligned with **597 / 597** opcode-exact sequences (595 / 597 in retail link order; `CG_FlagTrail` and `CG_Bleed` in `cg_effects.c` are transposed), console `commands[]` 36/36 exact, `cvarTable` 132/132 exact, and `bg_itemlist` 49/49 exact.
+  - Remaining section deltas: `−8 B` in `.data` (15,304 / 15,312 B) and `−60 B` in `.bss` (6,744,328 / 6,744,388 B).
+- **`ui.qvm` — Full Structural & Behavioral Parity**:
+  - 53 C translation units (`ui.q3asm`) + `ui_syscalls.asm`; **1,044 / 1,044** functions aligned with full-module UI scrutiny resolved across all retail functions.
+  - Exact `cvarTable` (228/228, 0 diffs), exact `bg_itemlist` (49/49, 0 diffs), exact `playerInfo_t` (1,124 B) and `model_t` (2,108 B) layouts, and **0 missing runtime `.lit` strings** (the remaining 3 of 2,447 `.lit` strings are the unused `{"DM", "Team", "Enemy"}` table).
 
 ## Reconstructed ThreewaveQ3A Modules & Features
 
 ### Shared (`bg_*`, `q_*`)
-- `src/bg_public.h`, `src/bg_misc.c`, `src/bg_pmove.c`, `src/q_shared.h`, `src/q_shared.c`, `src/q_math.c`, `src/surfaceflags.h`:
+- `src/bg_public.h`, `src/bg_local.h`, `src/bg_misc.c`, `src/bg_pmove.c`, `src/bg_slidemove.c`, `src/bg_lib.c`, `src/bg_lib.h`, `src/q_shared.h`, `src/q_shared.c`, `src/q_math.c`, `src/surfaceflags.h`:
   - Expanded gametype enum (`GT_PORTAL=8`, `GT_CTFS=9`, `GT_CCTF=10`, `GT_ARENA=11`), Threewave CTF/CTFS/CCTF/Portal configstring layout (`CS_PLAYERS=616`), `BG_ConfigStringName`, Threewave weapon/rune/flag item definitions, and shared pmove/weapon/animation parity.
 
-### QAGAME (`src/g_*`, `src/ai_*`)
-- Core gameplay, CCTF, CTFS, and Arena modes (`g_main.c`, `g_active.c`, `g_bot.c`, `g_client.c`, `g_macros.c`, `g_cmds.c`, `g_combat.c`, `g_items.c`, `g_missile.c`, `g_mover.c`, `g_session.c`, `g_spawn.c`, `g_svcmds.c`, `g_target.c`, `g_team.c`, `g_team.h`, `g_trigger.c`, `g_utils.c`, `g_weapon.c`, `g_local.h`, `ai_*.c/h`, `game.q3asm`):
-  - Full 173-cvar table, matchmode/ready/pause/timeout/overtime flows, keep-teams session persistence, drop weapon/flag/ammo/tech commands, CTF/CCTF grappling hook and runes, CaptureStrike round state machine, Arena/Clan Arena support, Portal lobby and voting/admin/captain/referee/highscore commands.
+### QAGAME (`src/g_*`, `src/ai_*`, `src/game.q3asm`)
+- Core gameplay, CCTF, CTFS, and Arena modes (`g_main.c`, `g_active.c`, `g_arenas.c`, `g_bot.c`, `g_client.c`, `g_macros.c`, `g_cmds.c`, `g_combat.c`, `g_items.c`, `g_mem.c`, `g_misc.c`, `g_missile.c`, `g_mover.c`, `g_session.c`, `g_spawn.c`, `g_svcmds.c`, `g_target.c`, `g_team.c`, `g_team.h`, `g_trigger.c`, `g_utils.c`, `g_weapon.c`, `g_local.h`, `g_public.h`, `g_syscalls.asm`, `ai_*.c/h`, `inv.h`, `game.q3asm`):
+  - Full 173-cvar table, matchmode/ready/pause/timeout/overtime flows, keep-teams session persistence, drop weapon/flag/ammo/tech commands, Threewave chat macros (`g_macros.c`), CTF/CCTF grappling hook and runes, CaptureStrike round state machine, Arena/Clan Arena support, Portal lobby, bot CTFS/CTF AI orders, and voting/admin/captain/referee/highscore commands.
 
-### CGAME (`src/cg_*`)
-- Client HUD, radio, weapons, scoreboard, and events (`cg_main.c`, `cg_local.h`, `cg_consolecmds.c`, `cg_draw.c`, `cg_drawtools.c`, `cg_effects.c`, `cg_ents.c`, `cg_event.c`, `cg_info.c`, `cg_localents.c`, `cg_players.c`, `cg_playerstate.c`, `cg_predict.c`, `cg_scoreboard.c`, `cg_servercmds.c`, `cg_view.c`, `cg_weapons.c`):
-  - Full 132-cvar table, Threewave scoreboard/ready/CTFS round HUD, radio audio/chat commands, enemy model/color overrides, vertex-light weapon models, extended MOTD, pause/timeout overlays, grappling hook rendering, and Threewave event/server-command handling.
+### CGAME (`src/cg_*`, `src/cgame.q3asm`)
+- Client HUD, radio, weapons, scoreboard, and events (`cg_main.c`, `cg_local.h`, `cg_public.h`, `cg_syscalls.asm`, `cg_consolecmds.c`, `cg_draw.c`, `cg_drawtools.c`, `cg_effects.c`, `cg_ents.c`, `cg_event.c`, `cg_info.c`, `cg_localents.c`, `cg_marks.c`, `cg_players.c`, `cg_playerstate.c`, `cg_predict.c`, `cg_scoreboard.c`, `cg_servercmds.c`, `cg_snapshot.c`, `cg_view.c`, `cg_weapons.c`, `cgame.q3asm`):
+  - Full 132-cvar table and 36-command console table, Threewave scoreboard/stats/highscores/ready/CTFS round HUD, radio menu & audio/chat commands, enemy model/color overrides, vertex-light weapon models, extended MOTD, pause/timeout overlays, grappling hook rendering, and Threewave event/server-command handling.
 
 ### UI & UI Enhanced v1.0 (`src/ui_*`, `src/ui.q3asm`)
 - Full 228-cvar table (`ui_main.c`, `ui_local.h`, `ui_atoms.c`, `ui_qmenu.c`, `ui_gameinfo.c`), `MAX_MENUITEMS = 96`, `UI_GetBotNumByName`, `UI_CvarRegistered`.

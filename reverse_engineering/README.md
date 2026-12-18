@@ -27,9 +27,12 @@ Never modify anything under `ref/`.
 2. Verify structural and behavioral parity against retail ThreewaveQ3A v1.7 QVMs:
    ```bash
    python reverse_engineering/tools/verify_parity.py
+   # Optional: show missing/extra .lit strings or emit a JSON report
+   python reverse_engineering/tools/verify_parity.py --verbose --json .agents/temp/parity_report.json
    ```
-3. Inspect or disassemble individual retail/built QVMs on demand:
+3. Inspect, diff, or disassemble individual retail/built QVMs on demand:
    ```bash
    python reverse_engineering/tools/qvm_analyze.py summary ref/QVM/ThreewaveQ3/qagame.qvm
+   python reverse_engineering/tools/qvm_analyze.py diff ref/QVM/ThreewaveQ3/qagame.qvm build/qagame/qagame.qvm
    python reverse_engineering/tools/qvm_analyze.py disasm ref/QVM/ThreewaveQ3/qagame.qvm --out .agents/temp/qagame_disasm.txt
    ```
