@@ -804,9 +804,8 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 				break;
 			}
 
-			// don't allow black in a name, period
-			if( ColorIndex(*in) == 0 ) {
-				in++;
+			// don't allow consecutive carets
+			if ( *in == '^' ) {
 				continue;
 			}
 
@@ -824,7 +823,7 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 		// don't allow too many consecutive spaces
 		if( ch == ' ' ) {
 			spaces++;
-			if( spaces > 3 ) {
+			if( spaces > 1 ) {
 				continue;
 			}
 		}
@@ -842,8 +841,22 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 	}
 	*out = 0;
 
-	// don't allow empty names
-	if( *p == 0 || colorlessLen == 0 ) {
+	{
+		char *q;
+		qboolean hasVisible = qfalse;
+		for ( q = p; *q; q++ ) {
+			if ( *q != ' ' && *q != '^' ) {
+				hasVisible = qtrue;
+				break;
+			}
+		}
+		if ( !hasVisible ) {
+			Q_strncpyz( p, "UnnamedPlayer", outSize );
+		}
+	}
+
+	// don't allow empty or 1-character names
+	if( *p == 0 || colorlessLen == 0 || strlen( p ) < 2 ) {
 		Q_strncpyz( p, "UnnamedPlayer", outSize );
 	}
 }

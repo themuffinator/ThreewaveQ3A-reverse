@@ -131,7 +131,7 @@ int BotSortTeamMatesByBaseTravelTime(bot_state_t *bs, int *teammates, int maxtea
 	int traveltimes[MAX_CLIENTS];
 	bot_goal_t *goal = NULL;
 
-	if (gametype == GT_CTF || gametype == GT_1FCTF || gametype == GT_CTFS || gametype == GT_CCTF) {
+	if (gametype == GT_CTF || gametype == GT_1FCTF || gametype == GT_CTFS) {
 		if (BotTeam(bs) == TEAM_RED)
 			goal = &ctf_redflag;
 		else
@@ -936,8 +936,6 @@ void BotTeamOrders(bot_state_t *bs) {
 	}
 }
 
-#ifdef MISSIONPACK
-
 /*
 ==================
 Bot1FCTFOrders_FlagAtCenter
@@ -1596,6 +1594,7 @@ void Bot1FCTFOrders(bot_state_t *bs) {
 	}
 }
 
+#ifdef MISSIONPACK
 /*
 ==================
 BotObeliskOrders
@@ -1991,9 +1990,22 @@ void BotTeamAI(bot_state_t *bs) {
 			}
 			break;
 		}
+		case GT_ARENA:
+		{
+			if (bs->numteammates != numteammates || bs->forceorders) {
+				bs->teamgiveorders_time = FloatTime();
+				bs->numteammates = numteammates;
+				bs->forceorders = qfalse;
+			}
+			//if it's time to give orders
+			if (bs->teamgiveorders_time && bs->teamgiveorders_time < FloatTime() - 5) {
+				BotTeamOrders(bs);
+				//give orders again after 120 seconds
+				bs->teamgiveorders_time = FloatTime() + 120;
+			}
+			break;
+		}
 		case GT_CTF:
-		case GT_CTFS:
-		case GT_CCTF:
 		{
 			//if the number of team mates changed or the flag status changed
 			//or someone wants to know what to do
@@ -2020,7 +2032,6 @@ void BotTeamAI(bot_state_t *bs) {
 			}
 			break;
 		}
-#ifdef MISSIONPACK
 		case GT_1FCTF:
 		{
 			if (bs->numteammates != numteammates || bs->flagstatuschanged || bs->forceorders) {
@@ -2046,6 +2057,7 @@ void BotTeamAI(bot_state_t *bs) {
 			}
 			break;
 		}
+#ifdef MISSIONPACK
 		case GT_OBELISK:
 		{
 			if (bs->numteammates != numteammates || bs->forceorders) {

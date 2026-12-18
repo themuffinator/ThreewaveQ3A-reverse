@@ -5,20 +5,20 @@ Scope: `src/` vs `ref/SourceCode/Quake-III-Arena/src` with ThreewaveQ3A v1.7 QVM
 ## Build & Parity Status
 All three QVM modules build cleanly via `lcc` + `q3asm` with zero warnings/errors and 100% cvar parity against retail ThreewaveQ3A v1.7:
 
-| Module | Retail QVM Size | Built QVM Size | Cvars (Retail / Built / Diffs) | Compiled `.lit` Strings (Matched / Retail) |
-| --- | ---: | ---: | --- | --- |
-| `qagame` | 717,404 B | 668,800 B | 173 / 173 (0 diffs) | 1,930 / 1,957 (98.62%) |
-| `cgame` | 461,312 B | 447,456 B | 132 / 132 (0 diffs) | 1,837 / 1,839 (99.89%) |
-| `ui` | 538,684 B | 527,420 B | 228 / 228 (0 diffs) | 2,443 / 2,447 (99.84%) |
-| **Total** | **1,717,400 B** | **1,643,676 B** | **533 / 533 (0 diffs)** | **6,210 / 6,243 (99.47%)** |
+| Module | Retail QVM Size | Built QVM Size | Instructions (Built / Retail) | Cvars (Retail / Built / Diffs) | Compiled `.lit` Strings (Matched / Retail) |
+| --- | ---: | ---: | --- | --- | --- |
+| `qagame` | 717,404 B | 694,300 B | 211,721 / 217,747 (97.23%) | 173 / 173 (0 diffs) | 1,935 / 1,957 (98.88%) |
+| `cgame` | 461,312 B | 448,544 B | 132,893 / 137,810 (96.43%) | 132 / 132 (0 diffs) | 1,837 / 1,839 (99.89%) |
+| `ui` | 538,684 B | 528,372 B | 148,716 / 151,648 (98.07%) | 228 / 228 (0 diffs) | 2,443 / 2,447 (99.84%) |
+| **Total** | **1,717,400 B** | **1,671,216 B** | **493,330 / 507,205 (97.26%)** | **533 / 533 (0 diffs)** | **6,215 / 6,243 (99.55%)** |
 
-*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match across all 3 modules; `cgame` console `commands[]` 36/36 exact match, BSS within 604 B of retail (`6,743,784` vs `6,744,388` B), and only 1 extra `.lit` string (`Q_strncpyz: NULL dest`); `ui` `.lit` segment within +4 B of retail (`48,528` vs `48,524` B), BSS within 3,436 B (`1,568,692` vs `1,572,128` B), and 0 missing runtime `.lit` strings. Remaining compiled `.lit` deltas are dead/unreachable retail code (`fn#36..38` portal shader remap helpers in `qagame`, unreachable `scripts/%s.vc` in `cgame`, unused `{"DM","Team","Enemy"}` table in `ui`), Q3A 1.27g vs 1.32b SDK differences (`\x01` in `bg_lib.c`, bot AI strings, `G_Alloc` `%u`), and benign formatting refactoring.)*
+*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match across all 3 modules; `qagame` 1,032/1,033 functions, `trap_SetConfigstring` 96/96 exact, `trap_AAS_AlternativeRouteGoals` 4/4 exact, 0 unused cvars, full unguarded `GT_1FCTF` + `GT_CTFS` + `GT_ARENA` Bot AI; `cgame` console `commands[]` 36/36 exact match, BSS within 604 B of retail (`6,743,784` vs `6,744,388` B), and only 1 extra `.lit` string (`Q_strncpyz: NULL dest`); `ui` `.data` within -64 B (`24,456` vs `24,520` B), `.lit` within -12 B (`48,512` vs `48,524` B), BSS within 3,300 B (`1,568,828` vs `1,572,128` B), and 0 missing runtime `.lit` strings. Remaining compiled `.lit` deltas are dead/unreachable retail code (`fn#36..38` portal shader remap helpers in `qagame`, unreachable `scripts/%s.vc` in `cgame`, unused `{"DM","Team","Enemy"}` table in `ui`), Q3A 1.27g vs 1.32b SDK differences (`\x01` in `bg_lib.c`, bot AI node debug strings, `G_Alloc` `%u`), and benign formatting refactoring.)*
 
 ## Reconstructed ThreewaveQ3A Modules & Features
 
 ### Shared (`bg_*`, `q_*`)
 - `src/bg_public.h`, `src/bg_misc.c`, `src/bg_pmove.c`, `src/q_shared.h`, `src/q_shared.c`, `src/q_math.c`, `src/surfaceflags.h`:
-  - Expanded gametype enum (`GT_CTFS=9`, `GT_CCTF=10`, `GT_PORTAL=11`), Threewave CTF/CTFS/CCTF/Portal configstring layout (`CS_PLAYERS=616`), `BG_ConfigStringName`, Threewave weapon/rune/flag item definitions, and shared pmove/weapon timing parity.
+  - Expanded gametype enum (`GT_PORTAL=8`, `GT_CTFS=9`, `GT_CCTF=10`, `GT_ARENA=11`), Threewave CTF/CTFS/CCTF/Portal configstring layout (`CS_PLAYERS=616`), `BG_ConfigStringName`, Threewave weapon/rune/flag item definitions, and shared pmove/weapon/animation parity.
 
 ### QAGAME (`src/g_*`, `src/ai_*`)
 - Core gameplay, CCTF, CTFS, and Arena modes (`g_main.c`, `g_active.c`, `g_client.c`, `g_cmds.c`, `g_combat.c`, `g_items.c`, `g_missile.c`, `g_mover.c`, `g_session.c`, `g_spawn.c`, `g_svcmds.c`, `g_target.c`, `g_team.c`, `g_team.h`, `g_trigger.c`, `g_utils.c`, `g_weapon.c`, `g_local.h`, `ai_*.c/h`):

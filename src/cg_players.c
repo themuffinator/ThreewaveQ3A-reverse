@@ -51,7 +51,11 @@ sfxHandle_t	CG_CustomSound( int clientNum, const char *soundName ) {
 	int			i;
 
 	if ( soundName[0] != '*' ) {
-		return trap_S_RegisterSound( soundName, qfalse );
+		sfxHandle_t sfx = trap_S_RegisterSound( soundName, qfalse );
+		if ( sfx ) {
+			return sfx;
+		}
+		return cgs.media.emptySound;
 	}
 
 	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
@@ -61,12 +65,15 @@ sfxHandle_t	CG_CustomSound( int clientNum, const char *soundName ) {
 
 	for ( i = 0 ; i < MAX_CUSTOM_SOUNDS && cg_customSoundNames[i] ; i++ ) {
 		if ( !strcmp( soundName, cg_customSoundNames[i] ) ) {
-			return ci->sounds[i];
+			if ( ci->sounds[i] ) {
+				return ci->sounds[i];
+			}
+			return cgs.media.emptySound;
 		}
 	}
 
 	CG_Error( "Unknown custom sound: %s", soundName );
-	return 0;
+	return cgs.media.emptySound;
 }
 
 
@@ -1012,8 +1019,25 @@ static void CG_SetLerpFrameAnimation( clientInfo_t *ci, lerpFrame_t *lf, int new
 	lf->animationNumber = newAnimation;
 	newAnimation &= ~ANIM_TOGGLEBIT;
 
-	if ( newAnimation < 0 || newAnimation >= MAX_TOTALANIMATIONS ) {
+	if ( ( newAnimation < 0 || newAnimation >= MAX_TOTALANIMATIONS ) &&
+		 newAnimation != TORSO_STAND_GRAPPLE && newAnimation != TORSO_ATTACK_GRAPPLE ) {
 		CG_Error( "Bad animation number: %i", newAnimation );
+	}
+
+	if ( ci->grappleModel == 2 ) {
+		if ( newAnimation == TORSO_STAND_GRAPPLE ) {
+			newAnimation = TORSO_STAND2;
+		}
+		if ( newAnimation == TORSO_ATTACK_GRAPPLE ) {
+			newAnimation = TORSO_ATTACK2;
+		}
+	} else {
+		if ( newAnimation == TORSO_STAND_GRAPPLE ) {
+			newAnimation = TORSO_STAND;
+		}
+		if ( newAnimation == TORSO_ATTACK_GRAPPLE ) {
+			newAnimation = TORSO_ATTACK;
+		}
 	}
 
 	anim = &ci->animations[ newAnimation ];

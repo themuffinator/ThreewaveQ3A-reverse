@@ -930,6 +930,8 @@ sfxHandle_t ScrollList_Key( menulist_s *l, int key )
 	int	cursory;
 	int	column;
 	int	index;
+	static int clickTime = 0;
+	int delta;
 
 	switch (key)
 	{
@@ -951,13 +953,22 @@ sfxHandle_t ScrollList_Key( menulist_s *l, int key )
 					index = column * l->height + cursory;
 					if (l->top + index < l->numitems)
 					{
+						delta = uis.realtime - clickTime;
+						clickTime = uis.realtime;
 						l->oldvalue = l->curvalue;
 						l->curvalue = l->top + index;
 
-						if (l->oldvalue != l->curvalue && l->generic.callback)
+						if (l->oldvalue != l->curvalue)
 						{
-							l->generic.callback( l, QM_GOTFOCUS );
+							if (l->generic.callback) {
+								l->generic.callback( l, QM_GOTFOCUS );
+							}
 							return (menu_move_sound);
+						}
+
+						if (delta < 350 && !(l->generic.flags & (QMF_GRAYED | QMF_INACTIVE)))
+						{
+							return Menu_ActivateItem( l->generic.parent, (menucommon_s *)l );
 						}
 					}
 				}

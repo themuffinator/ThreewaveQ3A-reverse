@@ -348,9 +348,7 @@ static void RecentServers_UpdateMenu( void ) {
 
 	if( g_recentservers.numqueriedservers > 0 ) {
 		if( g_recentservers.refreshservers && ( g_recentservers.currentping <= g_recentservers.numqueriedservers ) ) {
-			Com_sprintf( g_recentservers.status.string, MAX_STATUSLENGTH, "%d of %d Arena Servers.", g_recentservers.currentping, g_recentservers.numqueriedservers );
 			g_recentservers.statusbar.string = "Press SPACE to stop";
-			qsort( g_recentservers.serverlist, *g_recentservers.numservers, sizeof( rs_servernode_t ), RecentServers_Compare );
 		}
 		else {
 			g_recentservers.master.generic.flags		&= ~QMF_GRAYED;
@@ -897,6 +895,8 @@ static void RecentServers_StartRefresh( void ) {
 
 static void RecentServers_SaveChanges( void ) {
 	int	i;
+
+	return;
 
 	for( i = 0; i < g_recentservers.numfavoriteaddresses; i++ ) {
 		trap_Cvar_Set( va( "server%d", i + 1 ), g_recentservers.favoriteaddresses[i] );

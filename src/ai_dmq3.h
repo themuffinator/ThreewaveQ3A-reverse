@@ -147,11 +147,13 @@ void BotCTFSeekGoals(bot_state_t *bs);
 //set ctf goals (defend base, get enemy flag) during retreat
 void BotCTFRetreatGoals(bot_state_t *bs);
 //
-#ifdef MISSIONPACK
 int Bot1FCTFCarryingFlag(bot_state_t *bs);
-int BotHarvesterCarryingCubes(bot_state_t *bs);
 void Bot1FCTFSeekGoals(bot_state_t *bs);
 void Bot1FCTFRetreatGoals(bot_state_t *bs);
+int BotCTFSAttackTeam(void);
+int BotCTFSDefenseTeam(void);
+#ifdef MISSIONPACK
+int BotHarvesterCarryingCubes(bot_state_t *bs);
 void BotObeliskSeekGoals(bot_state_t *bs);
 void BotObeliskRetreatGoals(bot_state_t *bs);
 void BotGoHarvest(bot_state_t *bs);

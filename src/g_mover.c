@@ -840,11 +840,22 @@ Blocked_Door
 ================
 */
 void Blocked_Door( gentity_t *ent, gentity_t *other ) {
-	// remove anything other than a client
-	if ( !other->client ) {
+	// remove anything other than a player
+	if ( other->s.eType != ET_PLAYER ) {
 		// except CTF flags!!!!
-		if( other->s.eType == ET_ITEM && other->item->giType == IT_TEAM ) {
+		if ( other->s.eType == ET_ITEM && other->item->giType == IT_TEAM ) {
 			Team_DroppedFlagThink( other );
+			return;
+		}
+		if ( other->s.eType == ET_ITEM && other->item->giType == IT_POWERUP ) {
+			Use_BinaryMover( ent, ent, other );
+			return;
+		}
+		if ( other->s.eType == ET_ITEM && other->item->giType == IT_HOLDABLE ) {
+			Use_BinaryMover( ent, ent, other );
+			return;
+		}
+		if ( other->s.eType == ET_GRAPPLE ) {
 			return;
 		}
 		G_TempEntity( other->s.origin, EV_ITEM_POP );
@@ -853,10 +864,11 @@ void Blocked_Door( gentity_t *ent, gentity_t *other ) {
 	}
 
 	if ( ent->damage ) {
+		if ( other->health <= 0 ) {
+			G_Damage( other, ent, ent, NULL, NULL, 9999, 0, MOD_CRUSH );
+			return;
+		}
 		G_Damage( other, ent, ent, NULL, NULL, ent->damage, 0, MOD_CRUSH );
-	}
-	if ( ent->spawnflags & 4 ) {
-		return;		// crushers don't reverse
 	}
 
 	// reverse direction

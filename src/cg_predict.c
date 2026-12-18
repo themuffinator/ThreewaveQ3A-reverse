@@ -62,8 +62,13 @@ void CG_BuildSolidList( void ) {
 		cent = &cg_entities[ snap->entities[ i ].number ];
 		ent = &cent->currentState;
 
-		if ( ent->eType == ET_ITEM || ent->eType == ET_PUSH_TRIGGER ||
-			ent->eType == ET_TELEPORT_TRIGGER || ent->eType == ET_PORTAL_TRIGGER ) {
+		if ( ent->eType == ET_PORTAL_TRIGGER && ent->generic1 ) {
+			cg_triggerEntities[cg_numTriggerEntities] = cent;
+			cg_numTriggerEntities++;
+			continue;
+		}
+
+		if ( ent->eType == ET_ITEM || ent->eType == ET_PUSH_TRIGGER || ent->eType == ET_TELEPORT_TRIGGER ) {
 			cg_triggerEntities[cg_numTriggerEntities] = cent;
 			cg_numTriggerEntities++;
 			continue;
@@ -379,7 +384,9 @@ static void CG_TouchTriggerPrediction( void ) {
 
 	spectator = ( cg.predictedPlayerState.pm_type == PM_SPECTATOR );
 
-	if ( cg.predictedPlayerState.pm_type != PM_NORMAL && !spectator ) {
+	if ( cg.predictedPlayerState.pm_type != PM_NORMAL &&
+		 cg.predictedPlayerState.pm_type != PM_FREEZE_WEAPONS &&
+		 !spectator ) {
 		return;
 	}
 
@@ -411,7 +418,12 @@ static void CG_TouchTriggerPrediction( void ) {
 		if ( ent->eType == ET_TELEPORT_TRIGGER ) {
 			cg.hyperspace = qtrue;
 		} else if ( ent->eType == ET_PUSH_TRIGGER ) {
+			if ( cg.predictedPlayerState.pm_flags & PMF_GRAPPLE_PULL ) {
+				continue;
+			}
 			BG_TouchJumpPad( &cg.predictedPlayerState, ent );
+		} else if ( ent->eType == ET_PORTAL_TRIGGER && ent->generic1 ) {
+			cg.hyperspace = qtrue;
 		}
 	}
 

@@ -186,6 +186,7 @@ typedef struct {
 	menutext_s			banner;
 	menutext_s			practice;
 	menubitmap_s		grlogo;
+	menutext_s			grname;
 
 	menulist_s			master;
 	menulist_s			gametype;
@@ -1256,6 +1257,7 @@ static void ArenaServers_MenuInit( void ) {
 	int			type;
 	int			y;
 	static char	statusbuffer[MAX_STATUSLENGTH];
+	static char	grname_buf[64];
 
 	memset( &g_arenaservers, 0, sizeof( arenaservers_t ) );
 
@@ -1282,13 +1284,21 @@ static void ArenaServers_MenuInit( void ) {
 	g_arenaservers.grlogo.width         = 32;
 	g_arenaservers.grlogo.height        = 64;
 
+	g_arenaservers.grname.generic.type  = MTYPE_TEXT;
+	g_arenaservers.grname.generic.flags = QMF_HIDDEN;
+	g_arenaservers.grname.generic.x     = g_arenaservers.grlogo.generic.x + g_arenaservers.grlogo.width / 2;
+	g_arenaservers.grname.generic.y     = g_arenaservers.grlogo.generic.y + g_arenaservers.grlogo.height + 2;
+	g_arenaservers.grname.string        = grname_buf;
+	g_arenaservers.grname.style         = UI_CENTER|UI_SMALLFONT;
+	g_arenaservers.grname.color         = menu_text_color;
+
 	g_arenaservers.practice.generic.type  = MTYPE_TEXT;
 	g_arenaservers.practice.generic.flags = QMF_HIDDEN;
 	g_arenaservers.practice.generic.x     = 546;
 	g_arenaservers.practice.generic.y     = 46;
 	g_arenaservers.practice.string        = "practice";
 	g_arenaservers.practice.style         = UI_CENTER|UI_SMALLFONT;
-	g_arenaservers.practice.color         = text_color_normal;
+	g_arenaservers.practice.color         = menu_text_color;
 
 	y = 80;
 	g_arenaservers.master.generic.type     = MTYPE_SPINCONTROL;
@@ -1484,6 +1494,7 @@ static void ArenaServers_MenuInit( void ) {
 
 	Menu_AddItem( &g_arenaservers.menu, (void*) &g_arenaservers.banner );
 	Menu_AddItem( &g_arenaservers.menu, (void*) &g_arenaservers.grlogo );
+	Menu_AddItem( &g_arenaservers.menu, (void*) &g_arenaservers.grname );
 	Menu_AddItem( &g_arenaservers.menu, (void*) &g_arenaservers.practice );
 
 	Menu_AddItem( &g_arenaservers.menu, (void*) &g_arenaservers.master );

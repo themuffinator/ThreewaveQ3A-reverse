@@ -383,17 +383,20 @@ void CG_ParsePaused( void ) {
 	int val = atoi( CG_ConfigString( CS_PAUSED ) );
 
 	if ( val == 2 ) {
+		if ( cgs.loadingStage > 2 ) {
+			trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
+		}
 		cg.paused = 2;
 		cg.pauseResumeTime = cg.time + 5000;
+	}
+	if ( val == 1 ) {
 		if ( cgs.loadingStage > 2 ) {
-			trap_S_StartLocalSound( cgs.media.countPrepareSound, CHAN_ANNOUNCER );
+			trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
 		}
-	} else if ( val == 1 ) {
 		cg.paused = 1;
-		if ( cgs.loadingStage > 2 ) {
-			trap_S_StartLocalSound( cgs.media.gongSound, CHAN_ANNOUNCER );
-		}
-	} else {
+		cg.pauseResumeTime = cg.time;
+	}
+	if ( val == 0 ) {
 		cg.paused = 0;
 	}
 }
@@ -401,7 +404,7 @@ void CG_ParsePaused( void ) {
 void CG_ParseMatchMode( void ) {
 	int val = atoi( CG_ConfigString( CS_MATCHMODE ) );
 	if ( cgs.loadingStage > 2 ) {
-		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_AUTO );
+		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
 	}
 	cgs.matchMode = val;
 	if ( val == 3 ) {
@@ -412,7 +415,7 @@ void CG_ParseMatchMode( void ) {
 void CG_ParseLockedTeams( void ) {
 	int val = atoi( CG_ConfigString( CS_LOCKEDTEAMS ) );
 	if ( cgs.loadingStage > 2 ) {
-		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_AUTO );
+		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
 	}
 	cgs.lockedTeams = val ? qtrue : qfalse;
 }
@@ -420,7 +423,7 @@ void CG_ParseLockedTeams( void ) {
 void CG_ParseCoaching( void ) {
 	int val = atoi( CG_ConfigString( CS_COACHING ) );
 	if ( cgs.loadingStage > 2 ) {
-		trap_S_StartLocalSound( cgs.media.talkSound, CHAN_AUTO );
+		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
 	}
 	cgs.coaching = val ? qtrue : qfalse;
 }
@@ -1146,15 +1149,9 @@ CG_PlayVoiceChat
 =================
 */
 void CG_PlayVoiceChat( bufferedVoiceChat_t *vchat ) {
-	if ( cg.intermissionStarted ) {
-		return;
-	}
-
 	if ( !cg_noVoiceChats.integer ) {
 		trap_S_StartLocalSound( vchat->snd, CHAN_VOICE );
-		if ( cg.snap && vchat->clientNum != cg.snap->ps.clientNum ) {
-			cg.radioSpriteTime[vchat->clientNum] = cg.time + 3000;
-		}
+		cg.radioSpriteTime[vchat->clientNum] = cg.time + 2500;
 	}
 	if ( !vchat->voiceOnly && !cg_noVoiceText.integer ) {
 		CG_AddToTeamChat( vchat->message );
@@ -1174,10 +1171,6 @@ void CG_PlayBufferedVoiceChats( void ) {
 }
 
 void CG_AddBufferedVoiceChat( bufferedVoiceChat_t *vchat ) {
-	if ( cg.intermissionStarted ) {
-		return;
-	}
-
 	memcpy( &voiceChatBuffer[cg.voiceChatBufferIn], vchat, sizeof( bufferedVoiceChat_t ) );
 	cg.voiceChatBufferIn = ( cg.voiceChatBufferIn + 1 ) % MAX_VOICECHATBUFFER;
 	if ( cg.voiceChatBufferIn == cg.voiceChatBufferOut ) {
@@ -1193,10 +1186,6 @@ void CG_VoiceChatLocal( int mode, qboolean voiceOnly, int clientNum, int color, 
 	sfxHandle_t snd;
 	bufferedVoiceChat_t vchat;
 
-	if ( cg.intermissionStarted ) {
-		return;
-	}
-
 	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
 		clientNum = 0;
 	}
@@ -1206,21 +1195,11 @@ void CG_VoiceChatLocal( int mode, qboolean voiceOnly, int clientNum, int color, 
 		return;
 	}
 
-	if ( cg_teamVoiceOnly.integer && cg.snap && clientNum != cg.snap->ps.clientNum ) {
-		team_t myTeam = cg.snap->ps.persistant[PERS_TEAM];
-		if ( myTeam == TEAM_RED || myTeam == TEAM_BLUE ) {
-			if ( ci->team != myTeam ) {
-				return;
-			}
-		}
-	}
-
 	cgs.currentVoiceClient = clientNum;
-	cg.radioSpriteTime[clientNum] = cg.time + 3000;
 	voiceChatList = CG_VoiceChatListForClient( clientNum );
 
 	if ( CG_GetVoiceChat( voiceChatList, cmd, &snd, &chat ) ) {
-		if ( mode == SAY_TEAM || mode == SAY_TEAMNL || !cg_teamChatsOnly.integer ) {
+		if ( mode == SAY_TEAM || !cg_teamVoiceOnly.integer ) {
 			vchat.clientNum = clientNum;
 			vchat.snd = snd;
 			vchat.voiceOnly = voiceOnly;

@@ -2431,6 +2431,146 @@ void AdjustTournamentScores( void ) {
 
 /*
 =============
+SortRanksByEfficiency
+=============
+*/
+static int QDECL SortRanksByEfficiency( const void *a, const void *b ) {
+	gclient_t	*ca, *cb;
+	float		ea, eb;
+
+	ca = &level.clients[*(int *)a];
+	cb = &level.clients[*(int *)b];
+
+	// sort special clients last
+	if ( ca->sess.spectatorState == SPECTATOR_SCOREBOARD || ca->sess.spectatorClient < 0 ) {
+		return 1;
+	}
+	if ( cb->sess.spectatorState == SPECTATOR_SCOREBOARD || cb->sess.spectatorClient < 0  ) {
+		return -1;
+	}
+
+	// then connecting clients
+	if ( ca->pers.connected == CON_CONNECTING ) {
+		return 1;
+	}
+	if ( cb->pers.connected == CON_CONNECTING ) {
+		return -1;
+	}
+
+	// then spectators
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		if ( ca->sess.realTeam == TEAM_SPECTATOR && cb->sess.realTeam == TEAM_SPECTATOR ) {
+			if ( ca->sess.spectatorTime < cb->sess.spectatorTime ) {
+				return -1;
+			}
+			if ( ca->sess.spectatorTime > cb->sess.spectatorTime ) {
+				return 1;
+			}
+			return 0;
+		}
+	} else {
+		if ( ca->sess.sessionTeam == TEAM_SPECTATOR && cb->sess.sessionTeam == TEAM_SPECTATOR ) {
+			if ( ca->sess.spectatorTime < cb->sess.spectatorTime ) {
+				return -1;
+			}
+			if ( ca->sess.spectatorTime > cb->sess.spectatorTime ) {
+				return 1;
+			}
+			return 0;
+		}
+	}
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		if ( ca->sess.realTeam == TEAM_SPECTATOR ) {
+			return 1;
+		}
+	} else {
+		if ( ca->sess.sessionTeam == TEAM_SPECTATOR ) {
+			return 1;
+		}
+	}
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		if ( cb->sess.realTeam == TEAM_SPECTATOR ) {
+			return -1;
+		}
+	} else {
+		if ( cb->sess.sessionTeam == TEAM_SPECTATOR ) {
+			return -1;
+		}
+	}
+
+	// then sort by efficiency
+	ea = G_ClientEfficiency( ca );
+	eb = G_ClientEfficiency( cb );
+	if ( ea > eb ) {
+		return -1;
+	}
+	if ( ea < eb ) {
+		return 1;
+	}
+	return 0;
+}
+
+/*
+============
+CalculateEfficiencyRanks
+============
+*/
+static void CalculateEfficiencyRanks( void ) {
+	int		i;
+
+	level.follow1 = -1;
+	level.follow2 = -1;
+	level.numConnectedClients = 0;
+	level.numNonSpectatorClients = 0;
+	level.numPlayingClients = 0;
+	level.numVotingClients = 0;		// don't count bots
+	for ( i = 0; i < TEAM_NUM_TEAMS; i++ ) {
+		level.numteamVotingClients[i] = 0;
+	}
+	for ( i = 0 ; i < level.maxclients ; i++ ) {
+		if ( level.clients[i].pers.connected != CON_DISCONNECTED ) {
+			level.sortedClients[level.numConnectedClients] = i;
+			level.numConnectedClients++;
+
+			if ( !(g_entities[i].r.svFlags & SVF_BOT) && level.clients[i].pers.connected == CON_CONNECTED ) {
+				level.numVotingClients++;
+			}
+
+			if ( level.clients[i].sess.sessionTeam != TEAM_SPECTATOR ||
+				( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+				  level.clients[i].sess.realTeam != TEAM_SPECTATOR ) ) {
+				level.numNonSpectatorClients++;
+
+				// decide if this should be auto-followed
+				if ( level.clients[i].pers.connected == CON_CONNECTED ) {
+					level.numPlayingClients++;
+					if ( !(g_entities[i].r.svFlags & SVF_BOT) ) {
+						if ( level.clients[i].sess.sessionTeam == TEAM_RED ||
+							( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+							  level.clients[i].sess.realTeam == TEAM_RED ) ) {
+							level.numteamVotingClients[0]++;
+						} else if ( level.clients[i].sess.sessionTeam == TEAM_BLUE ||
+							( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+							  level.clients[i].sess.realTeam == TEAM_RED ) ) {
+							level.numteamVotingClients[1]++;
+						}
+					}
+					if ( level.follow1 == -1 ) {
+						level.follow1 = i;
+					} else if ( level.follow2 == -1 ) {
+						level.follow2 = i;
+					}
+				}
+			}
+		}
+	}
+
+	qsort( level.sortedClients, level.numConnectedClients,
+		sizeof(level.sortedClients[0]), SortRanksByEfficiency );
+}
+
+/*
+=============
 SortRanks
 
 =============
@@ -2459,20 +2599,44 @@ int QDECL SortRanks( const void *a, const void *b ) {
 
 
 	// then spectators
-	if ( ca->sess.sessionTeam == TEAM_SPECTATOR && cb->sess.sessionTeam == TEAM_SPECTATOR ) {
-		if ( ca->sess.spectatorTime < cb->sess.spectatorTime ) {
-			return -1;
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		if ( ca->sess.realTeam == TEAM_SPECTATOR && cb->sess.realTeam == TEAM_SPECTATOR ) {
+			if ( ca->sess.spectatorTime < cb->sess.spectatorTime ) {
+				return -1;
+			}
+			if ( ca->sess.spectatorTime > cb->sess.spectatorTime ) {
+				return 1;
+			}
+			return 0;
 		}
-		if ( ca->sess.spectatorTime > cb->sess.spectatorTime ) {
+	} else {
+		if ( ca->sess.sessionTeam == TEAM_SPECTATOR && cb->sess.sessionTeam == TEAM_SPECTATOR ) {
+			if ( ca->sess.spectatorTime < cb->sess.spectatorTime ) {
+				return -1;
+			}
+			if ( ca->sess.spectatorTime > cb->sess.spectatorTime ) {
+				return 1;
+			}
+			return 0;
+		}
+	}
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		if ( ca->sess.realTeam == TEAM_SPECTATOR ) {
 			return 1;
 		}
-		return 0;
+	} else {
+		if ( ca->sess.sessionTeam == TEAM_SPECTATOR ) {
+			return 1;
+		}
 	}
-	if ( ca->sess.sessionTeam == TEAM_SPECTATOR ) {
-		return 1;
-	}
-	if ( cb->sess.sessionTeam == TEAM_SPECTATOR ) {
-		return -1;
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		if ( cb->sess.realTeam == TEAM_SPECTATOR ) {
+			return -1;
+		}
+	} else {
+		if ( cb->sess.sessionTeam == TEAM_SPECTATOR ) {
+			return -1;
+		}
 	}
 
 	// then sort by score
@@ -2517,18 +2681,28 @@ void CalculateRanks( void ) {
 			level.sortedClients[level.numConnectedClients] = i;
 			level.numConnectedClients++;
 
-			if ( level.clients[i].sess.sessionTeam != TEAM_SPECTATOR ) {
+			if ( !(g_entities[i].r.svFlags & SVF_BOT) && level.clients[i].pers.connected == CON_CONNECTED ) {
+				level.numVotingClients++;
+			}
+
+			if ( level.clients[i].sess.sessionTeam != TEAM_SPECTATOR ||
+				( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+				  level.clients[i].sess.realTeam != TEAM_SPECTATOR ) ) {
 				level.numNonSpectatorClients++;
 			
 				// decide if this should be auto-followed
 				if ( level.clients[i].pers.connected == CON_CONNECTED ) {
 					level.numPlayingClients++;
 					if ( !(g_entities[i].r.svFlags & SVF_BOT) ) {
-						level.numVotingClients++;
-						if ( level.clients[i].sess.sessionTeam == TEAM_RED )
+						if ( level.clients[i].sess.sessionTeam == TEAM_RED ||
+							( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+							  level.clients[i].sess.realTeam == TEAM_RED ) ) {
 							level.numteamVotingClients[0]++;
-						else if ( level.clients[i].sess.sessionTeam == TEAM_BLUE )
+						} else if ( level.clients[i].sess.sessionTeam == TEAM_BLUE ||
+							( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+							  level.clients[i].sess.realTeam == TEAM_RED ) ) {
 							level.numteamVotingClients[1]++;
+						}
 					}
 					if ( level.follow1 == -1 ) {
 						level.follow1 = i;
@@ -2544,7 +2718,7 @@ void CalculateRanks( void ) {
 		sizeof(level.sortedClients[0]), SortRanks );
 
 	// set the rank value for all clients that are connected and not spectators
-	if ( g_gametype.integer >= GT_TEAM ) {
+	if ( g_gametype.integer >= GT_TEAM && g_gametype.integer != GT_PORTAL ) {
 		// in team games, rank is just the order of the teams, 0=red, 1=blue, 2=tied
 		for ( i = 0;  i < level.numConnectedClients; i++ ) {
 			cl = &level.clients[ level.sortedClients[i] ];
@@ -2579,7 +2753,7 @@ void CalculateRanks( void ) {
 	}
 
 	// set the CS_SCORES1/2 configstrings, which will be visible to everyone
-	if ( g_gametype.integer >= GT_TEAM ) {
+	if ( g_gametype.integer >= GT_TEAM && g_gametype.integer != GT_PORTAL ) {
 		trap_SetConfigstring( CS_SCORES1, va("%i", level.teamScores[TEAM_RED] ) );
 		trap_SetConfigstring( CS_SCORES2, va("%i", level.teamScores[TEAM_BLUE] ) );
 	} else {
@@ -2845,7 +3019,7 @@ void ExitLevel (void) {
 			}
 		}
 		if ( g_keepTeams.integer == 2 ) {
-			CalculateRanks();
+			CalculateEfficiencyRanks();
 			if ( level.numPlayingClients > 0 ) {
 				int team;
 

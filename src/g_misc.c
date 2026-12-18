@@ -85,8 +85,10 @@ void TeleportPlayer( gentity_t *player, vec3_t origin, vec3_t angles ) {
 		tent = G_TempEntity( player->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
 		tent->s.clientNum = player->s.clientNum;
 
-		tent = G_TempEntity( origin, EV_PLAYER_TELEPORT_IN );
-		tent->s.clientNum = player->s.clientNum;
+		if ( g_gametype.integer != GT_PORTAL || ( player->votedPortal <= 0 && player->votedGametype <= 0 ) ) {
+			tent = G_TempEntity( origin, EV_PLAYER_TELEPORT_IN );
+			tent->s.clientNum = player->s.clientNum;
+		}
 	}
 
 	// unlink to make sure it can't possibly interfere with G_KillBox
@@ -109,7 +111,9 @@ void TeleportPlayer( gentity_t *player, vec3_t origin, vec3_t angles ) {
 
 	// kill anything at the destination
 	if ( player->client->sess.sessionTeam != TEAM_SPECTATOR ) {
-		G_KillBox (player);
+		if ( g_gametype.integer != GT_PORTAL || player->inMinigame != 3 ) {
+			G_KillBox (player);
+		}
 	}
 
 	// save results of pmove

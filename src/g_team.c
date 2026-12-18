@@ -1460,21 +1460,17 @@ Report a location for the player. Uses placed nearby target_location entities
 */
 qboolean Team_GetLocationMsg(gentity_t *ent, char *loc, int loclen)
 {
-	gentity_t *best;
+	gentity_t	*best;
+	char		buf[128];
 
 	best = Team_GetLocation( ent );
-	
+
 	if (!best)
 		return qfalse;
 
-	if (best->count) {
-		if (best->count < 0)
-			best->count = 0;
-		if (best->count > 7)
-			best->count = 7;
-		Com_sprintf(loc, loclen, "%c%c%s" S_COLOR_WHITE, Q_COLOR_ESCAPE, best->count + '0', best->message );
-	} else
-		Com_sprintf(loc, loclen, "%s", best->message);
+	memset( buf, 0, sizeof( buf ) );
+	G_FixLocationName( best->message, buf );
+	Com_sprintf( loc, loclen, "%s", buf );
 
 	return qtrue;
 }

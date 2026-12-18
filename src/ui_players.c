@@ -158,13 +158,11 @@ static void UIE_PlayerInfo_PlayWeaponFireSound( playerInfo_t *pi ) {
 	}
 
 	idx = 0;
-	if ( weapon == WP_MACHINEGUN || weapon == WP_NAILGUN ) {
+	if ( weapon == WP_MACHINEGUN ) {
 		idx = rand() & 3;
 	}
 
-	if ( s_weaponSounds[weapon][idx] ) {
-		trap_S_StartLocalSound( s_weaponSounds[weapon][idx], CHAN_WEAPON );
-	}
+	trap_S_StartLocalSound( s_weaponSounds[weapon][idx], CHAN_WEAPON );
 }
 
 
@@ -1418,8 +1416,9 @@ static void UI_DrawPlayerModel( float x, float y, float w, float h, model_t *m, 
 
 		// make a dlight for the flash
 		if ( pi->flashDlightColor[0] || pi->flashDlightColor[1] || pi->flashDlightColor[2] ) {
-			trap_R_AddLightToScene( flash.origin, 200 + (rand()&31), pi->flashDlightColor[0],
-				pi->flashDlightColor[1], pi->flashDlightColor[2] );
+			float *color = UI_GetPartColor( 0 );
+			trap_R_AddLightToScene( flash.origin, 200 + (rand()&31), color[0],
+				color[1], color[2] );
 		}
 	}
 
@@ -1981,10 +1980,10 @@ static void UIE_PlayerInfo_ApplyAnim( model_t *m ) {
 		m->playerLegs = LEGS_SWIM;
 		break;
 	case ANIM_STEPLEFT:
-		m->playerLegs = LEGS_RUN;
+		m->playerLegs = LEGS_WALK;
 		break;
 	case ANIM_STEPRIGHT:
-		m->playerLegs = LEGS_RUN;
+		m->playerLegs = LEGS_WALK;
 		break;
 	case ANIM_TURNLEFT:
 	case ANIM_TURNRIGHT:
@@ -2028,12 +2027,12 @@ static void UIE_PlayerInfo_ApplyAnim( model_t *m ) {
 		s_lastWeapon = WP_BFG;
 		break;
 	case ANIM_WEAPON10:
-		m->playerWeapon = WP_NAILGUN;
-		s_lastWeapon = WP_NAILGUN;
-		break;
-	case ANIM_WEAPON11:
 		m->playerWeapon = WP_GRAPPLING_HOOK;
 		s_lastWeapon = WP_GRAPPLING_HOOK;
+		break;
+	case ANIM_WEAPON11:
+		m->playerWeapon = WP_NAILGUN;
+		s_lastWeapon = WP_NAILGUN;
 		break;
 	case ANIM_ATTACK:
 		m->playerTorso = TORSO_ATTACK;

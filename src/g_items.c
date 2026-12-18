@@ -182,8 +182,8 @@ int Pickup_Powerup( gentity_t *ent, gentity_t *other ) {
 			other->client->ps.persistant[PERS_SCORE] += 2;
 			CalculateRanks();
 			trap_SendServerCommand( -1, va( "print \"%s grabbed a silly quad!\n\"", other->client->pers.netname ) );
-			other->health = other->client->ps.stats[STAT_MAX_HEALTH] + 25;
-			other->client->ps.stats[STAT_HEALTH] = other->health;
+			ent->health = other->client->ps.stats[STAT_HEALTH] =
+				other->client->ps.stats[STAT_MAX_HEALTH] + 25;
 			other->client->ps.stats[STAT_ARMOR] = 125;
 		}
 	}
@@ -767,7 +767,7 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace) {
 								 cl->ps.powerups[PW_RESISTANCE] > 0 ||
 								 cl->ps.powerups[PW_VAMPIRE] > 0 ||
 								 cl->ps.powerups[PW_GRAPPLE_RUNE] > 0 );
-			if ( !hasRune && cl->lastMessageTime < level.time ) {
+			if ( !hasRune && cl->runeCooldownTime < level.time ) {
 				if ( g_runerepick.integer ) {
 					G_PrintClient( other, va( "print \"You can't pick up a rune you dropped for %d seconds.\n\"", 5 ) );
 				} else {
@@ -775,7 +775,7 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace) {
 				}
 				return;
 			}
-			if ( cl->lastMessageTime < level.time ) {
+			if ( cl->runeCooldownTime < level.time ) {
 				G_PrintClient( other, "print \"You already have a rune.\n\"" );
 			}
 		}
@@ -1832,6 +1832,15 @@ void G_RunItem( gentity_t *ent ) {
 	// if it is in a nodrop volume, remove it
 	contents = trap_PointContents( ent->r.currentOrigin, -1 );
 	if ( contents & CONTENTS_NODROP ) {
+		if ( !strcmp( ent->classname, "item_str_cctf" ) ||
+			 !strcmp( ent->classname, "item_res_cctf" ) ||
+			 !strcmp( ent->classname, "item_hst_cctf" ) ||
+			 !strcmp( ent->classname, "item_reg_cctf" ) ||
+			 !strcmp( ent->classname, "item_vmp_cctf" ) ||
+			 !strcmp( ent->classname, "item_grp_cctf" ) ) {
+			FinishSpawningRune( ent );
+			return;
+		}
 		if ( ent->item && ent->item->giType == IT_TEAM ) {
 			Team_FreeEntity( ent );
 		} else {

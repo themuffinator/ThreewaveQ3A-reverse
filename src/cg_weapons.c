@@ -1630,11 +1630,17 @@ static float	CG_MachinegunSpinAngle( centity_t *cent ) {
 	if ( cent->pe.barrelSpinning ) {
 		angle = cent->pe.barrelAngle + delta * SPIN_SPEED;
 	} else {
-		if ( delta > COAST_TIME ) {
-			delta = COAST_TIME;
+		if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) && cent->currentState.weapon == WP_NAILGUN ) {
+			if ( delta > 2000 ) {
+				delta = 2000;
+			}
+			speed = 0.5 * ( SPIN_SPEED + (float)( 2000 - delta ) / 2000.0f );
+		} else {
+			if ( delta > COAST_TIME ) {
+				delta = COAST_TIME;
+			}
+			speed = 0.5 * ( SPIN_SPEED + (float)( COAST_TIME - delta ) / COAST_TIME );
 		}
-
-		speed = 0.5 * ( SPIN_SPEED + (float)( COAST_TIME - delta ) / COAST_TIME );
 		angle = cent->pe.barrelAngle + delta * speed;
 	}
 

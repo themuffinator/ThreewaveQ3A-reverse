@@ -2398,7 +2398,7 @@ static float CG_DrawScores( float y ) {
 	int			x, w;
 	int			v;
 	vec4_t		color;
-	float		y1;
+	float		y1, y2;
 	gitem_t		*item;
 
 	s1 = cgs.scores1;
@@ -2429,9 +2429,25 @@ static float CG_DrawScores( float y ) {
 			if ( item ) {
 				y1 = y - BIGCHAR_HEIGHT - 8;
 				if ( cgs.blueflag >= 0 && cgs.blueflag <= 2 ) {
-					CG_DrawPic( x, y1 - 4, w, BIGCHAR_HEIGHT + 8, cgs.media.blueFlagShader[cgs.blueflag] );
+					if ( cgs.gametype == GT_CTFS ) {
+						CG_DrawPic( x, y1 - 10, w, w - 10, cgs.media.blueFlagShader[cgs.blueflag] );
+					} else {
+						CG_DrawPic( x, y1 - 4, w, BIGCHAR_HEIGHT + 8, cgs.media.blueFlagShader[cgs.blueflag] );
+					}
 				}
 			}
+		}
+
+		if ( cgs.gametype == GT_CTFS ) {
+			y2 = y - 60;
+			CG_FillRect( x, y2 - 4, w, BIGCHAR_HEIGHT + 8, color );
+			if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_BLUE ) {
+				CG_DrawPic( x, y2 - 4, w, BIGCHAR_HEIGHT + 8, cgs.media.selectShader );
+			}
+			CG_DrawPic( x, y2 - 33, w, w - 10, cgs.media.teamBlueShader );
+			s = va( "%2i", cg.blueTeamCount );
+			w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH + 8;
+			CG_DrawBigString( x + 4, y2, s, 1.0F );
 		}
 
 		color[0] = 1.0f;
@@ -2452,9 +2468,25 @@ static float CG_DrawScores( float y ) {
 			if ( item ) {
 				y1 = y - BIGCHAR_HEIGHT - 8;
 				if ( cgs.redflag >= 0 && cgs.redflag <= 2 ) {
-					CG_DrawPic( x, y1 - 4, w, BIGCHAR_HEIGHT + 8, cgs.media.redFlagShader[cgs.redflag] );
+					if ( cgs.gametype == GT_CTFS ) {
+						CG_DrawPic( x, y1 - 10, w, w - 10, cgs.media.redFlagShader[cgs.redflag] );
+					} else {
+						CG_DrawPic( x, y1 - 4, w, BIGCHAR_HEIGHT + 8, cgs.media.redFlagShader[cgs.redflag] );
+					}
 				}
 			}
+		}
+
+		if ( cgs.gametype == GT_CTFS ) {
+			y2 = y - 60;
+			CG_FillRect( x, y2 - 4, w, BIGCHAR_HEIGHT + 8, color );
+			if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_RED ) {
+				CG_DrawPic( x, y2 - 4, w, BIGCHAR_HEIGHT + 8, cgs.media.selectShader );
+			}
+			CG_DrawPic( x, y2 - 33, w, w - 10, cgs.media.teamRedShader );
+			s = va( "%2i", cg.redTeamCount );
+			w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH + 8;
+			CG_DrawBigString( x + 4, y2, s, 1.0F );
 		}
 
 		if ( cgs.gametype == GT_1FCTF ) {
@@ -2467,11 +2499,7 @@ static float CG_DrawScores( float y ) {
 			}
 		}
 
-		if ( cgs.gametype == GT_CTFS ) {
-			v = cgs.pointlimit;
-		} else if ( cgs.gametype == GT_ARENA ) {
-			v = cgs.roundlimit;
-		} else if ( BG_UsesCaptureLimit( cgs.gametype ) ) {
+		if ( cgs.gametype >= GT_CTF ) {
 			v = cgs.capturelimit;
 		} else {
 			v = cgs.fraglimit;
@@ -2946,6 +2974,10 @@ static void CG_DrawDisconnect( void ) {
 	const char	*s;
 	int			w;
 
+	if ( cg.paused ) {
+		return;
+	}
+
 	// draw the phone jack if we are completely past our buffers
 	cmdNum = trap_GetCurrentCmdNumber() - CMD_BACKUP + 1;
 	trap_GetUserCmd( cmdNum, &cmd );
@@ -2966,6 +2998,15 @@ static void CG_DrawDisconnect( void ) {
 
 	x = 640 - 48;
 	y = 480 - 48;
+
+	if ( cg_threewaveStatusBar.integer ) {
+		if ( cg_drawTeamOverlay.integer != 1 ) {
+			x = 640 - 48;
+			y = 0;
+		} else {
+			y = 480 - 120;
+		}
+	}
 
 	CG_DrawPic( x, y, 48, 48, trap_R_RegisterShader( "gfx/2d/net.tga" ) );
 }

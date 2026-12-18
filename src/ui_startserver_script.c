@@ -653,19 +653,30 @@ StartServer_GetMapNameAt
 =================
 */
 static const char *StartServer_GetMapNameAt( int idx ) {
-	int mapIdx;
+	const char *name;
 	const char *info;
 
-	mapIdx = idx % s_script.numMaps;
-	if ( s_script.isShuffled ) {
-		mapIdx = s_script.mapOrder[idx];
+	if ( idx < 0 ) {
+		return NULL;
 	}
 
-	if ( s_script.isRandomMaps ) {
-		info = UI_GetArenaInfoByNumber( s_script.randomMapArena[mapIdx] );
-		Q_strncpyz( ss_mapname_buf, Info_ValueForKey( info, "map" ), sizeof( ss_mapname_buf ) );
+	if ( s_script.isShuffled ) {
+		idx %= s_script.totalMapEntries;
+		if ( s_script.isRandomMaps ) {
+			int arenaNum = s_script.randomMapArena[s_script.mapOrder[idx]];
+			info = UI_GetArenaInfoByNumber( arenaNum );
+			name = Info_ValueForKey( info, "map" );
+		} else {
+			name = s_scriptdata.map.data[s_script.mapOrder[idx]].shortName;
+		}
 	} else {
-		Q_strncpyz( ss_mapname_buf, s_scriptdata.map.data[mapIdx].shortName, sizeof( ss_mapname_buf ) );
+		name = s_scriptdata.map.data[idx].shortName;
+	}
+
+	if ( name && name[0] ) {
+		Q_strncpyz( ss_mapname_buf, name, sizeof( ss_mapname_buf ) );
+	} else {
+		ss_mapname_buf[0] = '\0';
 	}
 
 	return ss_mapname_buf;

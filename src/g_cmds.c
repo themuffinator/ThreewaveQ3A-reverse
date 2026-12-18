@@ -1588,11 +1588,23 @@ StopFollowing (fn#690)
 =================
 */
 void StopFollowing( gentity_t *ent ) {
-	ent->client->ps.persistant[PERS_TEAM] = TEAM_SPECTATOR;
-	ent->client->sess.sessionTeam = TEAM_SPECTATOR;
+	if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+		 ent->client->sess.realTeam != TEAM_SPECTATOR ) {
+		ent->client->ps.persistant[PERS_TEAM] = ent->client->sess.realTeam;
+		if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
+			ent->client->sess.sessionTeam = TEAM_SPECTATOR;
+		}
+	} else {
+		if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
+			ent->client->ps.persistant[PERS_TEAM] = TEAM_SPECTATOR;
+			ent->client->sess.sessionTeam = TEAM_SPECTATOR;
+		}
+	}
 	ent->client->sess.spectatorState = SPECTATOR_FREE;
 	ent->client->ps.pm_flags &= ~PMF_FOLLOW;
-	ent->r.svFlags &= ~SVF_BOT;
+	if ( !ent->client->isBot ) {
+		ent->r.svFlags &= ~SVF_BOT;
+	}
 	ent->client->ps.clientNum = ent - g_entities;
 }
 

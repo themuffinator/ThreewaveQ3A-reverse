@@ -69,6 +69,36 @@ void Use_target_remove_powerups( gentity_t *ent, gentity_t *other, gentity_t *ac
 		return;
 	}
 
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		gitem_t *item;
+
+		if ( activator->client->ps.powerups[PW_STRENGTH] > 0 ) {
+			item = BG_FindItemForPowerup( PW_STRENGTH );
+			activator->client->ps.powerups[PW_STRENGTH] = 0;
+			SpawnNewRune( activator, item );
+		} else if ( activator->client->ps.powerups[PW_HASTE_RUNE] > 0 ) {
+			item = BG_FindItemForPowerup( PW_HASTE_RUNE );
+			activator->client->ps.powerups[PW_HASTE_RUNE] = 0;
+			SpawnNewRune( activator, item );
+		} else if ( activator->client->ps.powerups[PW_RESISTANCE] > 0 ) {
+			item = BG_FindItemForPowerup( PW_RESISTANCE );
+			activator->client->ps.powerups[PW_RESISTANCE] = 0;
+			SpawnNewRune( activator, item );
+		} else if ( activator->client->ps.powerups[PW_REGEN_RUNE] > 0 ) {
+			item = BG_FindItemForPowerup( PW_REGEN_RUNE );
+			activator->client->ps.powerups[PW_REGEN_RUNE] = 0;
+			SpawnNewRune( activator, item );
+		} else if ( activator->client->ps.powerups[PW_VAMPIRE] > 0 ) {
+			item = BG_FindItemForPowerup( PW_VAMPIRE );
+			activator->client->ps.powerups[PW_VAMPIRE] = 0;
+			SpawnNewRune( activator, item );
+		} else if ( activator->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) {
+			item = BG_FindItemForPowerup( PW_GRAPPLE_RUNE );
+			activator->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
+			SpawnNewRune( activator, item );
+		}
+	}
+
 	if( activator->client->ps.powerups[PW_REDFLAG] ) {
 		Team_ReturnFlag( TEAM_RED );
 	} else if( activator->client->ps.powerups[PW_BLUEFLAG] ) {

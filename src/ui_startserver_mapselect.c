@@ -270,10 +270,21 @@ static qboolean MapSelect_MapInGametype( const char *mapname ) {
 	}
 
 	count = UI_GetNumArenas();
+	if ( count > MAX_MAPSEL_MAPS ) {
+		count = MAX_MAPSEL_MAPS;
+	}
 	for ( i = 0; i < count; i++ ) {
+		const char *name;
 		info = UI_GetArenaInfoByNumber( i );
+		if ( !info ) {
+			continue;
+		}
+		name = Info_ValueForKey( info, "map" );
+		if ( !name || !name[0] ) {
+			continue;
+		}
 		if ( ( UIE_GametypeBits( Info_ValueForKey( info, "type" ) ) & matchbits ) &&
-			!Q_stricmp( Info_ValueForKey( info, "map" ), mapname ) ) {
+			!Q_stricmp( name, mapname ) ) {
 			return qtrue;
 		}
 	}

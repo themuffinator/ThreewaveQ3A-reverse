@@ -1023,23 +1023,23 @@ StartServer_LoadListFromCvar
 */
 static void StartServer_LoadListFromCvar( const char *cvar, char *(*get)( int ), int count, int step, char delim ) {
 	char buf[MAX_STRING_CHARS];
-	char *p;
-	char *start;
-	int i;
+	int pos, len, i;
 
 	Q_strncpyz( buf, UI_Cvar_VariableString( cvar ), sizeof( buf ) );
 
-	p = buf;
-	start = buf;
-	i = 0;
-	while ( *p && i < count ) {
-		if ( *p == delim ) {
-			*p = '\0';
-			Q_strncpyz( get( i ), start, step );
-			i++;
-			start = p + 1;
+	len = strlen( buf );
+	for ( pos = 0; pos < len; pos++ ) {
+		if ( buf[pos] == delim ) {
+			buf[pos] = '\0';
 		}
-		p++;
+	}
+
+	pos = 0;
+	i = 0;
+	while ( pos < len && i < count ) {
+		Q_strncpyz( get( i ), &buf[pos], step );
+		pos += strlen( &buf[pos] ) + 1;
+		i++;
 	}
 
 	while ( i < count ) {
@@ -1305,17 +1305,16 @@ void StartServer_MapDoAction( int action, int target, int page, int selected ) {
 		if ( selected < 0 ) {
 			return;
 		}
-		start = selected;
-		end = selected + 1;
+		start = pageStart + selected;
+		end = start + 1;
 	} else if ( target == 1 ) {
 		start = pageStart;
 		end = pageStart + MAPS_PER_PAGE;
-		if ( end > s_scriptdata.map.num_maps ) {
-			end = s_scriptdata.map.num_maps;
-		}
-	} else {
+	} else if ( target == 2 ) {
 		start = 0;
 		end = s_scriptdata.map.num_maps;
+	} else {
+		return;
 	}
 
 	if ( action == 0 ) {
@@ -1891,8 +1890,10 @@ void StartServer_LoadBotNameList( int typeSelect ) {
 
 	s_scriptdata.bot.typeSelect = typeSelect;
 	memset( s_scriptdata.bot.name, 0, sizeof( s_scriptdata.bot.name ) );
-	memset( s_scriptdata.bot.slotType, 0, sizeof( s_scriptdata.bot.slotType ) );
-	memset( s_scriptdata.bot.skill, 0, sizeof( s_scriptdata.bot.skill ) );
+	for ( i = 0; i < PLAYER_SLOTS; i++ ) {
+		s_scriptdata.bot.slotType[i] = SLOTTYPE_EMPTY;
+		StartServer_DecodeBotSkill( &s_scriptdata.bot.skill[i], 0 );
+	}
 
 	StartServer_CheckBotSelectionType();
 
@@ -1906,6 +1907,7 @@ void StartServer_LoadBotNameList( int typeSelect ) {
 		StartServer_LoadListFromCvar( va( (char *)base, "botexclude" ), StartServer_GetBotName, PLAYER_SLOTS, MAX_BOTNAME_LENGTH, ';' );
 		for ( i = 0; i < PLAYER_SLOTS; i++ ) {
 			s_scriptdata.bot.slotType[i] = s_scriptdata.bot.name[i][0] ? SLOTTYPE_BOT : SLOTTYPE_EMPTY;
+			StartServer_DecodeBotSkill( &s_scriptdata.bot.skill[i], 0 );
 		}
 	} else {
 		StartServer_LoadListFromCvar( va( (char *)base, "botname" ), StartServer_GetBotName, PLAYER_SLOTS, MAX_BOTNAME_LENGTH, ';' );

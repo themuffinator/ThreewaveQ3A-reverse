@@ -128,7 +128,7 @@ BotCTFCarryingFlag
 ==================
 */
 int BotCTFCarryingFlag(bot_state_t *bs) {
-	if (gametype != GT_CTF) return CTF_FLAG_NONE;
+	if (gametype != GT_CTF && gametype != GT_CTFS) return CTF_FLAG_NONE;
 
 	if (bs->inventory[INVENTORY_REDFLAG] > 0) return CTF_FLAG_RED;
 	else if (bs->inventory[INVENTORY_BLUEFLAG] > 0) return CTF_FLAG_BLUE;
@@ -310,6 +310,7 @@ qboolean EntityCarriesCubes(aas_entityinfo_t *entinfo) {
 		return qtrue;
 	return qfalse;
 }
+#endif
 
 /*
 ==================
@@ -323,6 +324,7 @@ int Bot1FCTFCarryingFlag(bot_state_t *bs) {
 	return qfalse;
 }
 
+#ifdef MISSIONPACK
 /*
 ==================
 BotHarvesterCarryingCubes
@@ -423,7 +425,7 @@ BotSetLastOrderedTask
 */
 int BotSetLastOrderedTask(bot_state_t *bs) {
 
-	if (gametype == GT_CTF) {
+	if (gametype == GT_CTF || gametype == GT_CTFS) {
 		// don't go back to returning the flag if it's at the base
 		if ( bs->lastgoal_ltgtype == LTG_RETURNFLAG ) {
 			if ( BotTeam(bs) == TEAM_RED ) {
@@ -448,7 +450,7 @@ int BotSetLastOrderedTask(bot_state_t *bs) {
 		bs->teamgoal_time = FloatTime() + 300;
 		BotSetTeamStatus(bs);
 		//
-		if ( gametype == GT_CTF ) {
+		if ( gametype == GT_CTF || gametype == GT_CTFS ) {
 			if ( bs->ltgtype == LTG_GETFLAG ) {
 				bot_goal_t *tb, *eb;
 				int tt, et;
@@ -544,6 +546,86 @@ void BotCTFSeekGoals(bot_state_t *bs) {
 	//
 	if (BotTeam(bs) == TEAM_RED) flagstatus = bs->redflagstatus * 2 + bs->blueflagstatus;
 	else flagstatus = bs->blueflagstatus * 2 + bs->redflagstatus;
+	if (g_gametype.integer == GT_CTFS) {
+		if (flagstatus == 1) {
+			if (bs->owndecision_time < FloatTime()) {
+				if (!(bs->ltgtype == LTG_DEFENDKEYAREA &&
+						(bs->teamgoal.number == ctf_redflag.number ||
+						bs->teamgoal.number == ctf_blueflag.number))) {
+					c = BotTeamFlagCarrierVisible(bs);
+					if (c >= 0 &&
+							(bs->ltgtype != LTG_TEAMACCOMPANY || bs->teammate != c)) {
+						BotRefuseOrder(bs);
+						bs->decisionmaker = bs->client;
+						bs->ordered = qfalse;
+						bs->teammate = c;
+						bs->teammatevisible_time = FloatTime();
+						bs->teammessage_time = 0;
+						bs->arrive_time = 1;
+						BotVoiceChat(bs, bs->teammate, VOICECHAT_ONFOLLOW);
+						bs->teamgoal_time = FloatTime() + TEAM_ACCOMPANY_TIME;
+						bs->ltgtype = LTG_TEAMACCOMPANY;
+						bs->formation_dist = 3.5 * 32;
+						BotSetTeamStatus(bs);
+						bs->owndecision_time = FloatTime() + 5;
+					}
+				}
+			}
+			return;
+		}
+		else if (flagstatus == 2) {
+			if (bs->owndecision_time < FloatTime()) {
+				c = BotEnemyFlagCarrierVisible(bs);
+				if (c >= 0) {
+				}
+				if (bs->ltgtype != LTG_RETURNFLAG) {
+					BotRefuseOrder(bs);
+					bs->decisionmaker = bs->client;
+					bs->ordered = qfalse;
+					bs->ltgtype = LTG_RETURNFLAG;
+					bs->teammessage_time = 0;
+					bs->teamgoal_time = FloatTime() + CTF_GETFLAG_TIME;
+					BotGetAlternateRouteGoal(bs, BotOppositeTeam(bs));
+					BotSetTeamStatus(bs);
+					bs->owndecision_time = FloatTime() + 5;
+				}
+			}
+			return;
+		}
+		else {
+			if (bs->owndecision_time < FloatTime()) {
+				int ltgtype = 0;
+				BotRefuseOrder(bs);
+				if (g_entities[bs->client].client->sess.sessionTeam == TEAM_RED) {
+					if (level.roundNumber % 2 == 1) {
+						ltgtype = LTG_GETFLAG;
+					}
+					else {
+						ltgtype = LTG_DEFENDKEYAREA;
+						bs->teamgoal.number = ctf_redflag.number;
+					}
+				}
+				else if (g_entities[bs->client].client->sess.sessionTeam == TEAM_BLUE) {
+					if (level.roundNumber % 2 == 0) {
+						ltgtype = LTG_GETFLAG;
+					}
+					else {
+						ltgtype = LTG_DEFENDKEYAREA;
+						bs->teamgoal.number = ctf_blueflag.number;
+					}
+				}
+				bs->decisionmaker = bs->client;
+				bs->ordered = qfalse;
+				bs->ltgtype = ltgtype;
+				bs->teammessage_time = 0;
+				bs->teamgoal_time = FloatTime() + CTF_GETFLAG_TIME;
+				BotGetAlternateRouteGoal(bs, BotOppositeTeam(bs));
+				BotSetTeamStatus(bs);
+				bs->owndecision_time = FloatTime() + 5;
+			}
+			return;
+		}
+	}
 	//if our team has the enemy flag and our flag is at the base
 	if (flagstatus == 1) {
 		//
@@ -789,7 +871,6 @@ void BotCTFRetreatGoals(bot_state_t *bs) {
 	}
 }
 
-#ifdef MISSIONPACK
 /*
 ==================
 Bot1FCTFSeekGoals
@@ -1036,6 +1117,7 @@ void Bot1FCTFRetreatGoals(bot_state_t *bs) {
 	}
 }
 
+#ifdef MISSIONPACK
 /*
 ==================
 BotObeliskSeekGoals
@@ -1326,13 +1408,13 @@ BotTeamGoals
 void BotTeamGoals(bot_state_t *bs, int retreat) {
 
 	if ( retreat ) {
-		if (gametype == GT_CTF) {
+		if (gametype == GT_CTF || gametype == GT_CTFS) {
 			BotCTFRetreatGoals(bs);
 		}
-#ifdef MISSIONPACK
 		else if (gametype == GT_1FCTF) {
 			Bot1FCTFRetreatGoals(bs);
 		}
+#ifdef MISSIONPACK
 		else if (gametype == GT_OBELISK) {
 			BotObeliskRetreatGoals(bs);
 		}
@@ -1342,14 +1424,14 @@ void BotTeamGoals(bot_state_t *bs, int retreat) {
 #endif
 	}
 	else {
-		if (gametype == GT_CTF) {
+		if (gametype == GT_CTFS || gametype == GT_CTF) {
 			//decide what to do in CTF mode
 			BotCTFSeekGoals(bs);
 		}
-#ifdef MISSIONPACK
 		else if (gametype == GT_1FCTF) {
 			Bot1FCTFSeekGoals(bs);
 		}
+#ifdef MISSIONPACK
 		else if (gametype == GT_OBELISK) {
 			BotObeliskSeekGoals(bs);
 		}
@@ -1537,11 +1619,7 @@ int BotSynonymContext(bot_state_t *bs) {
 
 	context = CONTEXT_NORMAL|CONTEXT_NEARBYITEM|CONTEXT_NAMES;
 	//
-	if (gametype == GT_CTF
-#ifdef MISSIONPACK
-		|| gametype == GT_1FCTF
-#endif
-		) {
+	if (gametype == GT_CTF || gametype == GT_1FCTF || gametype == GT_CTFS) {
 		if (BotTeam(bs) == TEAM_RED) context |= CONTEXT_CTFREDTEAM;
 		else context |= CONTEXT_CTFBLUETEAM;
 	}
@@ -2268,17 +2346,17 @@ BotWantsToRetreat
 int BotWantsToRetreat(bot_state_t *bs) {
 	aas_entityinfo_t entinfo;
 
-	if (gametype == GT_CTF) {
+	if (gametype == GT_CTFS || gametype == GT_CTF) {
 		//always retreat when carrying a CTF flag
 		if (BotCTFCarryingFlag(bs))
 			return qtrue;
 	}
-#ifdef MISSIONPACK
 	else if (gametype == GT_1FCTF) {
 		//if carrying the flag then always retreat
 		if (Bot1FCTFCarryingFlag(bs))
 			return qtrue;
 	}
+#ifdef MISSIONPACK
 	else if (gametype == GT_OBELISK) {
 		//the bots should be dedicated to attacking the enemy obelisk
 		if (bs->ltgtype == LTG_ATTACKENEMYBASE) {
@@ -2321,7 +2399,7 @@ BotWantsToChase
 int BotWantsToChase(bot_state_t *bs) {
 	aas_entityinfo_t entinfo;
 
-	if (gametype == GT_CTF) {
+	if (gametype == GT_CTFS || gametype == GT_CTF) {
 		//never chase when carrying a CTF flag
 		if (BotCTFCarryingFlag(bs))
 			return qfalse;
@@ -2330,7 +2408,6 @@ int BotWantsToChase(bot_state_t *bs) {
 		if (EntityCarriesFlag(&entinfo))
 			return qtrue;
 	}
-#ifdef MISSIONPACK
 	else if (gametype == GT_1FCTF) {
 		//never chase if carrying the flag
 		if (Bot1FCTFCarryingFlag(bs))
@@ -2340,6 +2417,7 @@ int BotWantsToChase(bot_state_t *bs) {
 		if (EntityCarriesFlag(&entinfo))
 			return qtrue;
 	}
+#ifdef MISSIONPACK
 	else if (gametype == GT_OBELISK) {
 		//the bots should be dedicated to attacking the enemy obelisk
 		if (bs->ltgtype == LTG_ATTACKENEMYBASE) {
@@ -4766,9 +4844,7 @@ BotCheckEvents
 void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 	int event;
 	char buf[128];
-#ifdef MISSIONPACK
 	aas_entityinfo_t entinfo;
-#endif
 
 	//NOTE: this sucks, we're accessing the gentity_t directly
 	//but there's no other fast way to do it right now
@@ -4817,7 +4893,6 @@ void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 				bs->enemysuicide = qtrue;
 			}
 			//
-#ifdef MISSIONPACK			
 			if (gametype == GT_1FCTF) {
 				//
 				BotEntityInfo(target, &entinfo);
@@ -4828,7 +4903,6 @@ void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 					}
 				}
 			}
-#endif
 			break;
 		}
 		case EV_GLOBAL_SOUND:
@@ -4865,7 +4939,7 @@ void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 		}
 		case EV_GLOBAL_TEAM_SOUND:
 		{
-			if (gametype == GT_CTF) {
+			if (gametype == GT_CTF || gametype == GT_CTFS) {
 				switch(state->eventParm) {
 					case GTS_RED_CAPTURE:
 						bs->blueflagstatus = 0;
@@ -4899,7 +4973,6 @@ void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 						break; //see BotMatch_CTF
 				}
 			}
-#ifdef MISSIONPACK
 			else if (gametype == GT_1FCTF) {
 				switch(state->eventParm) {
 					case GTS_RED_CAPTURE:
@@ -4930,7 +5003,6 @@ void BotCheckEvents(bot_state_t *bs, entityState_t *state) {
 						break;
 				}
 			}
-#endif
 			break;
 		}
 		case EV_PLAYER_TELEPORT_IN:
@@ -5130,8 +5202,8 @@ void BotSetupAlternativeRouteGoals(void) {
 	if (altroutegoals_setup)
 		return;
 	if (gametype == GT_CTF || gametype == GT_CTFS || gametype == GT_CCTF) {
-		if (trap_BotGetLevelItemGoal(-1, "Neutral Flag", &ctf_neutralflag) < 0)
-			BotAI_Print(PRT_WARNING, "no alt routes without Neutral Flag\n");
+		if (trap_BotGetLevelItemGoal(-1, "Neutral Flag", &ctf_neutralflag) < 0) {
+		}
 		if (ctf_neutralflag.areanum) {
 			//
 			red_numaltroutegoals = trap_AAS_AlternativeRouteGoals(
@@ -5402,7 +5474,7 @@ void BotSetupDeathmatchAI(void) {
 	trap_Cvar_Register(&bot_predictobstacles, "bot_predictobstacles", "1", 0);
 	trap_Cvar_Register(&g_spSkill, "g_spSkill", "2", 0);
 	//
-	if (gametype == GT_CTF || gametype == GT_CCTF) {
+	if (gametype == GT_CTF) {
 		if (trap_BotGetLevelItemGoal(-1, "Red Flag", &ctf_redflag) < 0)
 			BotAI_Print(PRT_WARNING, "CTF without Red Flag\n");
 		if (trap_BotGetLevelItemGoal(-1, "Blue Flag", &ctf_blueflag) < 0)
@@ -5464,4 +5536,28 @@ BotShutdownDeathmatchAI
 */
 void BotShutdownDeathmatchAI(void) {
 	altroutegoals_setup = qfalse;
+}
+
+/*
+==================
+BotCTFSAttackTeam
+==================
+*/
+int BotCTFSAttackTeam(void) {
+	if (level.roundNumber % 2 != 0)
+		return TEAM_RED;
+	else
+		return TEAM_BLUE;
+}
+
+/*
+==================
+BotCTFSDefenseTeam
+==================
+*/
+int BotCTFSDefenseTeam(void) {
+	if (level.roundNumber % 2 != 0)
+		return TEAM_BLUE;
+	else
+		return TEAM_RED;
 }
