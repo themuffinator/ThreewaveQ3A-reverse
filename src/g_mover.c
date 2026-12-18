@@ -72,44 +72,6 @@ gentity_t	*G_TestEntityPosition( gentity_t *ent ) {
 }
 
 /*
-================
-G_CreateRotationMatrix
-================
-*/
-void G_CreateRotationMatrix(vec3_t angles, vec3_t matrix[3]) {
-	AngleVectors(angles, matrix[0], matrix[1], matrix[2]);
-	VectorInverse(matrix[1]);
-}
-
-/*
-================
-G_TransposeMatrix
-================
-*/
-void G_TransposeMatrix(vec3_t matrix[3], vec3_t transpose[3]) {
-	int i, j;
-	for (i = 0; i < 3; i++) {
-		for (j = 0; j < 3; j++) {
-			transpose[i][j] = matrix[j][i];
-		}
-	}
-}
-
-/*
-================
-G_RotatePoint
-================
-*/
-void G_RotatePoint(vec3_t point, vec3_t matrix[3]) {
-	vec3_t tvec;
-
-	VectorCopy(point, tvec);
-	point[0] = DotProduct(matrix[0], tvec);
-	point[1] = DotProduct(matrix[1], tvec);
-	point[2] = DotProduct(matrix[2], tvec);
-}
-
-/*
 ==================
 G_TryPushingEntity
 
@@ -117,7 +79,7 @@ Returns qfalse if the move is blocked
 ==================
 */
 qboolean	G_TryPushingEntity( gentity_t *check, gentity_t *pusher, vec3_t move, vec3_t amove ) {
-	vec3_t		matrix[3], transpose[3];
+	vec3_t		forward, right, up;
 	vec3_t		org, org2, move2;
 	gentity_t	*block;
 	char		serverinfo[MAX_INFO_STRING];
@@ -152,25 +114,22 @@ qboolean	G_TryPushingEntity( gentity_t *check, gentity_t *pusher, vec3_t move, v
 
 	// try moving the contacted entity 
 	// figure movement due to the pusher's amove
-	G_CreateRotationMatrix( amove, transpose );
-	G_TransposeMatrix( transpose, matrix );
-	if ( check->client ) {
-		VectorSubtract (check->client->ps.origin, pusher->r.currentOrigin, org);
-	}
-	else {
-		VectorSubtract (check->s.pos.trBase, pusher->r.currentOrigin, org);
-	}
-	VectorCopy( org, org2 );
-	G_RotatePoint( org2, matrix );
-	VectorSubtract (org2, org, move2);
-	// add movement
+	VectorSubtract (vec3_origin, amove, org);
+	AngleVectors (org, forward, right, up);
 	VectorAdd (check->s.pos.trBase, move, check->s.pos.trBase);
+	if ( check->client ) {
+		// make sure the client's view rotates when on a rotating mover
+		check->client->ps.delta_angles[YAW] += ANGLE2SHORT(amove[YAW]);
+	}
+	VectorSubtract (check->s.pos.trBase, pusher->r.currentOrigin, org);
+	org2[0] = DotProduct (org, forward);
+	org2[1] = -DotProduct (org, right);
+	org2[2] = DotProduct (org, up);
+	VectorSubtract (org2, org, move2);
 	VectorAdd (check->s.pos.trBase, move2, check->s.pos.trBase);
 	if ( check->client ) {
 		VectorAdd (check->client->ps.origin, move, check->client->ps.origin);
 		VectorAdd (check->client->ps.origin, move2, check->client->ps.origin);
-		// make sure the client's view rotates when on a rotating mover
-		check->client->ps.delta_angles[YAW] += ANGLE2SHORT(amove[YAW]);
 	}
 
 	// may have pushed them off an edge
@@ -1682,7 +1641,6 @@ func_portal_touch
 void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 	gentity_t	*dest;
 	char		targetBuf[MAX_TOKEN_CHARS];
-	char		*target;
 
 	if ( !other->client ) {
 		return;
@@ -1695,8 +1653,7 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 		return;
 	}
 
-	target = self->target;
-	if ( g_gametype.integer == GT_PORTAL && target && !strcmp( target, "p_randomPortal" ) ) {
+	if ( g_gametype.integer == GT_PORTAL && self->target && !strcmp( self->target, "p_randomPortal" ) ) {
 		int portalNum;
 
 		portalNum = G_PickRandomPortal();
@@ -1705,15 +1662,16 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 		} else {
 			Com_sprintf( targetBuf, sizeof( targetBuf ), "p_portalMap%i", portalNum );
 		}
+		G_FindCvar( targetBuf );
 		other->votedPortal = portalNum;
 		level.portalVoteStarted = qtrue;
-		target = targetBuf;
+		strcpy( self->target, targetBuf );
 	}
 
-	if ( g_gametype.integer == GT_PORTAL && target && strstr( target, "p_portalMap" ) ) {
-		vmCvar_t *cv = G_FindCvar( target );
+	if ( g_gametype.integer == GT_PORTAL && self->target && strstr( self->target, "p_portalMap" ) ) {
+		vmCvar_t *cv = G_FindCvar( self->target );
 		if ( cv && G_PortalCvarHasValue( cv ) == 1 ) {
-			int num = G_ParsePortalNumber( target );
+			int num = G_ParsePortalNumber( self->target );
 			other->votedPortal = num;
 			G_PortalUpdateVote( num, 1 );
 			level.portalVoteStarted = qtrue;
@@ -1724,8 +1682,8 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 		}
 	}
 
-	if ( g_gametype.integer == GT_PORTAL && target && strstr( target, "p_episode" ) ) {
-		int ep = atoi( target + 9 );
+	if ( g_gametype.integer == GT_PORTAL && self->target && strstr( self->target, "p_episode" ) ) {
+		int ep = atoi( self->target + 9 );
 		switch ( ep ) {
 		case 1:
 			other->votedPortal = 1;
@@ -1750,7 +1708,7 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 		G_GiveMinigameWeapons( other );
 	}
 
-	if ( g_gametype.integer == GT_PORTAL && target && strstr( target, "p_gtPortal0" ) ) {
+	if ( g_gametype.integer == GT_PORTAL && self->target && strstr( self->target, "p_gtPortal0" ) ) {
 		int gtList[5];
 		int i;
 		char nameBuf[256];
@@ -1770,11 +1728,11 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 
 		for ( i = 1; i <= 5; i++ ) {
 			Com_sprintf( nameBuf, sizeof( nameBuf ), "p_gtPortal0%i", i );
-			if ( !strcmp( nameBuf, target ) ) {
+			if ( !strcmp( nameBuf, self->target ) ) {
 				if ( gtList[i - 1] == -1 ) {
 					return;
 				}
-				other->votedGametype = G_ParsePortalNumber( target ) + 64;
+				other->votedGametype = G_ParsePortalNumber( self->target ) + 64;
 				G_PortalUpdateVote( other->votedGametype, 1 );
 				trap_SendServerCommand( -1, va( "print \"%s ^7voted for %s\n\"",
 					other->client->pers.netname,
@@ -1787,19 +1745,19 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 		}
 	}
 
-	if ( g_gametype.integer == GT_PORTAL && target && !strcmp( target, "respawn" ) ) {
+	if ( g_gametype.integer == GT_PORTAL && self->target && !strcmp( self->target, "respawn" ) ) {
 		gentity_t *tent;
 
-		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
+		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_IN );
 		tent->s.clientNum = other->s.clientNum;
 		ClientSpawn( other );
-		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_IN );
+		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
 		tent->s.clientNum = other->s.clientNum;
 		G_Sound( other, CHAN_AUTO, G_SoundIndex( "sound/items/medium_coin.wav" ) );
 		return;
 	}
 
-	dest = G_PickTarget( target );
+	dest = G_PickTarget( self->target );
 	if ( !dest ) {
 		G_Printf( "Couldn't find teleporter destination\n" );
 		return;
@@ -1860,7 +1818,7 @@ void SP_func_portal( gentity_t *ent ) {
 		ent->s.generic1 = portalNum;
 		ent->r.contents = CONTENTS_TRIGGER;
 	} else {
-		ent->touch = NULL;
+		ent->touch = 0;
 		ent->s.generic1 = 0;
 		ent->r.contents = CONTENTS_SOLID;
 	}

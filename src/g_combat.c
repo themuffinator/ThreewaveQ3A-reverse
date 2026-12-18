@@ -85,8 +85,10 @@ void AddScore( gentity_t *ent, vec3_t origin, int score ) {
 	ScorePlum(ent, origin, score);
 	//
 	ent->client->ps.persistant[PERS_SCORE] += score;
-	if ( g_gametype.integer == GT_TEAM )
+	if ( g_gametype.integer == GT_TEAM ) {
 		level.teamScores[ ent->client->ps.persistant[PERS_TEAM] ] += score;
+		level.scoreDirty = qtrue;
+	}
 	CalculateRanks();
 }
 
@@ -820,7 +822,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	self->r.maxs[2] = -8;
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-		self->client->pers.roundDead = 1;
+		self->client->roundDead = 1;
 	}
 
 	// don't allow respawn until the death anim is done
@@ -1545,7 +1547,7 @@ qboolean G_RadiusDamage ( vec3_t origin, gentity_t *attacker, float damage, floa
 G_LightningDischarge
 ============
 */
-void G_LightningDischarge( vec3_t origin, gentity_t *attacker, float damageScale, qboolean inWater ) {
+void G_LightningDischarge( vec3_t origin, gentity_t *attacker, int damageScale, qboolean inWater ) {
 	int			radius;
 	int			i, e;
 	int			entityList[MAX_GENTITIES];
@@ -1557,7 +1559,7 @@ void G_LightningDischarge( vec3_t origin, gentity_t *attacker, float damageScale
 	gentity_t	*ent;
 
 	if ( inWater ) {
-		radius = ( attacker->client->ps.ammo[WP_LIGHTNING] + 100 ) * (int)damageScale;
+		radius = ( attacker->client->ps.ammo[WP_LIGHTNING] + 100 ) * damageScale;
 		attacker->client->ps.ammo[WP_LIGHTNING] = 0;
 	} else {
 		radius = 100;

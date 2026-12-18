@@ -235,10 +235,6 @@ EntityIsInvisible
 ==================
 */
 qboolean EntityIsInvisible(aas_entityinfo_t *entinfo) {
-	// the flag is always visible
-	if (EntityCarriesFlag(entinfo)) {
-		return qfalse;
-	}
 	if (entinfo->powerups & (1 << PW_INVIS)) {
 		return qtrue;
 	}
@@ -1668,7 +1664,7 @@ void BotSetupForMovement(bot_state_t *bs) {
 	memset(&initmove, 0, sizeof(bot_initmove_t));
 	VectorCopy(bs->cur_ps.origin, initmove.origin);
 	VectorCopy(bs->cur_ps.velocity, initmove.velocity);
-	VectorClear(initmove.viewoffset);
+	VectorCopy(bs->cur_ps.origin, initmove.viewoffset);
 	initmove.viewoffset[2] += bs->cur_ps.viewheight;
 	initmove.entitynum = bs->entitynum;
 	initmove.client = bs->client;
@@ -3118,7 +3114,6 @@ int BotFindEnemy(bot_state_t *bs, int curenemy) {
 		else bs->enemysight_time = FloatTime();
 		bs->enemysuicide = qfalse;
 		bs->enemydeath_time = 0;
-		bs->enemyvisible_time = FloatTime();
 		return qtrue;
 	}
 	return qfalse;
@@ -3679,13 +3674,12 @@ void BotCheckAttack(bot_state_t *bs) {
 	}
 	//
 	//
-	VectorSubtract(bs->aimtarget, bs->eye, dir);
-	//
 	if (bs->weaponnum == WP_GAUNTLET) {
 		if (VectorLengthSquared(dir) > Square(60)) {
 			return;
 		}
 	}
+	VectorSubtract(bs->aimtarget, bs->eye, dir);
 	if (VectorLengthSquared(dir) < Square(100))
 		fov = 120;
 	else
@@ -4233,7 +4227,7 @@ BotGetActivateGoal
 //#define OBSTACLEDEBUG
 
 int BotGetActivateGoal(bot_state_t *bs, int entitynum, bot_activategoal_t *activategoal) {
-	int i, ent, cur_entities[10], spawnflags, modelindex, areas[MAX_ACTIVATEAREAS*2], numareas, t;
+	int i, ent, cur_entities[10], spawnflags, modelindex, areas[10], numareas, t;
 	char model[MAX_INFO_STRING], tmpmodel[128];
 	char target[128], classname[128];
 	float health;
@@ -4287,29 +4281,13 @@ int BotGetActivateGoal(bot_state_t *bs, int entitynum, bot_activategoal_t *activ
 				VectorClear(angles);
 				BotModelMinsMaxs(modelindex, ET_MOVER, 0, absmins, absmaxs);
 				//
-				numareas = trap_AAS_BBoxAreas(absmins, absmaxs, areas, MAX_ACTIVATEAREAS*2);
-				// store the areas with reachabilities first
+				numareas = trap_AAS_BBoxAreas(absmins, absmaxs, areas, 10);
 				for (i = 0; i < numareas; i++) {
-					if (activategoal->numareas >= MAX_ACTIVATEAREAS)
-						break;
-					if ( !trap_AAS_AreaReachability(areas[i]) ) {
-						continue;
-					}
 					trap_AAS_AreaInfo(areas[i], &areainfo);
 					if (areainfo.contents & AREACONTENTS_MOVER) {
 						activategoal->areas[activategoal->numareas++] = areas[i];
-					}
-				}
-				// store any remaining areas
-				for (i = 0; i < numareas; i++) {
-					if (activategoal->numareas >= MAX_ACTIVATEAREAS)
-						break;
-					if ( trap_AAS_AreaReachability(areas[i]) ) {
-						continue;
-					}
-					trap_AAS_AreaInfo(areas[i], &areainfo);
-					if (areainfo.contents & AREACONTENTS_MOVER) {
-						activategoal->areas[activategoal->numareas++] = areas[i];
+						if (activategoal->numareas >= MAX_ACTIVATEAREAS)
+							break;
 					}
 				}
 			}

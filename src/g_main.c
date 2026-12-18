@@ -338,8 +338,8 @@ static cvarTable_t		gameCvarTable[] = {
 	{ &pmove_msec, "pmove_msec", "8", CVAR_SYSTEMINFO, 0, qfalse},
 	{ &g_pointlimit, "g_pointlimit", "15", CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_NORESTART, 0, qtrue },
 	{ &g_botQuickRound, "g_botQuickRound", "0", 0, 0, qfalse },
-	{ &g_maxTeamKnockback, "g_maxTeamKnockback", "5", 0, 0, qfalse },
-	{ &g_CTFSswitch, "g_CTFSswitch", "0", 0, 0, qfalse },
+	{ &g_maxTeamKnockback, "g_maxTeamKnockback", "5", 0, 1, qfalse },
+	{ &g_CTFSswitch, "g_CTFSswitch", "0", 0, 1, qfalse },
 	{ &g_roundlimit, "g_roundlimit", "5", CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_NORESTART, 0, qtrue },
 	{ &g_runerepick, "g_runerepick", "1", CVAR_ARCHIVE, 0, qtrue },
 	{ &g_weaponRespawnCCTF, "g_weaponRespawnCCTF", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, qtrue },
@@ -385,6 +385,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart );
 void G_RunFrame( int levelTime );
 void G_ShutdownGame( int restart );
 void CheckExitRules( void );
+void LogExit( const char *string );
 
 
 /*
@@ -925,10 +926,6 @@ void G_PortalUpdateVote( int portalNum, int delta ) {
 	}
 }
 
-void G_PortalRemoveVote( int portalNum, int delta ) {
-	G_PortalUpdateVote( portalNum, delta );
-}
-
 static int *G_PortalCountVotes( void ) {
 	static int	voteCounts[70];
 	int			i;
@@ -957,7 +954,8 @@ static int G_PortalPickWinningMap( void ) {
 		if ( counts[i] > bestVotes ) {
 			bestIdx = i;
 			bestVotes = counts[i];
-		} else if ( counts[i] == bestVotes ) {
+		}
+		if ( counts[i] == bestVotes ) {
 			if ( ( (int)( 10.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % 2 ) != 0 ) {
 				bestIdx = i;
 				bestVotes = counts[i];
@@ -1077,9 +1075,7 @@ static void G_ParseDisabledPortalTemp( void ) {
 		if ( num <= 0 || num > 64 ) {
 			G_Printf( "%sWarning: p_disableTempPortalList illegal entry: \"%s\" is not a valid portal number.  Ignored.\n",
 				"^3", tok );
-			continue;
-		}
-		if ( !level.portalDisabled[num] ) {
+		} else if ( !level.portalDisabled[num] ) {
 			level.portalDisabled[num] = 1;
 			level.numDisabledPortals++;
 		}
@@ -1251,7 +1247,8 @@ static int G_PortalPickWinningGametype( void ) {
 		if ( votes[i] > bestVotes ) {
 			bestIdx = i;
 			bestVotes = votes[i];
-		} else if ( votes[i] == bestVotes ) {
+		}
+		if ( votes[i] == bestVotes ) {
 			if ( ( (int)( 10.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % 2 ) != 0 ) {
 				bestIdx = i;
 				bestVotes = votes[i];
@@ -1310,7 +1307,7 @@ static void G_PortalActivateGametypePortals( qboolean custom ) {
 			ent->r.contents = CONTENTS_TRIGGER;
 		} else {
 			ent->s.generic1 = 0;
-			ent->touch = NULL;
+			ent->touch = 0;
 			ent->r.contents = CONTENTS_SOLID;
 		}
 	}
@@ -1887,7 +1884,6 @@ void G_RegisterCvars( void ) {
 }
 
 static int G_CheckServerInfoCvars( void ) {
-	static int	lastMod[12];
 	vmCvar_t	*cvars[12];
 	int			i;
 
@@ -1905,8 +1901,8 @@ static int G_CheckServerInfoCvars( void ) {
 	cvars[11] = &g_roundlimit;
 
 	for ( i = 0; i < 12; i++ ) {
-		if ( cvars[i]->modificationCount != lastMod[i] ) {
-			lastMod[i] = cvars[i]->modificationCount;
+		if ( cvars[i]->modificationCount != level.serverInfoLastMod[i] ) {
+			level.serverInfoLastMod[i] = cvars[i]->modificationCount;
 			return i + 1;
 		}
 	}
@@ -2075,8 +2071,6 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	level.time = levelTime;
 	level.startTime = levelTime;
 	level.portalVoteElapsedSec = -1;
-	level.roundInit = qtrue;
-	level.roundNumber = -1;
 	level.scoreDirty = qtrue;
 	level.playersDirty = qtrue;
 	level.paused = qfalse;
@@ -2136,6 +2130,16 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	G_LoadMotdFile();
 	trap_SetConfigstring( CS_MOTD_EXT, level.motdText );
 
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		level.roundNumber = -2;
+		level.roundCountdown = qtrue;
+		level.roundInit = qtrue;
+		level.roundWinner = -1;
+	}
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		level.lastRuneTeam = -1;
+	}
+
 	// let the server system know where the entites are
 	trap_LocateGameData( level.gentities, level.num_entities, sizeof( gentity_t ), 
 		&level.clients[0].ps, sizeof( level.clients[0] ) );
@@ -2177,6 +2181,8 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 		BotAISetup( restart );
 		BotAILoadMap( restart );
 		G_InitBots( restart );
+	} else {
+		G_LoadArenas();
 	}
 
 	G_RemapTeamShaders();
@@ -3699,9 +3705,8 @@ static void CheckCTFS( void ) {
 
 		for ( i = 0; i < MAX_CLIENTS; i++ ) {
 			gentity_t *e = &g_entities[i];
-			if ( !e->inuse || !e->client ) continue;
+			if ( !e->client ) continue;
 			if ( e->client->sess.sessionTeam != TEAM_RED && e->client->sess.sessionTeam != TEAM_BLUE ) continue;
-			if ( e->client->pers.roundDead ) continue;
 			if ( e->r.svFlags & SVF_BOT ) {
 				hasBot = qtrue;
 			} else {
@@ -3721,13 +3726,7 @@ static void CheckCTFS( void ) {
 	}
 
 	if ( p_enablePortal.integer && g_gametype.integer != GT_PORTAL ) {
-		int humans = 0;
-		for ( i = 0; i < level.maxclients; i++ ) {
-			if ( level.clients[i].pers.connected == CON_CONNECTED && !( g_entities[i].r.svFlags & SVF_BOT ) ) {
-				humans++;
-			}
-		}
-		if ( humans == 0 ) {
+		if ( G_CountConnectedClients( qfalse ) == 0 ) {
 			if ( !level.emptyServerPortalTime ) {
 				level.emptyServerPortalTime = level.time + 120000;
 			} else if ( level.emptyServerPortalTime < level.time ) {
@@ -3833,8 +3832,9 @@ static void CheckCTFS( void ) {
 
 		trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\round\\%d\\info\\%d", 1, level.roundNumber, info ) );
 		Team_SetupCTFSFlags();
-		Team_RespawnAllPlayers();
-		Team_ReturnAllFlags();
+		Team_StartNewRound();
+		Team_ResetFlag( TEAM_BLUE );
+		Team_ResetFlag( TEAM_RED );
 		CalculateRanks();
 	}
 
@@ -3947,24 +3947,13 @@ static void CheckCTFS( void ) {
 }
 
 static qboolean CheckArenaExitRules( void ) {
-	int i;
-
 	if ( p_enablePortal.integer && g_gametype.integer != GT_PORTAL ) {
-		int humans = 0;
-		for ( i = 0; i < level.maxclients; i++ ) {
-			if ( level.clients[i].pers.connected == CON_CONNECTED && !( g_entities[i].r.svFlags & SVF_BOT ) ) {
-				humans++;
-			}
-		}
-		if ( humans == 0 ) {
+		if ( G_CountConnectedClients( qfalse ) == 0 ) {
 			if ( !level.emptyServerPortalTime ) {
 				level.emptyServerPortalTime = level.time + 120000;
-			} else if ( level.time >= level.emptyServerPortalTime ) {
+			} else if ( level.emptyServerPortalTime < level.time ) {
 				G_GotoPortal();
-				return qtrue;
 			}
-		} else {
-			level.emptyServerPortalTime = 0;
 		}
 	}
 
@@ -4070,7 +4059,7 @@ static void CheckArena( void ) {
 		}
 
 		trap_SetConfigstring( CS_CTFSINFO, va( "type\\%d\\round\\%d\\info\\%d", 1, level.roundNumber, info ) );
-		Team_RespawnAllPlayers();
+		Team_StartNewRound();
 	}
 
 	if ( level.roundCountdownTime > level.time ) {
@@ -4207,10 +4196,10 @@ void CheckTournament( void ) {
 			if ( level.warmupTime != -1 ) {
 				level.warmupTime = -1;
 				trap_SetConfigstring( CS_WARMUP, va("%i", level.warmupTime) );
+				if ( g_gametype.integer == GT_CTFS ) {
+					trap_SetConfigstring( CS_TIMER, va( "duration\\%d\\start\\0", g_ctfsRoundTimeLimit.integer ) );
+				}
 				G_LogPrintf( "Warmup:\n" );
-			}
-			if ( g_gametype.integer == GT_CTFS ) {
-				trap_SetConfigstring( CS_TIMER, va( "duration\\%d\\start\\0", g_ctfsRoundTimeLimit.integer ) );
 			}
 			return; // still waiting for team members
 		}
@@ -4221,7 +4210,7 @@ void CheckTournament( void ) {
 			if ( Team_BlueReady() && Team_RedReady() ) {
 				level.matchReadyDone = qtrue;
 				trap_SetConfigstring( CS_MATCHMODE, "3" );
-				Team_RespawnPlayersForMatch();
+				Team_RespawnAllPlayers();
 			} else {
 				if ( level.time - level.lastMatchScoreboardTime > 1000 ) {
 					SendScoreboardMessageToAllClients();
@@ -4274,7 +4263,7 @@ CheckVote
 void CheckVote( void ) {
 	if ( level.voteExecuteTime && level.voteExecuteTime < level.time ) {
 		level.voteExecuteTime = 0;
-		if ( !Q_stricmp( level.voteString, "GotoPortal" ) ) {
+		if ( !strcmp( level.voteString, "GotoPortal" ) ) {
 			G_GotoPortal();
 		} else {
 			G_LogPrintf( "VoteLog: vote passed (%s) called by %d\n", level.voteString, level.voteCallerClient );
@@ -4681,7 +4670,7 @@ end = trap_Milliseconds();
 				if ( level.bonusQuadBlue->think == G_BonusQuadWarningThink ||
 					 level.bonusQuadBlue->think == RespawnItem ) {
 					level.bonusQuadBlue->nextthink = 0;
-					level.bonusQuadBlue->think = NULL;
+					level.bonusQuadBlue->think = 0;
 				}
 			}
 		}
@@ -4704,7 +4693,7 @@ end = trap_Milliseconds();
 				if ( level.bonusQuadRed->think == G_BonusQuadWarningThink ||
 					 level.bonusQuadRed->think == RespawnItem ) {
 					level.bonusQuadRed->nextthink = 0;
-					level.bonusQuadRed->think = NULL;
+					level.bonusQuadRed->think = 0;
 				}
 			}
 		}

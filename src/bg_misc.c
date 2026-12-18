@@ -1061,31 +1061,31 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 			if ( ent->modelindex2 == 2 && ent->clientNum == ps->clientNum ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_MACHINEGUN && ps->ammo[WP_MACHINEGUN] >= 200 ) {
+			if ( item->giTag == WP_MACHINEGUN && ps->ammo[item->giTag] >= 200 ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_SHOTGUN && ps->ammo[WP_SHOTGUN] >= 50 ) {
+			if ( item->giTag == WP_SHOTGUN && ps->ammo[item->giTag] >= 50 ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_GRENADE_LAUNCHER && ps->ammo[WP_GRENADE_LAUNCHER] >= 50 ) {
+			if ( item->giTag == WP_GRENADE_LAUNCHER && ps->ammo[item->giTag] >= 50 ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_LIGHTNING && ps->ammo[WP_LIGHTNING] >= 160 ) {
+			if ( item->giTag == WP_LIGHTNING && ps->ammo[item->giTag] >= 160 ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_ROCKET_LAUNCHER && ps->ammo[WP_ROCKET_LAUNCHER] >= 50 ) {
+			if ( item->giTag == WP_ROCKET_LAUNCHER && ps->ammo[item->giTag] >= 50 ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_RAILGUN && ps->ammo[WP_RAILGUN] >= 50 ) {
+			if ( item->giTag == WP_RAILGUN && ps->ammo[item->giTag] >= 50 ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_PLASMAGUN && ps->ammo[WP_PLASMAGUN] >= 110 ) {
+			if ( item->giTag == WP_PLASMAGUN && ps->ammo[item->giTag] >= 110 ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_BFG && ps->ammo[WP_BFG] >= 20 ) {
+			if ( item->giTag == WP_BFG && ps->ammo[item->giTag] >= 20 ) {
 				return qfalse;
 			}
-			if ( item->giTag == WP_NAILGUN && ps->ammo[WP_NAILGUN] >= 100 ) {
+			if ( item->giTag == WP_NAILGUN && ps->ammo[item->giTag] >= 100 ) {
 				return qfalse;
 			}
 		}
@@ -1095,12 +1095,12 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 		if ( ps->stats[STAT_ARMOR] >= ps->stats[STAT_MAX_HEALTH] * 2 ) {
 			if ( gametype == GT_CCTF || lithium ) {
 				if ( ps->stats[STAT_ARMOR_TYPE] == 0 &&
-					( !Q_stricmp( item->classname, "item_armor_combat" ) ||
-					  !Q_stricmp( item->classname, "item_armor_body" ) ) ) {
+					( !strcmp( item->classname, "item_armor_combat" ) ||
+					  !strcmp( item->classname, "item_armor_body" ) ) ) {
 					return qtrue;
 				}
 				if ( ps->stats[STAT_ARMOR_TYPE] == 1 &&
-					!Q_stricmp( item->classname, "item_armor_body" ) ) {
+					!strcmp( item->classname, "item_armor_body" ) ) {
 					return qtrue;
 				}
 				return qfalse;
@@ -1160,12 +1160,12 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 		if ( ps->powerups[PW_STRENGTH] > 0 || ps->powerups[PW_HASTE_RUNE] > 0 ||
 			 ps->powerups[PW_REGEN_RUNE] > 0 || ps->powerups[PW_RESISTANCE] > 0 ||
 			 ps->powerups[PW_VAMPIRE] > 0 || ps->powerups[PW_GRAPPLE_RUNE] > 0 ) {
-			if ( !Q_stricmp( item->classname, "item_str_cctf" ) ||
-				 !Q_stricmp( item->classname, "item_hst_cctf" ) ||
-				 !Q_stricmp( item->classname, "item_res_cctf" ) ||
-				 !Q_stricmp( item->classname, "item_reg_cctf" ) ||
-				 !Q_stricmp( item->classname, "item_vmp_cctf" ) ||
-				 !Q_stricmp( item->classname, "item_grp_cctf" ) ) {
+			if ( !strcmp( item->classname, "item_str_cctf" ) ||
+				 !strcmp( item->classname, "item_hst_cctf" ) ||
+				 !strcmp( item->classname, "item_res_cctf" ) ||
+				 !strcmp( item->classname, "item_reg_cctf" ) ||
+				 !strcmp( item->classname, "item_vmp_cctf" ) ||
+				 !strcmp( item->classname, "item_grp_cctf" ) ) {
 				return qfalse;
 			}
 		}
@@ -1213,12 +1213,12 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 		if ( gametype == GT_CTFS ) {
 			if ( ps->persistant[PERS_TEAM] == TEAM_RED ) {
 				if ( item->giTag == PW_BLUEFLAG ||
-					( !Q_stricmp( item->classname, "team_CTF_neutralflag" ) && ent->modelindex2 == 1 && ps->powerups[PW_BLUEFLAG] ) ||
+					( !strcmp( item->classname, "team_CTF_neutralflag" ) && ent->modelindex2 == 1 && ps->powerups[PW_BLUEFLAG] ) ||
 					( item->giTag == PW_REDFLAG && ps->powerups[PW_BLUEFLAG] ) )
 					return qtrue;
 			} else if ( ps->persistant[PERS_TEAM] == TEAM_BLUE ) {
 				if ( item->giTag == PW_REDFLAG ||
-					( !Q_stricmp( item->classname, "team_CTF_neutralflag" ) && ent->modelindex2 == 0 && ps->powerups[PW_REDFLAG] ) ||
+					( !strcmp( item->classname, "team_CTF_neutralflag" ) && ent->modelindex2 == 0 && ps->powerups[PW_REDFLAG] ) ||
 					( item->giTag == PW_BLUEFLAG && ps->powerups[PW_REDFLAG] ) )
 					return qtrue;
 			}

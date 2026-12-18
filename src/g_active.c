@@ -387,10 +387,10 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 		G_SendScoreStats( ent );
 	}
 
-	// CTFS/Arena auto-follow teammate on round death
+	// CTFS/Arena auto-follow teammate on round death/team join
 	if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
-		client->pers.roundDead ) {
-		client->pers.roundDead = 0;
+		client->autoFollow ) {
+		client->autoFollow = qfalse;
 		if ( Team_AliveCount( client->sess.realTeam ) > 0 && client->sess.realTeam != TEAM_SPECTATOR ) {
 			Cmd_FollowCycle_f( ent, 1 );
 		} else if ( client->sess.realTeam == TEAM_SPECTATOR ) {
@@ -411,18 +411,18 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 			}
 			if ( client->sess.spectatorState != SPECTATOR_FOLLOW ) {
 				Cmd_FollowCycle_f( ent, 1 );
-				client->lastFollowClient = client->sess.spectatorClient;
+				ent->lastFollowClient = client->sess.spectatorClient;
 			} else {
 				StopFollowing( ent );
-				client->lastFollowClient = -1;
+				ent->lastFollowClient = -1;
 			}
 		} else {
 			if ( client->sess.spectatorState != SPECTATOR_FOLLOW ) {
 				Cmd_FollowCycle_f( ent, 1 );
-				client->lastFollowClient = client->sess.spectatorClient;
+				ent->lastFollowClient = client->sess.spectatorClient;
 			} else {
 				StopFollowing( ent );
-				client->lastFollowClient = -1;
+				ent->lastFollowClient = -1;
 			}
 		}
 		return;
@@ -436,7 +436,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 					Cmd_FollowCycle_f( ent, 1 );
 				} else if ( client->sess.realTeam == TEAM_SPECTATOR ) {
 					Cmd_FollowCycle_f( ent, 1 );
-					client->lastFollowClient = client->sess.spectatorClient;
+					ent->lastFollowClient = client->sess.spectatorClient;
 				}
 			} else {
 				Cmd_FollowCycle_f( ent, 1 );
@@ -447,7 +447,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 					Cmd_FollowCycle_f( ent, -1 );
 				} else if ( client->sess.realTeam == TEAM_SPECTATOR ) {
 					Cmd_FollowCycle_f( ent, -1 );
-					client->lastFollowClient = client->sess.spectatorClient;
+					ent->lastFollowClient = client->sess.spectatorClient;
 				}
 			} else {
 				Cmd_FollowCycle_f( ent, -1 );
@@ -778,7 +778,6 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 
 }
 
-#ifdef MISSIONPACK
 /*
 ==============
 StuckInOtherClient
@@ -819,44 +818,8 @@ static int StuckInOtherClient(gentity_t *ent) {
 	}
 	return qfalse;
 }
-#endif
 
 void BotTestSolid(vec3_t origin);
-
-/*
-==============
-SendPendingPredictableEvents
-==============
-*/
-void SendPendingPredictableEvents( playerState_t *ps ) {
-	gentity_t *t;
-	int event, seq;
-	int extEvent, number;
-
-	// if there are still events pending
-	if ( ps->entityEventSequence < ps->eventSequence ) {
-		// create a temporary entity for this event which is sent to everyone
-		// except the client who generated the event
-		seq = ps->entityEventSequence & (MAX_PS_EVENTS-1);
-		event = ps->events[ seq ] | ( ( ps->entityEventSequence & 3 ) << 8 );
-		// set external event to zero before calling BG_PlayerStateToEntityState
-		extEvent = ps->externalEvent;
-		ps->externalEvent = 0;
-		// create temporary entity for event
-		t = G_TempEntity( ps->origin, event );
-		number = t->s.number;
-		BG_PlayerStateToEntityState( ps, &t->s, qtrue );
-		t->s.number = number;
-		t->s.eType = ET_EVENTS + event;
-		t->s.eFlags |= EF_PLAYER_EVENT;
-		t->s.otherEntityNum = ps->clientNum;
-		// send to everyone except the client who generated the event
-		t->r.svFlags |= SVF_NOTSINGLECLIENT;
-		t->r.singleClient = ps->clientNum;
-		// set back external event
-		ps->externalEvent = extEvent;
-	}
-}
 
 /*
 ==============
@@ -970,20 +933,20 @@ void ClientThink_real( gentity_t *ent ) {
 	} else if ( client->ps.stats[STAT_HEALTH] <= 0 ) {
 		client->ps.pm_type = PM_DEAD;
 	} else if ( g_matchMode.integer && level.warmupTime < 0 && client->sess.sessionTeam != TEAM_SPECTATOR ) {
-		client->ps.pm_type = PM_FREEZE;
+		client->ps.pm_type = PM_FREEZE_DROP;
 	} else if ( g_gametype.integer == GT_CTFS ) {
 		if ( level.roundCountdownTime + 500 > level.time ) {
 			if ( ( level.roundCountdownTime + 500 ) - level.time > 500 ) {
-				client->ps.pm_type = PM_FREEZE;
-			} else {
 				client->ps.pm_type = PM_FREEZE_DROP;
+			} else {
+				client->ps.pm_type = PM_FREEZE_WEAPONS;
 			}
 		} else {
 			client->ps.pm_type = PM_NORMAL;
 		}
 	} else if ( g_gametype.integer == GT_ARENA ) {
 		if ( level.roundCountdownTime + 100 > level.time ) {
-			client->ps.pm_type = PM_FREEZE_DROP;
+			client->ps.pm_type = PM_FREEZE_WEAPONS;
 		} else {
 			client->ps.pm_type = PM_NORMAL;
 		}
@@ -992,7 +955,7 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 
 	if ( g_gametype.integer == GT_PORTAL && ent->inMinigame == 3 ) {
-		client->ps.pm_type = PM_FREEZE_WEAPONS;
+		client->ps.pm_type = PM_INTERMISSION;
 	}
 
 	client->ps.gravity = g_gravity.value;
@@ -1087,7 +1050,6 @@ void ClientThink_real( gentity_t *ent ) {
 	else {
 		BG_PlayerStateToEntityState( &ent->client->ps, &ent->s, qtrue );
 	}
-	SendPendingPredictableEvents( &ent->client->ps );
 
 	if ( !( ent->client->ps.eFlags & EF_FIRING ) ) {
 		client->fireHeld = qfalse;		// for grapple
@@ -1349,5 +1311,4 @@ void ClientEndFrame( gentity_t *ent ) {
 	else {
 		BG_PlayerStateToEntityState( &ent->client->ps, &ent->s, qtrue );
 	}
-	SendPendingPredictableEvents( &ent->client->ps );
 }

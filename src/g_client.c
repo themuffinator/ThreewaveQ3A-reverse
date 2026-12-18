@@ -670,27 +670,26 @@ Used in CTFS and Arena when a player dies during a live round
 */
 void RespawnToSpectator( gentity_t *ent ) {
 	int			i;
-	int			clientNum;
 
 	CopyToBodyQue( ent );
 	ent->client->sess.sessionTeam = TEAM_SPECTATOR;
-	ent->client->pers.roundDead = 1;
+	ent->client->roundDead = 1;
 
-	clientNum = ent - g_entities;
 	for ( i = 0; i < level.maxclients; i++ ) {
-		if ( level.clients[i].pers.connected != CON_CONNECTED ) {
-			continue;
-		}
 		if ( level.clients[i].sess.sessionTeam == TEAM_SPECTATOR &&
 			level.clients[i].sess.spectatorState == SPECTATOR_FOLLOW &&
-			level.clients[i].sess.spectatorClient == clientNum ) {
+			level.clients[i].sess.spectatorClient == ent->client->ps.clientNum ) {
+			if ( g_entities[i].r.svFlags & SVF_BOT ) {
+				continue;
+			}
 			StopFollowing( &g_entities[i] );
 			Cmd_FollowCycle_f( &g_entities[i], 1 );
 		}
 	}
 
-	if ( !( ent->r.svFlags & SVF_BOT ) ) {
+	if ( !( g_entities[i].r.svFlags & SVF_BOT ) ) {
 		ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+		ent->client->sess.spectatorClient = 0;
 		Cmd_FollowCycle_f( ent, 1 );
 	}
 }
@@ -754,8 +753,13 @@ PickTeam
 team_t PickTeam( int ignoreClientNum ) {
 	int		counts[TEAM_NUM_TEAMS];
 
-	counts[TEAM_BLUE] = TeamCount( ignoreClientNum, TEAM_BLUE );
-	counts[TEAM_RED] = TeamCount( ignoreClientNum, TEAM_RED );
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		counts[TEAM_BLUE] = Team_PlayerCount( TEAM_BLUE );
+		counts[TEAM_RED] = Team_PlayerCount( TEAM_RED );
+	} else {
+		counts[TEAM_BLUE] = TeamCount( ignoreClientNum, TEAM_BLUE );
+		counts[TEAM_RED] = TeamCount( ignoreClientNum, TEAM_RED );
+	}
 
 	if ( counts[TEAM_BLUE] > counts[TEAM_RED] ) {
 		return TEAM_RED;
@@ -1349,7 +1353,7 @@ void ClientBegin( int clientNum ) {
 				( dispTeam == TEAM_RED ) ? "^1RED^7" : "^4BLUE^7" ) );
 		}
 	} else {
-		client->lastFollowClient = -1;
+		ent->lastFollowClient = -1;
 	}
 
 	if ( g_matchMode.integer && client->sess.coachTeam ) {
@@ -1513,7 +1517,6 @@ void ClientSpawn(gentity_t *ent) {
 	client->accuracy_hits = accuracy_hits;
 	client->accuracy_shots = accuracy_shots;
 	client->lastkilled_client = -1;
-	ent->lastHurtTime = -1;
 
 	for ( i = 0 ; i < MAX_PERSISTANT ; i++ ) {
 		client->ps.persistant[i] = persistant[i];
@@ -1754,10 +1757,10 @@ void ClientDisconnect( int clientNum ) {
 	}
 
 	if ( g_gametype.integer == GT_PORTAL ) {
-		G_PortalRemoveVote( ent->votedPortal, -1 );
+		G_PortalUpdateVote( ent->votedPortal, -1 );
 		ent->votedPortal = 0;
 		if ( ent->votedGametype > 0 ) {
-			G_PortalRemoveVote( ent->votedGametype, -1 );
+			G_PortalUpdateVote( ent->votedGametype, -1 );
 			ent->votedGametype = -1;
 		}
 		ent->inMinigame = 0;

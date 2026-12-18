@@ -78,39 +78,21 @@ Called on a reconnect
 void G_ReadSessionData( gclient_t *client ) {
 	char	s[MAX_STRING_CHARS];
 	const char	*var;
-	char	unused[MAX_STRING_CHARS];
-
-	int teamLeader;
-	int spectatorState;
-	int sessionTeam;
-	int realTeam;
 
 	var = va( "session%i", client - level.clients );
 	trap_Cvar_VariableStringBuffer( var, s, sizeof(s) );
 
-	sessionTeam = TEAM_SPECTATOR;
-	realTeam = TEAM_SPECTATOR;
-	spectatorState = SPECTATOR_FREE;
-	teamLeader = 0;
-	client->sess.coachTeam = 0;
-
 	sscanf( s, "%i %i %i %i %i %i %i %i %i %s",
-		&sessionTeam,
-		&realTeam,
+		(int *)&client->sess.sessionTeam,
+		(int *)&client->sess.realTeam,
 		&client->sess.spectatorTime,
-		&spectatorState,
+		(int *)&client->sess.spectatorState,
 		&client->sess.spectatorClient,
 		&client->sess.wins,
 		&client->sess.losses,
 		&client->sess.coachTeam,
-		&teamLeader,
-		unused
+		(int *)&client->sess.teamLeader
 		);
-
-	client->sess.sessionTeam = (team_t)sessionTeam;
-	client->sess.realTeam = (team_t)realTeam;
-	client->sess.spectatorState = (spectatorState_t)spectatorState;
-	client->sess.teamLeader = (qboolean)teamLeader;
 }
 
 

@@ -217,7 +217,7 @@ void SP_team_blueobelisk( gentity_t *ent );
 void SP_team_redobelisk( gentity_t *ent );
 void SP_team_neutralobelisk( gentity_t *ent );
 #endif
-void SP_item_botroam( gentity_t *ent ) {};
+void SP_item_botroam( gentity_t *ent ) {}
 
 spawn_t	spawns[] = {
 	// info entities don't do anything at all, but provide positional
@@ -774,7 +774,7 @@ static void G_ParseEnableMinigames( const char *str ) {
 	const char	*p;
 	char		tok[64];
 	int			count = 0;
-	int			i, mg;
+	int			i;
 
 	memset( level.minigamesEnabled, 0, sizeof( level.minigamesEnabled ) );
 	p = str;
@@ -788,12 +788,10 @@ static void G_ParseEnableMinigames( const char *str ) {
 
 	for ( i = 0 ; i < count ; i++ ) {
 		G_SplitString( str, tok, i, ',' );
-		mg = atoi( tok );
-		if ( mg >= 7 ) {
-			G_Printf( "In worldspawn: %i is out of range.  Max minigame is %i.\n", mg, 6 );
-		} else if ( mg >= 0 ) {
-			level.minigamesEnabled[mg] = 1;
+		if ( atoi( tok ) >= 7 ) {
+			Com_Error( ERR_FATAL, "In worldspawn: %i is out of range.  Max minigame is %i.\n", atoi( tok ), 6 );
 		}
+		level.minigamesEnabled[atoi( tok )] = 1;
 	}
 }
 

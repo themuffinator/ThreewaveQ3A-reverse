@@ -47,7 +47,6 @@ static int numSillyQuads = 0;
 static int totalSillyQuads = 0;
 static gentity_t *lastSillyQuad = NULL;
 static int runeSpawnDir = 0;
-static int lastRuneTeam = -1;
 static int lastUnbalancedMsgTime = 0;
 
 //======================================================================
@@ -116,7 +115,7 @@ void G_BonusQuadWarningThink( gentity_t *ent ) {
 		sound = G_SoundIndex( "sound/world/buzzer.wav" );
 	}
 
-	G_Sound( ent, CHAN_ANNOUNCER, sound );
+	G_GlobalSound( ent, CHAN_ITEM, sound );
 	ent->nextthink = level.time + 10000;
 	ent->think = RespawnItem;
 }
@@ -1434,15 +1433,15 @@ void FinishSpawningItem( gentity_t *ent ) {
 				runeTeam = TEAM_BLUE;
 			}
 		} else {
-			if ( lastRuneTeam == -1 ) {
-				lastRuneTeam = ( rndTeam == 0 ) ? TEAM_BLUE : TEAM_RED;
+			if ( level.lastRuneTeam == -1 ) {
+				level.lastRuneTeam = ( rndTeam == 0 ) ? TEAM_BLUE : TEAM_RED;
 			}
-			if ( lastRuneTeam == TEAM_RED ) {
+			if ( level.lastRuneTeam == TEAM_RED ) {
 				runeTeam = TEAM_BLUE;
-				lastRuneTeam = TEAM_BLUE;
+				level.lastRuneTeam = TEAM_BLUE;
 			} else {
 				runeTeam = TEAM_RED;
-				lastRuneTeam = TEAM_RED;
+				level.lastRuneTeam = TEAM_RED;
 			}
 		}
 
@@ -1601,7 +1600,7 @@ void ClearRegisteredItems( void ) {
 		RegisterItem( BG_FindItemForWeapon( WP_SHOTGUN ) );
 		RegisterItem( BG_FindItemForWeapon( WP_ROCKET_LAUNCHER ) );
 		RegisterItem( BG_FindItemForWeapon( WP_RAILGUN ) );
-		RegisterItem( BG_FindItemForPowerup( PW_FLIGHT ) );
+		RegisterItem( BG_FindItemForPowerup( PW_REGEN ) );
 	}
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {

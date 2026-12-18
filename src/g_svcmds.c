@@ -92,15 +92,6 @@ static qboolean StringToFilter (char *s, ipFilter_t *f)
 	{
 		if (*s < '0' || *s > '9')
 		{
-			if (*s == '*') // 'match any'
-			{
-				// b[i] and m[i] to 0
-				s++;
-				if (!*s)
-					break;
-				s++;
-				continue;
-			}
 			G_Printf( "Bad filter address: %s\n", s );
 			return qfalse;
 		}
@@ -112,7 +103,8 @@ static qboolean StringToFilter (char *s, ipFilter_t *f)
 		}
 		num[j] = 0;
 		b[i] = atoi(num);
-		m[i] = 255;
+		if (b[i] != 0)
+			m[i] = 255;
 
 		if (!*s)
 			break;
@@ -177,7 +169,6 @@ void G_PrintBanList( int clientNum ) {
 		*(unsigned *)b = ipFilters[i].compare;
 		Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ),
 			"%i.%i.%i.%i\n", b[0], b[1], b[2], b[3] );
-		count++;
 	}
 	trap_SendServerCommand( clientNum, va( "print \"Banlist(max 100):\n%s\"", buf ) );
 }
@@ -260,8 +251,8 @@ void G_ProcessIPBans(void)
 	if ( !f ) {
 		return;
 	}
-	if ( len > (int)sizeof( str ) - 1 ) {
-		len = sizeof( str ) - 1;
+	if ( len > (int)sizeof( str ) ) {
+		len = sizeof( str );
 	}
 	memset( str, 0, sizeof( str ) );
 	trap_FS_Read( str, len, f );
@@ -516,7 +507,7 @@ qboolean	ConsoleCommand( void ) {
 	}
 
 	if (Q_stricmp (cmd, "listip") == 0) {
-		trap_SendConsoleCommand( EXEC_NOW, "g_banIPs\n" );
+		trap_SendConsoleCommand( EXEC_INSERT, "g_banIPs\n" );
 		return qtrue;
 	}
 

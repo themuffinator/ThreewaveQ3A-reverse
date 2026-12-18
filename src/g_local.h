@@ -189,6 +189,8 @@ struct gentity_s {
 	int			portalNumber;
 	char		*portalMap;
 	int			lastHurtTime;
+	int			suicideTime;
+	int			lastFollowClient;
 	qboolean	hookedToFloor;
 	int			votedPortal;
 	int			votedGametype;
@@ -284,7 +286,6 @@ typedef struct {
 	int			runeDropWarnTime;
 	int			runeDropTime;
 	int			droppedRuneTag;
-	int			suicideTime;
 	int			userinfoFloodTime;
 	int			userinfoFloodCount;
 	int			chatFloodTime;
@@ -305,7 +306,6 @@ typedef struct {
 	int			frags;
 	int			deaths;
 	int			captures;
-	int			returns;
 	int			assists;
 	int			defends;
 	int			flagPickups;
@@ -316,7 +316,6 @@ typedef struct {
 	int			fastestCap;
 	float		efficiency;
 	int			efficiencyTime;
-	int			roundDead;
 	qboolean	wantsTeamChange;
 } clientPersistant_t;
 
@@ -388,8 +387,9 @@ struct gclient_s {
 	int			lastMessageTime;
 	int			runeCooldownTime;
 	int			lastFlagSeeTime;
-	int			lastFollowClient;
 	qboolean	isBot;
+	qboolean	autoFollow;
+	int			roundDead;
 	qboolean	ready;
 	qboolean	readyLatch;
 	qboolean	keepPersistant;
@@ -602,6 +602,8 @@ typedef struct {
 	gentity_t	*locationHead;			// head of the location list
 	int			bodyQueIndex;			// dead bodies
 	gentity_t	*bodyQue[BODY_QUEUE_SIZE];
+	int			lastRuneTeam;
+	int			serverInfoLastMod[12];
 #ifdef MISSIONPACK
 	int			portalSequence;
 #endif
@@ -630,7 +632,6 @@ void G_ToggleMatchMode( void );
 void G_ToggleLockTeams( void );
 void G_ToggleCoaching( void );
 float G_ClientEfficiency( gclient_t *cl );
-void G_PortalRemoveVote( int portalNum, int delta );
 void G_PortalUpdateVote( int portalNum, int delta );
 void G_PortalExecEpisode( const char *episodeName );
 vmCvar_t *G_FindCvar( const char *name );
@@ -694,7 +695,6 @@ int Team_AliveCount( int team );
 int Team_PlayerCount( int team );
 qboolean Team_BlueReady( void );
 qboolean Team_RedReady( void );
-void Team_RespawnPlayersForMatch( void );
 qboolean Team_AllRedDead( void );
 qboolean Team_AllBlueDead( void );
 void Team_RespawnAllPlayers( void );
@@ -702,11 +702,9 @@ void Team_SetAllSpectator( void );
 void Team_SetupCTFSFlags( void );
 void Team_StartNewRound( void );
 void Team_SwapCTFSBases( void );
-void Team_ReturnAllFlags( void );
 void Team_CountDeathmatchSpawns( void );
 void Team_CheckSeeCarrier( gentity_t *ent );
 qboolean Team_IsUnbalanced( int team, int joiningTeam );
-qboolean G_CanFollowClient( gentity_t *ent, int targetNum );
 qboolean SpotInSolid( gentity_t *from, gentity_t *to );
 qboolean SpotOutsideWorld( gentity_t *spot );
 void G_InitPortal( void );
@@ -728,6 +726,7 @@ void	G_InitGentity( gentity_t *e );
 gentity_t	*G_Spawn (void);
 gentity_t *G_TempEntity( vec3_t origin, int event );
 void	G_Sound( gentity_t *ent, int channel, int soundIndex );
+void	G_GlobalSound( gentity_t *ent, int channel, int soundIndex );
 void	G_FreeEntity( gentity_t *e );
 qboolean	G_EntitiesFree( void );
 
@@ -751,7 +750,7 @@ const char *BuildShaderStateConfig();
 qboolean CanDamage (gentity_t *targ, vec3_t origin);
 void G_Damage (gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, vec3_t dir, vec3_t point, int damage, int dflags, int mod);
 qboolean G_RadiusDamage (vec3_t origin, gentity_t *attacker, float damage, float radius, gentity_t *ignore, int mod);
-void G_LightningDischarge( vec3_t origin, gentity_t *attacker, float damageScale, qboolean inWater );
+void G_LightningDischarge( vec3_t origin, gentity_t *attacker, int damageScale, qboolean inWater );
 int G_HitSoundTier( int damage );
 int G_InvulnerabilityEffect( gentity_t *targ, vec3_t dir, vec3_t point, vec3_t impactpoint, vec3_t bouncedir );
 void body_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int meansOfDeath );
@@ -876,6 +875,11 @@ void DeathmatchScoreboardMessage (gentity_t *client);
 // g_pweapon.c
 //
 
+
+//
+// g_bot.c
+//
+void G_LoadArenas( void );
 
 //
 // g_main.c

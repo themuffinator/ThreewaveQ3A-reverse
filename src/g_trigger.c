@@ -334,10 +334,10 @@ void trigger_teleporter_touch (gentity_t *self, gentity_t *other, trace_t *trace
 	if ( g_gametype.integer == GT_PORTAL && self->target && !strcmp( self->target, "respawn" ) ) {
 		gentity_t *tent;
 
-		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
+		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_IN );
 		tent->s.clientNum = other->s.clientNum;
 		ClientSpawn( other );
-		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_IN );
+		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
 		tent->s.clientNum = other->s.clientNum;
 		G_Sound( other, CHAN_AUTO, G_SoundIndex( "sound/items/medium_coin.wav" ) );
 		return;
@@ -448,7 +448,7 @@ void hurt_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 			vec3_t center, playerPos;
 			float dist;
 
-			if ( !ent->inuse || !ent->classname || strcmp( ent->classname, "func_door" ) ) {
+			if ( ent->moverState == MOVER_POS1 || !ent->classname || strcmp( ent->classname, "func_door" ) ) {
 				continue;
 			}
 			VectorSubtract( ent->r.absmax, ent->r.absmin, center );
