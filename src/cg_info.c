@@ -289,7 +289,7 @@ void CG_DrawInformation( void ) {
 	y += 20;
 
 	// Stage 7: SNAPSHOT
-	if ( cgs.loadingStage > 7 || cg.snap ) {
+	if ( cgs.loadingStage > 7 ) {
 		UI_DrawProportionalString( xLabel, y, "SNAPSHOT", UI_TINYFONT, colorLtGrey );
 		CG_FillRect( (float)xBar, (float)y, (float)barW, (float)barH, colorDkGrey );
 		CG_FillRect( (float)( xBar + 2 ), (float)( y + 2 ), (float)( barW - 4 ), (float)( barH - 4 ), barColor );

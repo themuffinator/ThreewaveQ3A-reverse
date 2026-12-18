@@ -40,11 +40,6 @@ void CG_CheckAmmo( void ) {
 	int		previous;
 	int		weapons;
 
-	if ( cgs.gametype == GT_PORTAL && cg.snap->ps.ammo[WP_RAILGUN] != -1 ) {
-		cg.lowAmmoWarning = 0;
-		return;
-	}
-
 	// see about how many seconds of ammo we have remaining
 	weapons = cg.snap->ps.stats[ STAT_WEAPONS ];
 	total = 0;
@@ -80,6 +75,10 @@ void CG_CheckAmmo( void ) {
 		cg.lowAmmoWarning = 1;
 	}
 
+	if ( cgs.gametype == GT_CCTF && cg.snap->ps.ammo[WP_RAILGUN] == -1 ) {
+		cg.lowAmmoWarning = 0;
+	}
+
 	// play a sound on transitions
 	if ( cg.lowAmmoWarning != previous ) {
 		trap_S_StartLocalSound( cgs.media.noAmmoSound, CHAN_LOCAL_SOUND );
@@ -101,12 +100,12 @@ void CG_DamageFeedback( int yawByte, int pitchByte, int damage ) {
 	float		dist;
 	float		yaw, pitch;
 
+	// show the attacking player's head and name in corner
+	cg.attackerTime = cg.time;
+
 	if ( !cg_damageFeedback.integer ) {
 		return;
 	}
-
-	// show the attacking player's head and name in corner
-	cg.attackerTime = cg.time;
 
 	// the lower on health you are, the greater the view kick will be
 	health = cg.snap->ps.stats[STAT_HEALTH];
@@ -468,7 +467,7 @@ void CG_CheckLocalSounds( playerState_t *ps, playerState_t *ops ) {
 		}
 	}
 
-	if ( cgs.gametype == GT_ARENA ) {
+	if ( cgs.gametype == GT_PORTAL ) {
 		return;
 	}
 
@@ -499,7 +498,7 @@ void CG_CheckLocalSounds( playerState_t *ps, playerState_t *ops ) {
 			cg.timelimitWarnings |= 32;
 			trap_S_StartLocalSound( cgs.media.oneMinuteSound, CHAN_ANNOUNCER );
 		}
-	} else if ( cgs.timelimit > 0 && cgs.gametype != GT_PORTAL ) {
+	} else if ( cgs.timelimit > 0 && cgs.gametype != GT_ARENA ) {
 		int msec;
 
 		msec = cgs.timelimit * 60 * 1000 + cgs.levelStartTime - cg.time;
@@ -579,6 +578,8 @@ void CG_TransitionPlayerState( playerState_t *ps, playerState_t *ops ) {
 	if ( cg.mapRestart ) {
 		CG_Respawn();
 		cg.mapRestart = qfalse;
+		cg.portalChampionTime = 0;
+		ops = ps;
 	}
 
 	if ( cg.snap->ps.pm_type != PM_INTERMISSION 

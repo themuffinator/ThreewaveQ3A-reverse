@@ -171,7 +171,9 @@ void CG_FragmentBounceMark( localEntity_t *le, trace_t *trace ) {
 
 	// don't allow a fragment to make multiple marks, or they
 	// pile up while settling
-	le->leMarkType = LEMT_NONE;
+	if ( le->leMarkType != LEMT_REDLIGHT && le->leMarkType != LEMT_BLUELIGHT ) {
+		le->leMarkType = LEMT_NONE;
+	}
 }
 
 /*
@@ -186,9 +188,9 @@ void CG_FragmentBounceSound( localEntity_t *le, trace_t *trace ) {
 			int r = rand()&3;
 			sfxHandle_t	s;
 
-			if ( r == 0 ) {
+			if ( r < 2 ) {
 				s = cgs.media.gibBounce1Sound;
-			} else if ( r == 1 ) {
+			} else if ( r == 2 ) {
 				s = cgs.media.gibBounce2Sound;
 			} else {
 				s = cgs.media.gibBounce3Sound;
@@ -246,10 +248,10 @@ void CG_AddFragment( localEntity_t *le ) {
 	vec3_t	newOrigin;
 	trace_t	trace;
 
-	if ( le->leMarkType == LEMT_BLOOD ) {
+	if ( le->leMarkType == LEMT_REDLIGHT ) {
 		trap_R_AddLightToScene( le->refEntity.origin, 30, 1.0f, 0.2f, 0.2f );
 	}
-	if ( le->leMarkType == 3 ) {
+	if ( le->leMarkType == LEMT_BLUELIGHT ) {
 		trap_R_AddLightToScene( le->refEntity.origin, 30, 0.2f, 0.2f, 1.0f );
 	}
 

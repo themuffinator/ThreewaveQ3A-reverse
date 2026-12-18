@@ -1681,7 +1681,7 @@ static void CG_AddWeaponWithPowerups( refEntity_t *gun, centity_t *cent ) {
 			trap_R_AddRefEntityToScene( gun );
 		}
 		if ( powerups & ( 1 << PW_QUAD ) ) {
-			if ( cgs.clientinfo[ cent->currentState.clientNum ].team == TEAM_RED && cgs.gametype != GT_ARENA ) {
+			if ( cgs.clientinfo[ cent->currentState.clientNum ].team == TEAM_RED && cgs.gametype != GT_PORTAL ) {
 				gun->customShader = cgs.media.quadRedWeaponShader;
 			} else {
 				gun->customShader = cgs.media.quadWeaponShader;

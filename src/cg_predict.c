@@ -534,6 +534,12 @@ void CG_PredictPlayerState( void ) {
 		cg_pmove.tracemask &= ~CONTENTS_BODY;	// spectators can fly through bodies
 	}
 	cg_pmove.noFootsteps = ( cgs.dmflags & DF_NO_FOOTSTEPS ) > 0;
+	cg_pmove.gametype = cgs.gametype;
+	cg_pmove.lithium = cgs.lithium;
+	cg_pmove.pmFixes = ( cg_predictGrapple.integer == 1 ) ? qtrue : qfalse;
+	if ( cgs.gametype != GT_PORTAL && cgs.gametype != GT_CTFS ) {
+		cg_pmove.offhandGrapple = cgs.offhandGrapple;
+	}
 
 	// save the state before the pmove so we can detect transitions
 	oldPlayerState = cg.predictedPlayerState;
@@ -552,7 +558,7 @@ void CG_PredictPlayerState( void ) {
 				current, oldestCmd.serverTime, cg.snap->ps.commandTime );
 		}
 		return;
-	} else if ( cg_showmiss.integer && oldestCmd.serverTime < cg.snap->ps.commandTime ) {
+	} else if ( cg_showmiss.integer ) {
 		CG_Printf( "current cmd=%d [%i < %i]\n", current, oldestCmd.serverTime, cg.snap->ps.commandTime );
 	}
 
@@ -580,10 +586,6 @@ void CG_PredictPlayerState( void ) {
 
 	cg_pmove.pmove_fixed = pmove_fixed.integer;
 	cg_pmove.pmove_msec = pmove_msec.integer;
-	cg_pmove.gametype = cgs.gametype;
-	cg_pmove.lithium = cgs.lithium;
-	cg_pmove.pmFixes = cg_pmFixes.integer;
-	cg_pmove.offhandGrapple = cgs.offhandGrapple && cg_predictGrapple.integer;
 
 	// run cmds
 	moved = qfalse;
@@ -682,7 +684,7 @@ void CG_PredictPlayerState( void ) {
 		CG_Printf( "[%i : %i]\n", cg_pmove.cmd.serverTime, cg.time );
 	}
 
-	if ( !moved ) {
+	if ( !cg_pmFixes.integer && !moved ) {
 		if ( cg_showmiss.integer ) {
 			CG_Printf( "not moved\n" );
 		}

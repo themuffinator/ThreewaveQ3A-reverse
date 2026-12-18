@@ -358,7 +358,7 @@ static qboolean	CG_RegisterClientSkin( clientInfo_t *ci, const char *teamName, c
 CG_RegisterClientModelname
 ==========================
 */
-static qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName ) {
+qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName ) {
 	char	filename[MAX_QPATH*2];
 	const char		*headName;
 	char newTeamName[MAX_QPATH*2];
@@ -452,15 +452,6 @@ static qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelN
 	}
 
 	return qtrue;
-}
-
-/*
-==========================
-CG_LoadOrbbClient
-==========================
-*/
-qboolean CG_LoadOrbbClient( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName ) {
-	return CG_RegisterClientModelname( ci, modelName, skinName, headModelName, headSkinName, teamName );
 }
 
 /*
@@ -627,7 +618,7 @@ static qboolean CG_ScanForExistingClientInfo( clientInfo_t *ci ) {
 			&& !Q_stricmp( ci->headSkinName, match->headSkinName ) 
 			&& !Q_stricmp( ci->blueTeam, match->blueTeam ) 
 			&& !Q_stricmp( ci->redTeam, match->redTeam )
-			&& (cgs.gametype < GT_TEAM || ci->team == match->team) ) {
+			&& ( ci->team == match->team || ci->team == TEAM_SPECTATOR ) ) {
 			// this clientinfo is identical, so use it's handles
 
 			ci->deferred = qfalse;
@@ -1932,7 +1923,7 @@ static void CG_PlayerSprites( centity_t *cent ) {
 	team = cgs.clientinfo[ cent->currentState.clientNum ].team;
 	if ( !(cent->currentState.eFlags & EF_DEAD) && 
 		cg.snap->ps.persistant[PERS_TEAM] == team &&
-		cgs.gametype >= GT_TEAM && cgs.gametype != GT_ARENA ) {
+		cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
 		if (cg_drawFriend.integer) {
 			CG_PlayerFloatSprite( cent, cgs.media.friendShader );
 		}
@@ -2096,7 +2087,7 @@ Also called by CG_Missile for quad rockets, but nobody can tell...
 ===============
 */
 void CG_AddRefEntityWithPowerups( refEntity_t *ent, entityState_t *state, int team ) {
-	if ( cgs.gametype == GT_ARENA ) {
+	if ( cgs.gametype == GT_PORTAL ) {
 		team = 0;
 	}
 
@@ -2727,7 +2718,7 @@ float *CG_GetClientColor( int clientNum, int part ) {
 
 	if ( ( me->team == TEAM_RED || me->team == TEAM_BLUE ||
 		me->coachTeam == TEAM_RED || me->coachTeam == TEAM_BLUE ) &&
-		cgs.gametype >= GT_TEAM && cgs.gametype != GT_ARENA ) {
+		cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
 		if ( ci->team == me->team || ci->team == me->coachTeam ) {
 			if ( cg_forceColors.integer || ci == me ) {
 				if ( strlen( color.string ) > 1 ) {
@@ -2746,7 +2737,7 @@ float *CG_GetClientColor( int clientNum, int part ) {
 		}
 	}
 
-	if ( cgs.gametype < GT_TEAM || cgs.gametype == GT_ARENA ) {
+	if ( cgs.gametype < GT_TEAM || cgs.gametype == GT_PORTAL ) {
 		if ( clientNum == cg.clientNum ) {
 			if ( strlen( color.string ) > 1 ) {
 				return CG_ColorFromPromodeString( part, color.string );

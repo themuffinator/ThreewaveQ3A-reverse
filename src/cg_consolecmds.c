@@ -206,7 +206,7 @@ static void CG_ReportItem_f( void ) {
 		trace_t tr;
 		float dist;
 
-		if ( es->eType != ET_ITEM ) {
+		if ( es->eType != ET_ITEM || !es->modelindex || ( es->eFlags & EF_NODRAW ) ) {
 			continue;
 		}
 		item = &bg_itemlist[es->modelindex];

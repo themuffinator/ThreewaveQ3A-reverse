@@ -54,7 +54,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define	ITEM_BLOB_TIME		200
 #define	MUZZLE_FLASH_TIME	20
 #define	SINK_TIME			1000		// time for fragments to sink into ground before going away
-#define	ATTACKER_HEAD_TIME	10000
+#define	ATTACKER_HEAD_TIME	5000
 #define	REWARD_TIME			3000
 
 #define	PULSE_SCALE			1.5			// amount to scale up the icons when activating
@@ -254,6 +254,8 @@ typedef enum {
 typedef enum {
 	LEMT_NONE,
 	LEMT_BURN,
+	LEMT_REDLIGHT,
+	LEMT_BLUELIGHT,
 	LEMT_BLOOD
 } leMarkType_t;			// fragment local entities can leave marks on walls
 
@@ -1746,7 +1748,7 @@ void CG_RemapPortalShader( int portalIndex );
 portalInfo_t *CG_FindPortalByEntity( int entityNum );
 void CG_ForceModelChange( void );
 const char *CG_GametypeShortName( int gt );
-const char *CG_ConfigStringName( int cs );
+const char *BG_ConfigStringName( int index );
 qboolean CG_DrawScoreboard( void );
 qboolean CG_DrawHighscores( void );
 void CG_DrawStatsTable( void );
@@ -1758,7 +1760,7 @@ void CG_DrawCoachHead( float x, float y, float w, float h, int scoreIndex, vec3_
 void CG_DrawSizedString( int x, int y, const char *s, int charSize, vec4_t color );
 void CG_DrawString( int x, int y, const char *s, int charWidth, int charHeight, vec4_t color );
 void CG_DrawTinyString( int x, int y, const char *s, vec4_t color );
-qboolean CG_LoadOrbbClient( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName );
+qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName );
 char *CG_BuildDemoName( void );
 int trap_RealTime( qtime_t *qtime );
 

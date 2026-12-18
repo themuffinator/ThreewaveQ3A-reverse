@@ -160,7 +160,7 @@ static void CG_DrawClientScore( int y, score_t *score, float *color, float fade,
 	} else if ( ci->team == TEAM_SPECTATOR ) {
 		Com_sprintf( string, sizeof( string ),
 			" SPECT %3i %4i %s", score->ping, score->time, ci->name );
-	} else if ( cgs.gametype == GT_CTFS && ci->joinedMidRound && !cg.warmup ) {
+	} else if ( cgs.gametype == GT_CTFS && ci->joinedMidRound && !cg.intermissionStarted ) {
 		Com_sprintf( string, sizeof( string ),
 			"^1*DEAD* ^7%3i %4i %s", score->ping, score->time, ci->name );
 	} else {
@@ -232,7 +232,11 @@ static int CG_TeamScoreboard( int y, team_t team, float fade, int maxClients, in
 		score = &cg.scores[i];
 		ci = &cgs.clientinfo[score->client];
 
-		if ( team != ci->team ) {
+		if ( cgs.gametype == GT_PORTAL ) {
+			if ( team == TEAM_FREE ) {
+				continue;
+			}
+		} else if ( team != ci->team ) {
 			continue;
 		}
 
@@ -347,7 +351,7 @@ qboolean CG_DrawOldScoreboard( void ) {
 
 	y = SB_TOP;
 
-	if ( cgs.gametype == GT_CTFS || cg.numScores > SB_MAXCLIENTS_NORMAL ) {
+	if ( cgs.gametype == GT_CTFS ) {
 		maxClients = SB_MAXCLIENTS_INTER;
 		lineHeight = SB_INTER_HEIGHT;
 		topBorderSize = 8;
@@ -603,14 +607,14 @@ static void CG_DrawClientScoreNew( team_t team, int row, int scoreIndex, qboolea
 
 	// Draw left status / head icon
 	if ( team != TEAM_SPECTATOR ) {
-		if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && ci->joinedMidRound && !cg.warmup ) {
+		if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && ci->joinedMidRound && !cg.intermissionStarted ) {
 			vec4_t deadBg = { 0.05f, 0.05f, 0.05f, 0.5f };
 			CG_FillRect( (float)x, (float)y, 310.0f, 16.0f, deadBg );
 		}
 
 		if ( isLagging && ( ( cg.time / 1000 ) % 2 == 0 ) ) {
 			CG_DrawPic( (float)x, (float)y, 16.0f, 16.0f, cgs.media.connectionShader );
-		} else if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && ci->joinedMidRound && !cg.warmup ) {
+		} else if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && ci->joinedMidRound && !cg.intermissionStarted ) {
 			CG_DrawPic( (float)x, (float)y, 16.0f, 16.0f, cgs.media.scoreboardSkull );
 		} else if ( ( cg.snap->ps.stats[STAT_CLIENTS_READY] & ( 1 << score->client ) ) || score->ready ) {
 			CG_DrawPic( (float)x, (float)y, 16.0f, 16.0f, cgs.media.scoreboardReady );
@@ -717,7 +721,7 @@ static void CG_DrawClientScoreNew( team_t team, int row, int scoreIndex, qboolea
 
 	CG_DrawSizedString( x + 125, y, nameBuf, 14, colorWhite );
 
-	if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && ci->joinedMidRound && !cg.warmup ) {
+	if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && ci->joinedMidRound && !cg.intermissionStarted ) {
 		vec4_t deadDim = { 0.05f, 0.05f, 0.05f, 0.2f };
 		CG_FillRect( (float)x, (float)y, 310.0f, 16.0f, deadDim );
 	}
@@ -952,10 +956,6 @@ qboolean CG_DrawScoreboard( void ) {
 			return qfalse;
 		}
 		fade = *fadeColor;
-	}
-
-	if ( cg.showScores ) {
-		cg.motdStartTime = 0;
 	}
 
 	// Non-team header: killer + current rank

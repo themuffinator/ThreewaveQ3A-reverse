@@ -995,7 +995,7 @@ static void CG_TeamBase( centity_t *cent ) {
 
 	if ( BG_IsFlagGametype( cgs.gametype ) ) {
 #else
-	if ( BG_IsFlagGametype( cgs.gametype ) ) {
+	if ( cgs.gametype == GT_CTF || cgs.gametype == GT_1FCTF || cgs.gametype == GT_CCTF ) {
 #endif
 		// show the flag base
 		memset(&model, 0, sizeof(model));

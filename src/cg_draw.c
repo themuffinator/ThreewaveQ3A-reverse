@@ -35,17 +35,6 @@ char systemChat[256];
 char teamChat1[256];
 char teamChat2[256];
 
-static vec4_t crosshairColors[8] = {
-	{ 0.01f, 0.01f, 0.01f, 1.0f },
-	{ 1.0f, 0.0f, 0.0f, 1.0f },
-	{ 0.0f, 1.0f, 0.0f, 1.0f },
-	{ 1.0f, 1.0f, 0.0f, 1.0f },
-	{ 0.0f, 0.0f, 1.0f, 1.0f },
-	{ 0.0f, 1.0f, 1.0f, 1.0f },
-	{ 1.0f, 0.0f, 1.0f, 1.0f },
-	{ 1.0f, 1.0f, 1.0f, 1.0f }
-};
-
 static qhandle_t CG_FlagIconShader( int status ) {
 	if ( status == 0 ) {
 		return cgs.media.flagIconShader;
@@ -74,7 +63,7 @@ static void CG_DrawPortalChampion( void ) {
 	gold[3] = 1.0f;
 
 	for ( i = 0; i < 64 && i < MAX_PORTALS; i++ ) {
-		if ( !strcmp( Q_strlwr( cgs.portals[i].mapName ), Q_strlwr( cg.portalChampion ) ) ) {
+		if ( !strcmp( Q_strupr( cgs.portals[i].mapName ), Q_strupr( cg.portalChampion ) ) ) {
 			p = &cgs.portals[i];
 			if ( !strcmp( p->longName, "none" ) ) {
 				Q_strncpyz( title, p->mapName, 20 );
@@ -502,13 +491,13 @@ void CG_DrawTeamBackground( int x, int y, int w, int h, float alpha, int team ) 
 
 	hcolor[3] = alpha;
 	if ( team == TEAM_RED ) {
-		hcolor[0] = 1;
-		hcolor[1] = 0;
-		hcolor[2] = 0;
+		hcolor[0] = colorLtRed[0];
+		hcolor[1] = colorLtRed[1];
+		hcolor[2] = colorLtRed[2];
 	} else if ( team == TEAM_BLUE ) {
-		hcolor[0] = 0;
-		hcolor[1] = 0;
-		hcolor[2] = 1;
+		hcolor[0] = colorLtBlue[0];
+		hcolor[1] = colorLtBlue[1];
+		hcolor[2] = colorLtBlue[2];
 	} else {
 		return;
 	}
@@ -852,7 +841,7 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 							bh = 8;
 						}
 						CG_FillRect( bx, by, bw, bh, bg );
-						CG_DrawStringExt( bx + 1, by + 1, ci->name, colorBlack, qfalse, qfalse, 6, 6, 12 );
+						CG_DrawStringExt( bx + 1, by + 1, ci->name, colorYellow, qfalse, qfalse, 6, 6, 12 );
 					}
 				}
 			}
@@ -871,7 +860,7 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 					bg[2] = 1.0f;
 					bg[3] = 0.33f;
 					CG_FillRect( bx, by, bw, bh, bg );
-					CG_DrawStringExt( bx + 1, by + 1, loc, colorBlack, qfalse, qfalse, 6, 6, 128 );
+					CG_DrawStringExt( bx + 1, by + 1, loc, colorYellow, qfalse, qfalse, 6, 6, 128 );
 				}
 			}
 			if ( cgs.flagStatus != 0 ) {
@@ -2428,7 +2417,7 @@ static float CG_DrawScores( float y ) {
 		}
 		CG_DrawBigString( x + 4, y, s, 1.0F );
 
-		if ( BG_IsFlagGametype( cgs.gametype ) && cgs.gametype != GT_1FCTF ) {
+		if ( cgs.gametype == GT_CTF || cgs.gametype == GT_CTFS || cgs.gametype == GT_CCTF ) {
 			item = BG_FindItemForPowerup( PW_BLUEFLAG );
 			if ( item ) {
 				y1 = y - BIGCHAR_HEIGHT - 8;
@@ -2467,7 +2456,7 @@ static float CG_DrawScores( float y ) {
 		}
 		CG_DrawBigString( x + 4, y, s, 1.0F );
 
-		if ( BG_IsFlagGametype( cgs.gametype ) && cgs.gametype != GT_1FCTF ) {
+		if ( cgs.gametype == GT_CTF || cgs.gametype == GT_CTFS || cgs.gametype == GT_CCTF ) {
 			item = BG_FindItemForPowerup( PW_REDFLAG );
 			if ( item ) {
 				y1 = y - BIGCHAR_HEIGHT - 8;
@@ -3306,9 +3295,9 @@ static void CG_DrawCrosshair( void ) {
 		hShader = cgs.media.crosshairColorShader[ ca % NUM_CROSSHAIRS ];
 	}
 
-	if ( cg_crosshaircolor.integer > 0 && cg_crosshaircolor.integer <= 7 ) {
+	if ( cg_crosshaircolor.integer && cg_crosshaircolor.integer >= 0 && cg_crosshaircolor.integer <= 7 ) {
 		vec4_t chColor;
-		memcpy( chColor, crosshairColors[cg_crosshaircolor.integer], sizeof( chColor ) );
+		memcpy( chColor, g_color_table[cg_crosshaircolor.integer], sizeof( chColor ) );
 		trap_R_SetColor( chColor );
 	}
 
@@ -3955,8 +3944,8 @@ static radioMenuPage_t s_radioMenus[28] = {
 		{ 5, "I have the quad", qfalse, 0, "vsay_team gotquad;\n" },
 		{ 0, "",                qfalse, 0, "" }
 	} },
-	/* 7: Drop */
-	{ 5, "Drop", {
+	/* 7: Drop (retail sets count=4, using item[4].label "...flag" as title) */
+	{ 4, "...flag", {
 		{ 1, "...rune",   qfalse, 0, "vsay_team droprune;\n" },
 		{ 2, "...armor",  qfalse, 0, "vsay_team droparmor;\n" },
 		{ 3, "...ammo",   qfalse, 0, "vsay_team dropammo;\n" },
@@ -4213,8 +4202,8 @@ void CG_DrawRadioMenu( int page ) {
 	}
 
 	CG_DrawString( x + 3, 306, "^3SPACE BAR ^7to close", 6, 10, colorWhite );
-	CG_DrawPic( (float)( x + w - 29 ), 197, 32, 32, cgs.media.motdShaders[1] );
-	CG_DrawPic( (float)( x + w - 29 ), 291, 32, 32, cgs.media.motdShaders[3] );
+	CG_DrawPic( (float)( x + 3 + w - 29 ), 197, 32, 32, cgs.media.motdShaders[1] );
+	CG_DrawPic( (float)( x + 3 + w - 29 ), 291, 32, 32, cgs.media.motdShaders[3] );
 }
 
 /*
@@ -4323,12 +4312,12 @@ static void CG_Draw2D( void ) {
 		trap_R_SetColor( NULL );
 
 		if ( cg.pauseResumeTime > cg.time ) {
-			UI_DrawProportionalString( 320, 219, "MATCH RESUMING", UI_CENTER | UI_DROPSHADOW, colorWhite );
+			UI_DrawProportionalString( 320, 219, "MATCH RESUMING", UI_CENTER | UI_BIGFONT, colorWhite );
 			UI_DrawProportionalString( 320, 245, va( "in %i", ( cg.pauseResumeTime - cg.time ) / 1000 + 1 ),
-				UI_CENTER | UI_DROPSHADOW, colorWhite );
+				UI_CENTER | UI_BIGFONT, colorWhite );
 		} else if ( cg.paused == 1 ) {
 			int msec, seconds, mins, tens;
-			UI_DrawProportionalString( 320, 219, "MATCH PAUSED", UI_CENTER | UI_DROPSHADOW, colorWhite );
+			UI_DrawProportionalString( 320, 219, "MATCH PAUSED", UI_CENTER | UI_BIGFONT, colorWhite );
 			msec = cg.time - cg.pauseResumeTime;
 			if ( msec < 0 ) {
 				msec = 0;
@@ -4339,7 +4328,7 @@ static void CG_Draw2D( void ) {
 			tens = seconds / 10;
 			seconds -= tens * 10;
 			UI_DrawProportionalString( 320, 245, va( "[%i:%i%i]", mins, tens, seconds ),
-				UI_CENTER | UI_DROPSHADOW, colorWhite );
+				UI_CENTER | UI_BIGFONT, colorWhite );
 		}
 	}
 

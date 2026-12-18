@@ -660,46 +660,46 @@ static void CG_RegisterSounds( void ) {
 		CG_LoadVoiceChats();
 	}
 
-	cgs.media.oneMinuteSound = trap_S_RegisterSound( "sound/feedback/1_minute.wav", qtrue );
-	cgs.media.fiveMinuteSound = trap_S_RegisterSound( "sound/feedback/5_minute.wav", qtrue );
-	cgs.media.suddenDeathSound = trap_S_RegisterSound( "sound/feedback/sudden_death.wav", qtrue );
-	cgs.media.oneFragSound = trap_S_RegisterSound( "sound/feedback/1_frag.wav", qtrue );
-	cgs.media.twoFragSound = trap_S_RegisterSound( "sound/feedback/2_frags.wav", qtrue );
-	cgs.media.threeFragSound = trap_S_RegisterSound( "sound/feedback/3_frags.wav", qtrue );
-	cgs.media.count3Sound = trap_S_RegisterSound( "sound/feedback/three.wav", qtrue );
-	cgs.media.count2Sound = trap_S_RegisterSound( "sound/feedback/two.wav", qtrue );
-	cgs.media.count1Sound = trap_S_RegisterSound( "sound/feedback/one.wav", qtrue );
-	cgs.media.countFightSound = trap_S_RegisterSound( "sound/feedback/fight.wav", qtrue );
-	cgs.media.countPrepareSound = trap_S_RegisterSound( "sound/feedback/prepare.wav", qtrue );
+	cgs.media.oneMinuteSound = trap_S_RegisterSound( "sound/feedback/1_minute.wav", qfalse );
+	cgs.media.fiveMinuteSound = trap_S_RegisterSound( "sound/feedback/5_minute.wav", qfalse );
+	cgs.media.suddenDeathSound = trap_S_RegisterSound( "sound/feedback/sudden_death.wav", qfalse );
+	cgs.media.oneFragSound = trap_S_RegisterSound( "sound/feedback/1_frag.wav", qfalse );
+	cgs.media.twoFragSound = trap_S_RegisterSound( "sound/feedback/2_frags.wav", qfalse );
+	cgs.media.threeFragSound = trap_S_RegisterSound( "sound/feedback/3_frags.wav", qfalse );
+	cgs.media.count3Sound = trap_S_RegisterSound( "sound/feedback/three.wav", qfalse );
+	cgs.media.count2Sound = trap_S_RegisterSound( "sound/feedback/two.wav", qfalse );
+	cgs.media.count1Sound = trap_S_RegisterSound( "sound/feedback/one.wav", qfalse );
+	cgs.media.countFightSound = trap_S_RegisterSound( "sound/feedback/fight.wav", qfalse );
+	cgs.media.countPrepareSound = trap_S_RegisterSound( "sound/feedback/prepare.wav", qfalse );
 #ifdef MISSIONPACK
 	cgs.media.countPrepareTeamSound = trap_S_RegisterSound( "sound/feedback/prepare_team.wav", qtrue );
 #endif
 
 	if ( cgs.gametype >= GT_TEAM || cg_buildScript.integer ) {
 
-		cgs.media.captureAwardSound = trap_S_RegisterSound( "sound/teamplay/flagcapture_yourteam.wav", qtrue );
-		cgs.media.redLeadsSound = trap_S_RegisterSound( "sound/feedback/redleads.wav", qtrue );
-		cgs.media.blueLeadsSound = trap_S_RegisterSound( "sound/feedback/blueleads.wav", qtrue );
-		cgs.media.teamsTiedSound = trap_S_RegisterSound( "sound/feedback/teamstied.wav", qtrue );
-		cgs.media.hitTeamSound = trap_S_RegisterSound( "sound/feedback/hit_teammate.wav", qtrue );
+		cgs.media.captureAwardSound = trap_S_RegisterSound( "sound/teamplay/flagcapture_yourteam.wav", qfalse );
+		cgs.media.redLeadsSound = trap_S_RegisterSound( "sound/feedback/redleads.wav", qfalse );
+		cgs.media.blueLeadsSound = trap_S_RegisterSound( "sound/feedback/blueleads.wav", qfalse );
+		cgs.media.teamsTiedSound = trap_S_RegisterSound( "sound/feedback/teamstied.wav", qfalse );
+		cgs.media.hitTeamSound = trap_S_RegisterSound( "sound/feedback/hit_teammate.wav", qfalse );
 
-		cgs.media.redScoredSound = trap_S_RegisterSound( "sound/teamplay/voc_red_scores.wav", qtrue );
-		cgs.media.blueScoredSound = trap_S_RegisterSound( "sound/teamplay/voc_blue_scores.wav", qtrue );
+		cgs.media.redScoredSound = trap_S_RegisterSound( "sound/teamplay/voc_red_scores.wav", qfalse );
+		cgs.media.blueScoredSound = trap_S_RegisterSound( "sound/teamplay/voc_blue_scores.wav", qfalse );
 
-		cgs.media.captureYourTeamSound = trap_S_RegisterSound( "sound/teamplay/flagcapture_yourteam.wav", qtrue );
-		cgs.media.captureOpponentSound = trap_S_RegisterSound( "sound/teamplay/flagcapture_opponent.wav", qtrue );
+		cgs.media.captureYourTeamSound = trap_S_RegisterSound( "sound/teamplay/flagcapture_yourteam.wav", qfalse );
+		cgs.media.captureOpponentSound = trap_S_RegisterSound( "sound/teamplay/flagcapture_opponent.wav", qfalse );
 
-		cgs.media.returnYourTeamSound = trap_S_RegisterSound( "sound/teamplay/flagreturn_yourteam.wav", qtrue );
-		cgs.media.returnOpponentSound = trap_S_RegisterSound( "sound/teamplay/flagreturn_opponent.wav", qtrue );
+		cgs.media.returnYourTeamSound = trap_S_RegisterSound( "sound/teamplay/flagreturn_yourteam.wav", qfalse );
+		cgs.media.returnOpponentSound = trap_S_RegisterSound( "sound/teamplay/flagreturn_opponent.wav", qfalse );
 
-		cgs.media.takenYourTeamSound = trap_S_RegisterSound( "sound/teamplay/flagtaken_yourteam.wav", qtrue );
-		cgs.media.takenOpponentSound = trap_S_RegisterSound( "sound/teamplay/flagtaken_opponent.wav", qtrue );
+		cgs.media.takenYourTeamSound = trap_S_RegisterSound( "sound/teamplay/flagtaken_yourteam.wav", qfalse );
+		cgs.media.takenOpponentSound = trap_S_RegisterSound( "sound/teamplay/flagtaken_opponent.wav", qfalse );
 
-		if ( BG_IsFlagGametype( cgs.gametype ) || cg_buildScript.integer ) {
-			cgs.media.redFlagReturnedSound = trap_S_RegisterSound( "sound/teamplay/voc_red_returned.wav", qtrue );
-			cgs.media.blueFlagReturnedSound = trap_S_RegisterSound( "sound/teamplay/voc_blue_returned.wav", qtrue );
-			cgs.media.enemyTookYourFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_enemy_flag.wav", qtrue );
-			cgs.media.yourTeamTookEnemyFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_team_flag.wav", qtrue );
+		if ( cgs.gametype == GT_CTF || cgs.gametype == GT_CTFS || cg_buildScript.integer || cgs.gametype == GT_CCTF ) {
+			cgs.media.redFlagReturnedSound = trap_S_RegisterSound( "sound/teamplay/voc_red_returned.wav", qfalse );
+			cgs.media.blueFlagReturnedSound = trap_S_RegisterSound( "sound/teamplay/voc_blue_returned.wav", qfalse );
+			cgs.media.enemyTookYourFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_enemy_flag.wav", qfalse );
+			cgs.media.yourTeamTookEnemyFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_team_flag.wav", qfalse );
 		}
 
 #ifdef MISSIONPACK
@@ -719,11 +719,11 @@ static void CG_RegisterSounds( void ) {
 			cgs.media.yourBaseIsUnderAttackSound = trap_S_RegisterSound( "sound/teamplay/voc_base_attack.wav", qtrue );
 		}
 #else
-		cgs.media.youHaveFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_you_flag.wav", qtrue );
-		cgs.media.holyShitSound = trap_S_RegisterSound("sound/feedback/voc_holyshit.wav", qtrue);
-		cgs.media.neutralFlagReturnedSound = trap_S_RegisterSound( "sound/teamplay/flagreturn_opponent.wav", qtrue );
-		cgs.media.yourTeamTookTheFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_team_1flag.wav", qtrue );
-		cgs.media.enemyTookTheFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_enemy_1flag.wav", qtrue );
+		cgs.media.youHaveFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_you_flag.wav", qfalse );
+		cgs.media.holyShitSound = trap_S_RegisterSound("sound/feedback/voc_holyshit.wav", qfalse);
+		cgs.media.neutralFlagReturnedSound = trap_S_RegisterSound( "sound/teamplay/flagreturn_opponent.wav", qfalse );
+		cgs.media.yourTeamTookTheFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_team_1flag.wav", qfalse );
+		cgs.media.enemyTookTheFlagSound = trap_S_RegisterSound( "sound/teamplay/voc_enemy_1flag.wav", qfalse );
 #endif
 	}
 
@@ -772,21 +772,21 @@ static void CG_RegisterSounds( void ) {
 	cgs.media.hitSoundLowArmor = trap_S_RegisterSound( "sound/feedback/hitlo.wav", qfalse );
 #endif
 
-	cgs.media.impressiveSound = trap_S_RegisterSound( "sound/feedback/impressive.wav", qtrue );
-	cgs.media.excellentSound = trap_S_RegisterSound( "sound/feedback/excellent.wav", qtrue );
-	cgs.media.deniedSound = trap_S_RegisterSound( "sound/feedback/denied.wav", qtrue );
-	cgs.media.humiliationSound = trap_S_RegisterSound( "sound/feedback/humiliation.wav", qtrue );
-	cgs.media.assistSound = trap_S_RegisterSound( "sound/feedback/assist.wav", qtrue );
-	cgs.media.defendSound = trap_S_RegisterSound( "sound/feedback/defense.wav", qtrue );
+	cgs.media.impressiveSound = trap_S_RegisterSound( "sound/feedback/impressive.wav", qfalse );
+	cgs.media.excellentSound = trap_S_RegisterSound( "sound/feedback/excellent.wav", qfalse );
+	cgs.media.deniedSound = trap_S_RegisterSound( "sound/feedback/denied.wav", qfalse );
+	cgs.media.humiliationSound = trap_S_RegisterSound( "sound/feedback/humiliation.wav", qfalse );
+	cgs.media.assistSound = trap_S_RegisterSound( "sound/feedback/assist.wav", qfalse );
+	cgs.media.defendSound = trap_S_RegisterSound( "sound/feedback/defense.wav", qfalse );
 #ifdef MISSIONPACK
 	cgs.media.firstImpressiveSound = trap_S_RegisterSound( "sound/feedback/first_impressive.wav", qtrue );
 	cgs.media.firstExcellentSound = trap_S_RegisterSound( "sound/feedback/first_excellent.wav", qtrue );
 	cgs.media.firstHumiliationSound = trap_S_RegisterSound( "sound/feedback/first_gauntlet.wav", qtrue );
 #endif
 
-	cgs.media.takenLeadSound = trap_S_RegisterSound( "sound/feedback/takenlead.wav", qtrue);
-	cgs.media.tiedLeadSound = trap_S_RegisterSound( "sound/feedback/tiedlead.wav", qtrue);
-	cgs.media.lostLeadSound = trap_S_RegisterSound( "sound/feedback/lostlead.wav", qtrue);
+	cgs.media.takenLeadSound = trap_S_RegisterSound( "sound/feedback/takenlead.wav", qfalse );
+	cgs.media.tiedLeadSound = trap_S_RegisterSound( "sound/feedback/tiedlead.wav", qfalse );
+	cgs.media.lostLeadSound = trap_S_RegisterSound( "sound/feedback/lostlead.wav", qfalse );
 
 #ifdef MISSIONPACK
 	cgs.media.voteNow = trap_S_RegisterSound( "sound/feedback/vote_now.wav", qtrue);
@@ -1406,8 +1406,8 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.lockedShader = trap_R_RegisterShaderNoMip( "gfx/locked" );
 	cgs.media.noCoachingShader = trap_R_RegisterShaderNoMip( "gfx/nocoaching" );
 	cgs.media.coachingShader = trap_R_RegisterShaderNoMip( "gfx/coaching" );
-	CG_LoadOrbbClient( &cgs.media.orbbRedClient, "orbb", "red", "orbb", "red", "" );
-	CG_LoadOrbbClient( &cgs.media.orbbBlueClient, "orbb", "blue", "orbb", "blue", "" );
+	CG_RegisterClientModelname( &cgs.media.orbbRedClient, "orbb", "red", "orbb", "red", "" );
+	CG_RegisterClientModelname( &cgs.media.orbbBlueClient, "orbb", "blue", "orbb", "blue", "" );
 	cgs.media.radioSpriteShader = trap_R_RegisterShaderNoMip( "radioSprite" );
 
 	if ( cg_nomip.integer ) {
@@ -2206,50 +2206,6 @@ const char *CG_GametypeShortName( int gt ) {
 	}
 }
 
-const char *CG_ConfigStringName( int cs ) {
-	if ( cs == CS_SERVERINFO ) return "CS_SERVERINFO";
-	if ( cs == CS_SYSTEMINFO ) return "CS_SYSTEMINFO";
-	if ( cs == CS_MUSIC ) return "CS_MUSIC = 2";
-	if ( cs == CS_MESSAGE ) return "CS_MESSAGE";
-	if ( cs == CS_MOTD ) return "CS_MOTD";
-	if ( cs == CS_WARMUP ) return "CS_WARMUP";
-	if ( cs == CS_SCORES1 ) return "CS_SCORES1";
-	if ( cs == CS_SCORES2 ) return "CS_SCORES2";
-	if ( cs == CS_VOTE_TIME ) return "CS_VOTE_TIME";
-	if ( cs == CS_VOTE_STRING ) return "CS_VOTE_STRING";
-	if ( cs == CS_VOTE_YES ) return "CS_VOTE_YES";
-	if ( cs == CS_VOTE_NO ) return "CS_VOTE_NO";
-	if ( cs == CS_TEAMVOTE_TIME ) return "CS_TEAMVOTE_TIME";
-	if ( cs == CS_TEAMVOTE_TIME + 1 ) return "CS_TEAMVOTE_TIME_2";
-	if ( cs == CS_TEAMVOTE_STRING ) return "CS_TEAMVOTE_STRING";
-	if ( cs == CS_TEAMVOTE_STRING + 1 ) return "CS_TEAMVOTE_STRING_2";
-	if ( cs == CS_TEAMVOTE_YES ) return "CS_TEAMVOTE_YES";
-	if ( cs == CS_TEAMVOTE_YES + 1 ) return "CS_TEAMVOTE_YES_2";
-	if ( cs == CS_TEAMVOTE_NO ) return "CS_TEAMVOTE_NO";
-	if ( cs == CS_TEAMVOTE_NO + 1 ) return "CS_TEAMVOTE_NO_2";
-	if ( cs == CS_GAME_VERSION ) return "CS_GAME_VERSION";
-	if ( cs == CS_LEVEL_START_TIME ) return "CS_LEVEL_START_TIME";
-	if ( cs == CS_INTERMISSION ) return "CS_INTERMISSION";
-	if ( cs == CS_FLAGSTATUS ) return "CS_FLAGSTATUS";
-	if ( cs == CS_SHADERSTATE ) return "CS_SHADERSTATE";
-	if ( cs == CS_BOTINFO ) return "CS_BOTINFO";
-	if ( cs == CS_BOTINFO + 1 ) return "CS_BOTINFO_2";
-	if ( cs == CS_ITEMS ) return "CS_ITEMS";
-	if ( cs == CS_MOTD_EXT ) return "CS_MOTD_EXT";
-	if ( cs == CS_PAUSED ) return "CS_PAUSED";
-	if ( cs == CS_MATCHMODE ) return "CS_MATCHMODE";
-	if ( cs == CS_LOCKEDTEAMS ) return "CS_LOCKEDTEAMS";
-	if ( cs == CS_COACHING ) return "CS_COACHING";
-	if ( cs == CS_TIMER ) return "CS_TIMER";
-	if ( cs == CS_CTFSINFO ) return "CS_CTFSINFO";
-	if ( cs >= CS_PORTALS && cs < CS_PORTALS + MAX_PORTALS ) return va( "%s%i", "CS_PORTALS", cs - CS_PORTALS );
-	if ( cs >= CS_MODELS && cs < CS_MODELS + MAX_MODELS ) return va( "%s%i", "CS_MODELS", cs - CS_MODELS );
-	if ( cs >= CS_SOUNDS && cs < CS_SOUNDS + MAX_SOUNDS ) return va( "%s%i", "CS_SOUNDS", cs - CS_SOUNDS );
-	if ( cs >= CS_PLAYERS && cs < CS_PLAYERS + MAX_CLIENTS ) return va( "%s%i", "CS_PLAYERS", cs - CS_PLAYERS );
-	if ( cs >= CS_LOCATIONS && cs < CS_LOCATIONS + MAX_LOCATIONS ) return va( "%s%i", "CS_LOCATIONS", cs - CS_LOCATIONS );
-	return "unknown";
-}
-
 /*
 =================
 CG_Init
@@ -2312,7 +2268,7 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 				const char *csStr = cgs.gameState.stringData + cgs.gameState.stringOffsets[i];
 				memset( lineBuf, 0, sizeof( lineBuf ) );
 				Com_sprintf( lineBuf, sizeof( lineBuf ), "[%3d] [%20s] [ %4d ] [%s]\n",
-					i, CG_ConfigStringName( i ), (int)strlen( csStr ), csStr );
+					i, BG_ConfigStringName( i ), (int)strlen( csStr ), csStr );
 				trap_FS_Write( lineBuf, strlen( lineBuf ), gsFile );
 			}
 		}
