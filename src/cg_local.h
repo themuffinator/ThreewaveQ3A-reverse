@@ -1227,7 +1227,6 @@ typedef struct {
 	int				neutralFlagDropTime;
 	int				redFlagLoc;
 	int				blueFlagLoc;
-	int				neutralFlagLoc;
 	int				redFlagCarrier;
 	int				blueFlagCarrier;
 	int				neutralFlagCarrier;

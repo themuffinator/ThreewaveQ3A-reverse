@@ -379,110 +379,6 @@ void CG_InitPortalRemaps( void ) {
 	}
 }
 
-void CG_ParseFlagStatus( void ) {
-	char	buf[64];
-	char	*p;
-	char	*sp;
-
-	strncpy( buf, CG_ConfigString( CS_FLAGSTATUS ), sizeof( buf ) - 1 );
-	buf[sizeof( buf ) - 1] = '\0';
-	p = buf;
-
-	if ( cgs.gametype == GT_1FCTF ) {
-		if ( strlen( buf ) < 4 ) {
-			return;
-		}
-		cgs.flagStatus = atoi( p );
-		sp = strstr( p, " " );
-		if ( !sp ) return;
-		p = sp + 1;
-		cgs.neutralFlagCarrier = atoi( p );
-		sp = strstr( p, " " );
-		if ( !sp ) return;
-		p = sp + 1;
-		cgs.redFlagLoc = atoi( p );
-		cgs.neutralFlagLoc = cgs.redFlagLoc;
-		sp = strstr( p, " " );
-		if ( !sp ) return;
-		p = sp + 1;
-		cgs.blueFlagLoc = atoi( p );
-	} else {
-		if ( strlen( buf ) < 8 ) {
-			return;
-		}
-		cgs.redflag = atoi( p );
-		sp = strstr( p, " " );
-		if ( !sp ) return;
-		p = sp + 1;
-		cgs.redFlagCarrier = atoi( p );
-		sp = strstr( p, " " );
-		if ( !sp ) return;
-		p = sp + 1;
-		cgs.blueflag = atoi( p );
-		sp = strstr( p, " " );
-		if ( !sp ) return;
-		p = sp + 1;
-		cgs.blueFlagCarrier = atoi( p );
-		sp = strstr( p, " " );
-		if ( !sp ) return;
-		p = sp + 1;
-		cgs.redFlagLoc = atoi( p );
-		sp = strstr( p, " " );
-		if ( !sp ) return;
-		p = sp + 1;
-		cgs.blueFlagLoc = atoi( p );
-	}
-}
-
-void CG_ParsePaused( void ) {
-	int val = atoi( CG_ConfigString( CS_PAUSED ) );
-
-	if ( val == 2 ) {
-		if ( cgs.loadingStage > 2 ) {
-			trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
-		}
-		cg.paused = 2;
-		cg.pauseResumeTime = cg.time + 5000;
-	}
-	if ( val == 1 ) {
-		if ( cgs.loadingStage > 2 ) {
-			trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
-		}
-		cg.paused = 1;
-		cg.pauseResumeTime = cg.time;
-	}
-	if ( val == 0 ) {
-		cg.paused = 0;
-	}
-}
-
-void CG_ParseMatchMode( void ) {
-	int val = atoi( CG_ConfigString( CS_MATCHMODE ) );
-	if ( cgs.loadingStage > 2 ) {
-		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
-	}
-	cgs.matchMode = val;
-	if ( val == 3 ) {
-		cg.showScores = qfalse;
-	}
-}
-
-void CG_ParseLockedTeams( void ) {
-	int val = atoi( CG_ConfigString( CS_LOCKEDTEAMS ) );
-	if ( cgs.loadingStage > 2 ) {
-		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
-	}
-	cgs.lockedTeams = val ? qtrue : qfalse;
-}
-
-void CG_ParseCoaching( void ) {
-	int val = atoi( CG_ConfigString( CS_COACHING ) );
-	if ( cgs.loadingStage > 2 ) {
-		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
-	}
-	cgs.coaching = val ? qtrue : qfalse;
-}
-
 void CG_ParseCTFSInfo( void ) {
 	const char	*info;
 	int			type;
@@ -667,6 +563,61 @@ static void CG_ParseWarmup( void ) {
 	cg.warmup = warmup;
 }
 
+void CG_ParseFlagStatus( void ) {
+	char	buf[64];
+	int		val;
+	char	*p;
+
+	strncpy( buf, CG_ConfigString( CS_FLAGSTATUS ), sizeof( buf ) );
+	p = buf;
+
+	if ( cgs.gametype == GT_1FCTF ) {
+		if ( strlen( buf ) < 4 ) {
+			return;
+		}
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.flagStatus = val;
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.neutralFlagCarrier = val;
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.redFlagLoc = val;
+	} else {
+		if ( strlen( buf ) < 8 ) {
+			return;
+		}
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.redflag = val;
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.redFlagCarrier = val;
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.blueflag = val;
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.blueFlagCarrier = val;
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.redFlagLoc = val;
+		val = atoi( p );
+		p = strstr( p, " " );
+		p++;
+		cgs.blueFlagLoc = val;
+	}
+}
+
 /*
 ================
 CG_SetConfigValues
@@ -734,6 +685,75 @@ void CG_ShaderStateChanged(void) {
 	}
 }
 
+static void CG_PauseGame( void ) {
+	if ( cgs.loadingStage > 2 ) {
+		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
+	}
+	cg.paused = 1;
+	cg.pauseResumeTime = cg.time;
+}
+
+static void CG_PauseCountdown( void ) {
+	if ( cgs.loadingStage > 2 ) {
+		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
+	}
+	cg.paused = 2;
+	cg.pauseResumeTime = cg.time + 5000;
+}
+
+static void CG_UnpauseGame( void ) {
+	cg.paused = 0;
+}
+
+void CG_ParsePaused( void ) {
+	int val = atoi( CG_ConfigString( CS_PAUSED ) );
+
+	if ( val == 2 ) {
+		CG_PauseCountdown();
+	}
+	if ( val == 1 ) {
+		CG_PauseGame();
+	}
+	if ( val == 0 ) {
+		CG_UnpauseGame();
+	}
+}
+
+void CG_ParseMatchMode( void ) {
+	int val = atoi( CG_ConfigString( CS_MATCHMODE ) );
+	if ( cgs.loadingStage > 2 ) {
+		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
+	}
+	cgs.matchMode = val;
+	if ( val == 3 ) {
+		cg.showScores = qfalse;
+	}
+}
+
+void CG_ParseLockedTeams( void ) {
+	int val = atoi( CG_ConfigString( CS_LOCKEDTEAMS ) );
+	if ( cgs.loadingStage > 2 ) {
+		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
+	}
+	if ( val ) {
+		cgs.lockedTeams = qtrue;
+	} else {
+		cgs.lockedTeams = qfalse;
+	}
+}
+
+void CG_ParseCoaching( void ) {
+	int val = atoi( CG_ConfigString( CS_COACHING ) );
+	if ( cgs.loadingStage > 2 ) {
+		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
+	}
+	if ( val ) {
+		cgs.coaching = qtrue;
+	} else {
+		cgs.coaching = qfalse;
+	}
+}
+
 /*
 ================
 CG_ConfigStringModified
@@ -764,6 +784,15 @@ static void CG_ConfigStringModified( void ) {
 		cgs.scores1 = atoi( str );
 	} else if ( num == CS_SCORES2 ) {
 		cgs.scores2 = atoi( str );
+	} else if ( num == CS_TIMER ) {
+		const char *tinfo = CG_ConfigString( CS_TIMER );
+		if ( strlen( tinfo ) <= 0 ) {
+			cg.ctfsRoundEndTime = 0;
+			cg.ctfsRoundDuration = 0;
+		} else {
+			cg.ctfsRoundDuration = 1000 * atoi( Info_ValueForKey( tinfo, "duration" ) );
+			cg.ctfsRoundEndTime = atoi( Info_ValueForKey( tinfo, "start" ) ) + cg.ctfsRoundDuration;
+		}
 	} else if ( num == CS_LEVEL_START_TIME ) {
 		cgs.levelStartTime = atoi( str );
 	} else if ( num == CS_VOTE_TIME ) {
@@ -799,14 +828,7 @@ static void CG_ConfigStringModified( void ) {
 		if ( cg.intermissionStarted == 1 || cg.intermissionStarted == 3 ) {
 			trap_S_StartLocalSound( cgs.media.gongSound, CHAN_ANNOUNCER );
 		}
-	} else if ( num == CS_TIMER ) {
-		const char *tinfo = CG_ConfigString( CS_TIMER );
-		if ( strlen( tinfo ) <= 0 ) {
-			cg.ctfsRoundEndTime = 0;
-			cg.ctfsRoundDuration = 0;
-		} else {
-			cg.ctfsRoundDuration = 1000 * atoi( Info_ValueForKey( tinfo, "duration" ) );
-			cg.ctfsRoundEndTime = atoi( Info_ValueForKey( tinfo, "start" ) ) + cg.ctfsRoundDuration;
+		if ( cg.intermissionStarted == 2 ) {
 		}
 	} else if ( num >= CS_MODELS && num < CS_MODELS+MAX_MODELS ) {
 		cgs.gameModels[ num-CS_MODELS ] = trap_R_RegisterModel( str );

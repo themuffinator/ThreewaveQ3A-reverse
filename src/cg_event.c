@@ -718,8 +718,25 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 			if ( item->giType == IT_POWERUP || item->giType == IT_TEAM) {
 				trap_S_StartSound (NULL, es->number, CHAN_AUTO,	cgs.media.n_healthSound );
 				if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) && es->number == cg.snap->ps.clientNum ) {
-					if ( item->giTag >= PW_STRENGTH && item->giTag <= PW_GRAPPLE_RUNE ) {
+					switch ( item->giTag ) {
+					case PW_STRENGTH:
 						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
+						break;
+					case PW_HASTE_RUNE:
+						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
+						break;
+					case PW_REGEN_RUNE:
+						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
+						break;
+					case PW_RESISTANCE:
+						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
+						break;
+					case PW_VAMPIRE:
+						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
+						break;
+					case PW_GRAPPLE_RUNE:
+						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
+						break;
 					}
 				}
 			} else if (item->giType == IT_PERSISTANT_POWERUP) {
@@ -910,7 +927,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 
 	case EV_COIN_BOUNCE:
 		DEBUGNAME("EV_COIN_BOUNCE");
-		trap_S_StartSound( NULL, es->number, CHAN_AUTO, trap_S_RegisterSound( "sound/items/small_coin.wav", qfalse ) );
+		trap_S_StartSound( NULL, es->number, CHAN_AUTO, trap_S_RegisterSound( bg_itemlist[47].pickup_sound, qfalse ) );
 		break;
 
 #ifdef MISSIONPACK

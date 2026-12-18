@@ -2229,7 +2229,6 @@ void CG_Player( centity_t *cent ) {
 	int				renderfx;
 	qboolean		shadow;
 	float			shadowPlane;
-	float			*col;
 #ifdef MISSIONPACK
 	refEntity_t		skull;
 	refEntity_t		powerup;
@@ -2309,11 +2308,14 @@ void CG_Player( centity_t *cent ) {
 	legs.renderfx = renderfx;
 	VectorCopy (legs.origin, legs.oldorigin);	// don't positionally lerp at all
 
-	col = CG_GetClientColor( clientNum, 3 );
-	legs.shaderRGBA[0] = (byte)( col[0] * 255 );
-	legs.shaderRGBA[1] = (byte)( col[1] * 255 );
-	legs.shaderRGBA[2] = (byte)( col[2] * 255 );
-	legs.shaderRGBA[3] = (byte)( col[3] * 255 );
+	{
+		float	*col = CG_GetClientColor( clientNum, 3 );
+
+		legs.shaderRGBA[0] = (byte)( col[0] * 255 );
+		legs.shaderRGBA[1] = (byte)( col[1] * 255 );
+		legs.shaderRGBA[2] = (byte)( col[2] * 255 );
+		legs.shaderRGBA[3] = (byte)( col[3] * 255 );
+	}
 
 	CG_AddRefEntityWithPowerups( &legs, &cent->currentState, ci->team );
 
@@ -2339,11 +2341,14 @@ void CG_Player( centity_t *cent ) {
 	torso.shadowPlane = shadowPlane;
 	torso.renderfx = renderfx;
 
-	col = CG_GetClientColor( clientNum, 2 );
-	torso.shaderRGBA[0] = (byte)( col[0] * 255 );
-	torso.shaderRGBA[1] = (byte)( col[1] * 255 );
-	torso.shaderRGBA[2] = (byte)( col[2] * 255 );
-	torso.shaderRGBA[3] = (byte)( col[3] * 255 );
+	{
+		float	*col = CG_GetClientColor( clientNum, 2 );
+
+		torso.shaderRGBA[0] = (byte)( col[0] * 255 );
+		torso.shaderRGBA[1] = (byte)( col[1] * 255 );
+		torso.shaderRGBA[2] = (byte)( col[2] * 255 );
+		torso.shaderRGBA[3] = (byte)( col[3] * 255 );
+	}
 
 	CG_AddRefEntityWithPowerups( &torso, &cent->currentState, ci->team );
 
@@ -2567,11 +2572,14 @@ void CG_Player( centity_t *cent ) {
 	head.shadowPlane = shadowPlane;
 	head.renderfx = renderfx;
 
-	col = CG_GetClientColor( clientNum, 1 );
-	head.shaderRGBA[0] = (byte)( col[0] * 255 );
-	head.shaderRGBA[1] = (byte)( col[1] * 255 );
-	head.shaderRGBA[2] = (byte)( col[2] * 255 );
-	head.shaderRGBA[3] = (byte)( col[3] * 255 );
+	{
+		float	*col = CG_GetClientColor( clientNum, 1 );
+
+		head.shaderRGBA[0] = (byte)( col[0] * 255 );
+		head.shaderRGBA[1] = (byte)( col[1] * 255 );
+		head.shaderRGBA[2] = (byte)( col[2] * 255 );
+		head.shaderRGBA[3] = (byte)( col[3] * 255 );
+	}
 
 	CG_AddRefEntityWithPowerups( &head, &cent->currentState, ci->team );
 
@@ -2742,20 +2750,21 @@ float *CG_GetClientColor( int clientNum, int part ) {
 		if ( clientNum == cg.clientNum ) {
 			if ( strlen( color.string ) > 1 ) {
 				return CG_ColorFromPromodeString( part, color.string );
+			} else {
+				return CG_DefaultTeamColor( part, TEAM_RED );
 			}
-			return CG_DefaultTeamColor( part, TEAM_RED );
 		} else {
 			if ( strlen( cg_enemyColors.string ) > 1 ) {
 				return CG_ColorFromPromodeString( part, cg_enemyColors.string );
+			} else {
+				return CG_DefaultTeamColor( part, TEAM_BLUE );
 			}
-			return CG_DefaultTeamColor( part, TEAM_BLUE );
 		}
 	}
 
 	if ( ci->team == TEAM_RED ) {
 		return CG_DefaultTeamColor( part, TEAM_RED );
-	}
-	if ( ci->team == TEAM_BLUE ) {
+	} else if ( ci->team == TEAM_BLUE ) {
 		return CG_DefaultTeamColor( part, TEAM_BLUE );
 	}
 	return pmWhite;
