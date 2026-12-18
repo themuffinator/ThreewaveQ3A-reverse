@@ -51,47 +51,12 @@ static int lastUnbalancedMsgTime = 0;
 
 //======================================================================
 
-static qboolean G_IsRuneClassname( const char *classname ) {
-	if ( !classname ) {
-		return qfalse;
-	}
-	if ( !strcmp( classname, "item_str_cctf" ) ||
-		 !strcmp( classname, "item_hst_cctf" ) ||
-		 !strcmp( classname, "item_res_cctf" ) ||
-		 !strcmp( classname, "item_reg_cctf" ) ||
-		 !strcmp( classname, "item_vmp_cctf" ) ||
-		 !strcmp( classname, "item_grp_cctf" ) ) {
-		return qtrue;
-	}
-	return qfalse;
-}
-
-static qboolean G_IsRuneItem( const gitem_t *item ) {
-	if ( !item ) {
-		return qfalse;
-	}
-	if ( item->giType != IT_POWERUP ) {
-		return qfalse;
-	}
-	if ( item->giTag >= PW_STRENGTH && item->giTag <= PW_GRAPPLE_RUNE ) {
-		return qtrue;
-	}
-	return qfalse;
-}
-
 void G_PrintClient( gentity_t *ent, const char *cmd ) {
-	if ( !ent || !ent->client ) {
-		return;
-	}
 	if ( ent->client->lastMessageTime && ent->client->lastMessageTime > level.time ) {
 		return;
 	}
-	ent->client->lastMessageTime = level.time + 3000;
 	trap_SendServerCommand( ent - g_entities, cmd );
-}
-
-void G_MaybeSpawnRune( const vec3_t origin ) {
-	(void)origin;
+	ent->client->lastMessageTime = level.time + 3000;
 }
 
 /*
@@ -102,17 +67,20 @@ G_BonusQuadWarningThink
 void G_BonusQuadWarningThink( gentity_t *ent ) {
 	int sound;
 
-	if ( ent->item->giTag == PW_QUAD ) {
+	switch ( ent->item->giTag ) {
+	case PW_QUAD:
 		sound = G_SoundIndex( "sound/items/quadin10.wav" );
-		if ( ent == level.bonusQuadRed ) {
+		if ( level.bonusQuadRed == ent ) {
 			trap_SendServerCommand( -1, "cp \"Bonus quad to losing ^1RED^7 team\nin ^310 seconds^7!\n\"" );
 			trap_SendServerCommand( -1, "print \"Bonus quad to losing ^1RED^7 team in ^310 seconds^7!\n\"" );
-		} else if ( ent == level.bonusQuadBlue ) {
+		} else if ( level.bonusQuadBlue == ent ) {
 			trap_SendServerCommand( -1, "cp \"Bonus quad to losing ^4BLUE^7 team\nin ^310 seconds^7!\n\"" );
 			trap_SendServerCommand( -1, "print \"Bonus quad to losing ^4BLUE^7 team in ^310 seconds^7!\n\"" );
 		}
-	} else {
+		break;
+	default:
 		sound = G_SoundIndex( "sound/world/buzzer.wav" );
+		break;
 	}
 
 	G_GlobalSound( ent, CHAN_ITEM, sound );
@@ -162,11 +130,16 @@ int Pickup_Powerup( gentity_t *ent, gentity_t *other ) {
 			runeTag = PW_GRAPPLE_RUNE;
 		}
 
-		if ( G_IsRuneClassname( ent->classname ) ) {
+		if ( !strcmp( ent->classname, "item_str_cctf" ) ||
+			 !strcmp( ent->classname, "item_hst_cctf" ) ||
+			 !strcmp( ent->classname, "item_res_cctf" ) ||
+			 !strcmp( ent->classname, "item_reg_cctf" ) ||
+			 !strcmp( ent->classname, "item_vmp_cctf" ) ||
+			 !strcmp( ent->classname, "item_grp_cctf" ) ) {
 			for ( i = 0; i < level.maxclients; i++ ) {
-				gentity_t *clEnt = &g_entities[i];
-				if ( clEnt->client && clEnt->client->ps.powerups[runeTag] == -666 ) {
-					clEnt->client->ps.powerups[runeTag] = 0;
+				gclient_t *cl = g_entities[i].client;
+				if ( cl && cl->ps.powerups[runeTag] == -666 ) {
+					cl->ps.powerups[runeTag] = 0;
 				}
 			}
 			return -1;
@@ -581,7 +554,7 @@ int Pickup_Armor( gentity_t *ent, gentity_t *other ) {
 		if ( qty == 50 && stats[STAT_ARMOR_TYPE] < 1 ) {
 			stats[STAT_ARMOR] = (int)( 0.5f * stats[STAT_ARMOR] );
 			stats[STAT_ARMOR_TYPE] = 1;
-			if ( stats[STAT_ARMOR] > (int)( 1.0f * stats[STAT_MAX_HEALTH] ) ) {
+			if ( stats[STAT_ARMOR] > 1.0f * stats[STAT_MAX_HEALTH] ) {
 				return RESPAWN_ARMOR;
 			}
 		}
@@ -594,7 +567,7 @@ int Pickup_Armor( gentity_t *ent, gentity_t *other ) {
 				stats[STAT_ARMOR] = (int)( 0.75f * stats[STAT_ARMOR] );
 			}
 			stats[STAT_ARMOR_TYPE] = 2;
-			if ( stats[STAT_ARMOR] > (int)( 2.0f * stats[STAT_MAX_HEALTH] ) ) {
+			if ( stats[STAT_ARMOR] > 2.0f * stats[STAT_MAX_HEALTH] ) {
 				return RESPAWN_ARMOR;
 			}
 		}
@@ -631,14 +604,27 @@ int Pickup_Armor( gentity_t *ent, gentity_t *other ) {
 			stats[STAT_ARMOR] = maxArmor;
 		}
 		return RESPAWN_ARMOR;
-	}
+	} else {
+		other->client->ps.stats[STAT_ARMOR] += ent->item->quantity;
+		if ( other->client->ps.stats[STAT_ARMOR] > other->client->ps.stats[STAT_MAX_HEALTH] * 2 ) {
+			other->client->ps.stats[STAT_ARMOR] = other->client->ps.stats[STAT_MAX_HEALTH] * 2;
+		}
 
-	other->client->ps.stats[STAT_ARMOR] += ent->item->quantity;
-	if ( other->client->ps.stats[STAT_ARMOR] > other->client->ps.stats[STAT_MAX_HEALTH] * 2 ) {
-		other->client->ps.stats[STAT_ARMOR] = other->client->ps.stats[STAT_MAX_HEALTH] * 2;
+		return RESPAWN_ARMOR;
 	}
 
 	return RESPAWN_ARMOR;
+}
+
+//======================================================================
+
+void RespawnRune( gentity_t *ent ) {
+	ent->r.contents = CONTENTS_TRIGGER;
+	ent->s.eFlags &= ~EF_NODRAW;
+	ent->r.svFlags &= ~SVF_NOCLIENT;
+	trap_LinkEntity( ent );
+	ent->nextthink = level.time + 60000;
+	ent->think = FinishSpawningRune;
 }
 
 //======================================================================
@@ -651,6 +637,7 @@ RespawnItem
 void RespawnItem( gentity_t *ent ) {
 	// Portal silly quad respawn logic
 	if ( ent->item->giTag == PW_SILLYQUAD && g_gametype.integer == GT_PORTAL ) {
+		int r;
 		ent->nextthink = level.time + 3000;
 		if ( lastSillyQuad == ent ) {
 			return;
@@ -658,7 +645,8 @@ void RespawnItem( gentity_t *ent ) {
 		if ( numSillyQuads >= 1 ) {
 			return;
 		}
-		if ( ( (int)( random() * 10.0f ) % 2 ) == 0 ) {
+		r = (int)( random() * 10.0f ) % 2;
+		if ( r == 0 ) {
 			return;
 		}
 		lastSillyQuad = ent;
@@ -767,13 +755,13 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace) {
 	if ( !BG_CanItemBeGrabbed( g_gametype.integer, &ent->s, &other->client->ps, level.isLithium ) ) {
 		if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && ent->item->giType == IT_POWERUP ) {
 			gclient_t *cl = other->client;
-			qboolean hasRune = ( cl->ps.powerups[PW_STRENGTH] > 0 ||
-								 cl->ps.powerups[PW_HASTE_RUNE] > 0 ||
-								 cl->ps.powerups[PW_REGEN_RUNE] > 0 ||
-								 cl->ps.powerups[PW_RESISTANCE] > 0 ||
-								 cl->ps.powerups[PW_VAMPIRE] > 0 ||
-								 cl->ps.powerups[PW_GRAPPLE_RUNE] > 0 );
-			if ( !hasRune && cl->runeCooldownTime < level.time ) {
+			if ( !( cl->ps.powerups[PW_STRENGTH] > 0 ||
+					cl->ps.powerups[PW_HASTE_RUNE] > 0 ||
+					cl->ps.powerups[PW_REGEN_RUNE] > 0 ||
+					cl->ps.powerups[PW_RESISTANCE] > 0 ||
+					cl->ps.powerups[PW_VAMPIRE] > 0 ||
+					cl->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) &&
+				 cl->runeCooldownTime < level.time ) {
 				if ( g_runerepick.integer ) {
 					G_PrintClient( other, va( "print \"You can't pick up a rune you dropped for %d seconds.\n\"", 5 ) );
 				} else {
@@ -860,7 +848,11 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace) {
 	}
 
 	// powerup pickups are global broadcasts (except CCTF runes)
-	if ( !( ( g_gametype.integer == GT_CCTF || level.isLithium ) && G_IsRuneItem( ent->item ) ) ) {
+	if ( !( ( g_gametype.integer == GT_CCTF || level.isLithium ) &&
+			ent->item->giType == IT_POWERUP &&
+			( ent->item->giTag == PW_STRENGTH || ent->item->giTag == PW_HASTE_RUNE ||
+			  ent->item->giTag == PW_RESISTANCE || ent->item->giTag == PW_REGEN_RUNE ||
+			  ent->item->giTag == PW_VAMPIRE || ent->item->giTag == PW_GRAPPLE_RUNE ) ) ) {
 		if ( ent->item->giType == IT_POWERUP || ent->item->giType == IT_TEAM ) {
 			gentity_t	*te;
 
@@ -940,12 +932,13 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace) {
 		ent->think = G_BonusQuadWarningThink;
 		trap_LinkEntity( ent );
 		return;
-	} else if ( ent->item->giTag == PW_SILLYQUAD && ent->item->giType == IT_POWERUP &&
-				g_gametype.integer == GT_PORTAL ) {
-		ent->nextthink = level.time + 3000;
-		ent->think = RespawnItem;
 	} else {
-		ent->nextthink = level.time + respawn * 1000;
+		if ( ent->item->giTag == PW_SILLYQUAD && ent->item->giType == IT_POWERUP &&
+			 g_gametype.integer == GT_PORTAL ) {
+			ent->nextthink = level.time + 3000;
+		} else {
+			ent->nextthink = level.time + respawn * 1000;
+		}
 		ent->think = RespawnItem;
 	}
 	trap_LinkEntity( ent );
@@ -1007,10 +1000,10 @@ gentity_t *LaunchItem( gitem_t *item, vec3_t origin, vec3_t velocity ) {
 
 static void DroppedItem_EnableOwnerTouch( gentity_t *ent ) {
 	ent->s.clientNum = -1;
-	if ( ent->item->giType == IT_WEAPON ) {
-		ent->s.modelindex2 = 0;
-	} else {
+	if ( ent->item->giType != IT_WEAPON ) {
 		ent->s.modelindex2 = 1;
+	} else {
+		ent->s.modelindex2 = 0;
 	}
 
 	if ( ent->item->giType == IT_TEAM ) {
@@ -1093,6 +1086,7 @@ void Drop_Coins( gentity_t *ent, int damage ) {
 	int drop;
 	int count;
 	int yawStep;
+	float pct;
 	gitem_t *coinItem;
 	vec3_t angles, velocity, origin;
 	gentity_t *dropped;
@@ -1103,26 +1097,28 @@ void Drop_Coins( gentity_t *ent, int damage ) {
 		damage = 100;
 	}
 
-	drop = (int)( ( (float)damage / 100.0f ) * ent->client->ps.stats[STAT_COINS] ) / 2;
+	pct = (float)damage / 100.0f;
+	drop = (int)( pct * ent->client->ps.stats[STAT_COINS] );
+	drop /= 2;
 	ent->client->ps.stats[STAT_COINS] -= drop;
 	ScorePlum( ent, ent->r.currentOrigin, -drop );
-	ent->client->ps.persistant[PERS_SCORE] -= drop;
+	ent->client->ps.persistant[PERS_SCORE] += -drop;
 	CalculateRanks();
 
 	while ( drop > 0 && count < 10 ) {
 		count++;
 		if ( drop >= 50 ) {
 			drop -= 50;
-			coinItem = BG_FindItem( "THE coin" );
+			coinItem = &bg_itemlist[49];
 		} else if ( drop >= 10 ) {
 			drop -= 10;
-			coinItem = BG_FindItem( "Good enough coin" );
+			coinItem = &bg_itemlist[48];
+		} else if ( drop >= 1 ) {
+			drop -= 1;
+			coinItem = &bg_itemlist[47];
 		} else {
 			drop -= 1;
-			coinItem = BG_FindItem( "Worthless coin" );
-		}
-		if ( !coinItem ) {
-			break;
+			coinItem = &bg_itemlist[47];
 		}
 
 		VectorCopy( ent->s.apos.trBase, angles );
@@ -1227,7 +1223,13 @@ gentity_t *Drop_Rune( gentity_t *ent, gitem_t *item, float angle ) {
 	} else {
 		AngleVectors( angles, velocity, NULL, NULL );
 		VectorScale( velocity, (float)speed, velocity );
-		velocity[2] += 200.0f + crandom() * 50.0f;
+		if ( angle != 0.0f ) {
+			velocity[2] += 200.0f + crandom() * 50.0f;
+		} else {
+			velocity[0] *= 5.0f;
+			velocity[1] *= 5.0f;
+			velocity[2] *= 0.0f;
+		}
 	}
 
 	te = G_TempEntity( ent->client->ps.origin, EV_GENERAL_SOUND );
@@ -1242,10 +1244,13 @@ void FinishSpawningRune( gentity_t *ent ) {
 	vec3_t		dest;
 	vec3_t		spawnOrigin, spawnAngles;
 	vec3_t		velocity;
+	int			rnd;
 	int			team;
+	int			state;
+	gentity_t	*spot;
 	int			i, dupCount;
 
-	team = ( rand() % 2 ) ? TEAM_BLUE : TEAM_RED;
+	rnd = rand() % 2;
 
 	VectorSet( ent->r.mins, -ITEM_RADIUS, -ITEM_RADIUS, -ITEM_RADIUS );
 	VectorSet( ent->r.maxs, ITEM_RADIUS, ITEM_RADIUS, ITEM_RADIUS );
@@ -1258,9 +1263,19 @@ void FinishSpawningRune( gentity_t *ent ) {
 	ent->touch = Touch_Item;
 	ent->use = Use_Item;
 
-	if ( G_IsRuneClassname( ent->classname ) ) {
-		SelectCTFSpawnPoint( (team_t)team, TEAM_ACTIVE, spawnOrigin, spawnAngles, NULL );
-		VectorCopy( spawnOrigin, ent->s.origin );
+	if ( !strcmp( ent->classname, "item_str_cctf" ) ||
+		 !strcmp( ent->classname, "item_res_cctf" ) ||
+		 !strcmp( ent->classname, "item_hst_cctf" ) ||
+		 !strcmp( ent->classname, "item_reg_cctf" ) ||
+		 !strcmp( ent->classname, "item_vmp_cctf" ) ||
+		 !strcmp( ent->classname, "item_grp_cctf" ) ) {
+		team = ( rnd == 0 ) ? TEAM_RED : TEAM_BLUE;
+		state = TEAM_ACTIVE;
+		spot = SelectCTFSpawnPoint( (team_t)team, (playerTeamStateState_t)state, spawnOrigin, spawnAngles, NULL );
+		(void)spot;
+		ent->s.origin[0] = spawnOrigin[0];
+		ent->s.origin[1] = spawnOrigin[1];
+		ent->s.origin[2] = spawnOrigin[2];
 	}
 
 	if ( ent->spawnflags & 1 ) {
@@ -1315,35 +1330,36 @@ void FinishSpawningRune( gentity_t *ent ) {
 static qboolean FinishSpawningRuneInitial( gentity_t *ent, vec3_t spawnOrigin ) {
 	vec3_t angles, velocity;
 
-	if ( !G_IsRuneItem( ent->item ) ) {
-		return qfalse;
+	if ( ent->item->giTag == PW_STRENGTH || ent->item->giTag == PW_HASTE_RUNE ||
+		 ent->item->giTag == PW_RESISTANCE || ent->item->giTag == PW_REGEN_RUNE ||
+		 ent->item->giTag == PW_VAMPIRE || ent->item->giTag == PW_GRAPPLE_RUNE ) {
+		ent->nextthink = level.time + 60000;
+		ent->think = FinishSpawningRune;
+
+		G_SetOrigin( ent, spawnOrigin );
+		ent->s.pos.trType = TR_GRAVITY;
+		ent->s.pos.trTime = level.time;
+
+		angles[0] = (float)( rand() + ( ( runeSpawnDir * 90 ) % 360 ) );
+		angles[1] = (float)( rand() + ( ( runeSpawnDir * 90 ) % 360 ) );
+		angles[2] = (float)( rand() + ( ( runeSpawnDir * 90 ) % 360 ) );
+		AngleVectors( angles, velocity, NULL, NULL );
+
+		velocity[0] = (float)( ( rand() % 100 ) + 25 );
+		velocity[1] = (float)( ( rand() % 100 ) + 25 );
+		velocity[2] = (float)( ( rand() % 100 ) + 100 );
+		if ( runeSpawnDir > 1 ) {
+			velocity[0] *= -1.0f;
+			velocity[1] *= -1.0f;
+		}
+		runeSpawnDir++;
+
+		VectorCopy( velocity, ent->s.pos.trDelta );
+		ent->flags = FL_DROPPED_ITEM;
+		trap_LinkEntity( ent );
+		return qtrue;
 	}
-
-	ent->nextthink = level.time + 60000;
-	ent->think = FinishSpawningRune;
-
-	G_SetOrigin( ent, spawnOrigin );
-	ent->s.pos.trType = TR_GRAVITY;
-	ent->s.pos.trTime = level.time;
-
-	angles[0] = (float)( ( ( runeSpawnDir * 90 ) % 360 ) + rand() );
-	angles[1] = (float)( ( ( runeSpawnDir * 90 ) % 360 ) + rand() );
-	angles[2] = (float)( ( ( runeSpawnDir * 90 ) % 360 ) + rand() );
-	AngleVectors( angles, velocity, NULL, NULL );
-
-	velocity[0] = (float)( ( rand() % 100 ) + 25 );
-	velocity[1] = (float)( ( rand() % 100 ) + 25 );
-	velocity[2] = (float)( ( rand() % 100 ) + 100 );
-	if ( runeSpawnDir > 1 ) {
-		velocity[0] = -velocity[0];
-		velocity[1] = -velocity[1];
-	}
-	runeSpawnDir++;
-
-	VectorCopy( velocity, ent->s.pos.trDelta );
-	ent->flags = FL_DROPPED_ITEM;
-	trap_LinkEntity( ent );
-	return qtrue;
+	return qfalse;
 }
 
 static qboolean FinishSpawningPowerupCCTF( gentity_t *ent ) {
@@ -1417,20 +1433,35 @@ void FinishSpawningItem( gentity_t *ent ) {
 		ent->s.clientNum = -1;
 	}
 
-	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && G_IsRuneClassname( ent->classname ) ) {
+	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) &&
+		 ( !strcmp( ent->classname, "item_str_cctf" ) ||
+		   !strcmp( ent->classname, "item_res_cctf" ) ||
+		   !strcmp( ent->classname, "item_hst_cctf" ) ||
+		   !strcmp( ent->classname, "item_reg_cctf" ) ||
+		   !strcmp( ent->classname, "item_vmp_cctf" ) ||
+		   !strcmp( ent->classname, "item_grp_cctf" ) ) ) {
 		gentity_t *spot;
 		const char *flagClass;
 		gentity_t *flagEnt;
 
 		if ( g_fixedRunes.integer && ( !g_runes.integer ) == 2 ) {
-			if ( !strcmp( ent->classname, "item_hst_cctf" ) ||
-				 !strcmp( ent->classname, "item_reg_cctf" ) ||
-				 !strcmp( ent->classname, "item_grp_cctf" ) ||
-				 !strcmp( ent->classname, "item_vmp_cctf" ) ) {
+			if ( !strcmp( ent->classname, "item_hst_cctf" ) ) {
 				runeTeam = TEAM_RED;
-			} else if ( !strcmp( ent->classname, "item_str_cctf" ) ||
-						!strcmp( ent->classname, "item_res_cctf" ) ) {
+			}
+			if ( !strcmp( ent->classname, "item_reg_cctf" ) ) {
+				runeTeam = TEAM_RED;
+			}
+			if ( !strcmp( ent->classname, "item_grp_cctf" ) ) {
+				runeTeam = TEAM_RED;
+			}
+			if ( !strcmp( ent->classname, "item_str_cctf" ) ) {
 				runeTeam = TEAM_BLUE;
+			}
+			if ( !strcmp( ent->classname, "item_res_cctf" ) ) {
+				runeTeam = TEAM_BLUE;
+			}
+			if ( !strcmp( ent->classname, "item_vmp_cctf" ) ) {
+				runeTeam = TEAM_RED;
 			}
 		} else {
 			if ( level.lastRuneTeam == -1 ) {
@@ -1462,7 +1493,7 @@ void FinishSpawningItem( gentity_t *ent ) {
 		flagEnt = G_Find( NULL, FOFS(classname), flagClass );
 		if ( flagEnt ) {
 			VectorCopy( flagEnt->s.origin, spawnOrigin );
-		} else if ( spot ) {
+		} else {
 			VectorCopy( spot->s.origin, spawnOrigin );
 		}
 		VectorCopy( spawnOrigin, ent->s.origin );
@@ -1502,6 +1533,8 @@ void FinishSpawningItem( gentity_t *ent ) {
 			if ( FinishSpawningRuneInitial( ent, spawnOrigin ) ) {
 				return;
 			}
+		}
+		if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
 			if ( FinishSpawningPowerupCCTF( ent ) ) {
 				return;
 			}
@@ -1717,6 +1750,13 @@ void G_SpawnItem (gentity_t *ent, gitem_t *item) {
 
 	if ( g_gametype.integer == GT_PORTAL && item->giTag == PW_SILLYQUAD ) {
 		totalSillyQuads++;
+	}
+
+	if ( g_gametype.integer == GT_CTFS ) {
+		if ( ( level.roundNumber % 2 ) == 0 && item->giTag == PW_BLUEFLAG ) {
+		}
+		if ( ( level.roundNumber % 2 ) == 1 && item->giTag == PW_REDFLAG ) {
+		}
 	}
 
 	ent->item = item;

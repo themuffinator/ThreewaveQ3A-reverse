@@ -92,14 +92,18 @@ PM_StartTorsoAnim
 ===================
 */
 static void PM_StartTorsoAnim( int anim ) {
-	if ( pm->ps->pm_type != PM_FREEZE_WEAPONS && pm->ps->pm_type >= PM_DEAD ) {
+	if ( pm->ps->pm_type == PM_FREEZE_WEAPONS ) {
+		// allow animations while weapons frozen
+	} else if ( pm->ps->pm_type >= PM_DEAD ) {
 		return;
 	}
 	pm->ps->torsoAnim = ( ( pm->ps->torsoAnim & ANIM_TOGGLEBIT ) ^ ANIM_TOGGLEBIT )
 		| anim;
 }
 static void PM_StartLegsAnim( int anim ) {
-	if ( pm->ps->pm_type != PM_FREEZE_WEAPONS && pm->ps->pm_type >= PM_DEAD ) {
+	if ( pm->ps->pm_type == PM_FREEZE_WEAPONS ) {
+		// allow animations while weapons frozen
+	} else if ( pm->ps->pm_type >= PM_DEAD ) {
 		return;
 	}
 	if ( pm->ps->legsTimer > 0 ) {
@@ -228,25 +232,27 @@ static void PM_Friction( void ) {
 	vel[1] = vel[1] * newspeed;
 	vel[2] = vel[2] * newspeed;
 
-	if ( pm->pmFixes && !( pm->ps->pm_flags & PMF_GRAPPLE_PULL ) && ( pm->ps->pm_flags & PMF_GRAPPLE_RELEASE ) ) {
-		vec3_t hvel;
-		float hlen;
+	if ( pm->pmFixes ) {
+		if ( !( pm->ps->pm_flags & PMF_GRAPPLE_PULL ) && ( pm->ps->pm_flags & PMF_GRAPPLE_RELEASE ) ) {
+			vec3_t hvel;
+			float hlen;
 
-		hvel[0] = vel[0];
-		hvel[1] = vel[1];
-		hvel[2] = 0;
-		hlen = VectorLength( hvel );
-		if ( hlen > 550.0f ) {
-			vel[0] *= 550.0f / hlen;
-			vel[1] *= 550.0f / hlen;
+			hvel[0] = vel[0];
+			hvel[1] = vel[1];
+			hvel[2] = 0;
+			hlen = VectorLength( hvel );
+			if ( hlen > 550.0f ) {
+				vel[0] *= 550.0f / hlen;
+				vel[1] *= 550.0f / hlen;
+			}
+			if ( vel[2] > 550.0f ) {
+				vel[2] = 550.0f;
+			}
+			if ( vel[2] < -550.0f ) {
+				vel[2] = -550.0f;
+			}
+			pm->ps->pm_flags &= ~PMF_GRAPPLE_RELEASE;
 		}
-		if ( vel[2] > 550.0f ) {
-			vel[2] = 550.0f;
-		}
-		if ( vel[2] < -550.0f ) {
-			vel[2] = -550.0f;
-		}
-		pm->ps->pm_flags &= ~PMF_GRAPPLE_RELEASE;
 	}
 }
 
@@ -1541,11 +1547,21 @@ static void PM_BeginWeaponChange( int weapon ) {
 	case GT_PORTAL:
 		pm->ps->weaponTime += 15;
 		break;
-	case GT_CTFS:
 	case GT_CCTF:
-	case GT_ARENA:
-	default:
 		pm->ps->weaponTime += 25;
+		break;
+	case GT_CTFS:
+		pm->ps->weaponTime += 25;
+		break;
+	case GT_ARENA:
+		pm->ps->weaponTime += 25;
+		break;
+	default:
+		if ( pm->lithium ) {
+			pm->ps->weaponTime += 25;
+		} else {
+			pm->ps->weaponTime += 25;
+		}
 		break;
 	}
 	PM_StartTorsoAnim( TORSO_DROP );
@@ -1575,11 +1591,21 @@ static void PM_FinishWeaponChange( void ) {
 	case GT_PORTAL:
 		pm->ps->weaponTime += 250;
 		break;
-	case GT_CTFS:
 	case GT_CCTF:
-	case GT_ARENA:
-	default:
 		pm->ps->weaponTime += 25;
+		break;
+	case GT_CTFS:
+		pm->ps->weaponTime += 25;
+		break;
+	case GT_ARENA:
+		pm->ps->weaponTime += 25;
+		break;
+	default:
+		if ( pm->lithium ) {
+			pm->ps->weaponTime += 25;
+		} else {
+			pm->ps->weaponTime += 25;
+		}
 		break;
 	}
 	PM_StartTorsoAnim( TORSO_RAISE );
@@ -1659,15 +1685,15 @@ static void PM_Weapon( void ) {
 				pm->ps->stats[STAT_OFFHAND_STATE] = 2;
 			}
 			break;
-		case 1:
-			PM_AddEvent( EV_FIRE_WEAPON_LOOP );
-			break;
 		case 2:
 			if ( pm->cmd.buttons & BUTTON_GRAPPLE ) {
 				PM_AddEvent( EV_FIRE_WEAPON_LOOP );
 			} else {
 				PM_AddEvent( EV_FIRE_OFFHAND_RELEASE );
 			}
+			break;
+		case 1:
+			PM_AddEvent( EV_FIRE_WEAPON_LOOP );
 			break;
 		}
 	}
@@ -1728,12 +1754,14 @@ static void PM_Weapon( void ) {
 			return;
 		}
 		PM_StartTorsoAnim( TORSO_ATTACK2 );
-	} else if ( pm->ps->weaponstate == WEAPON_FIRING && pm->ps->weapon == WP_GRAPPLING_HOOK ) {
-		// keep grapple firing animation
-	} else if ( pm->ps->weapon == WP_GRAPPLING_HOOK ) {
-		PM_StartTorsoAnim( TORSO_ATTACK_GRAPPLE );
 	} else {
-		PM_StartTorsoAnim( TORSO_ATTACK );
+		if ( pm->ps->weaponstate == WEAPON_FIRING && pm->ps->weapon == WP_GRAPPLING_HOOK ) {
+			// keep grapple firing animation
+		} else if ( pm->ps->weapon == WP_GRAPPLING_HOOK ) {
+			PM_StartTorsoAnim( TORSO_ATTACK_GRAPPLE );
+		} else {
+			PM_StartTorsoAnim( TORSO_ATTACK );
+		}
 	}
 
 	pm->ps->weaponstate = WEAPON_FIRING;
@@ -1782,11 +1810,11 @@ static void PM_Weapon( void ) {
 	case WP_BFG:
 		addTime = 200;
 		break;
-	case WP_NAILGUN:
-		addTime = 110;
-		break;
 	case WP_GRAPPLING_HOOK:
 		addTime = 300;
+		break;
+	case WP_NAILGUN:
+		addTime = 110;
 		break;
 	}
 

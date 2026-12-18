@@ -47,8 +47,12 @@ void Team_InitGame( void ) {
 
 	switch( g_gametype.integer ) {
 	case GT_CTF:
-	case GT_CTFS:
 	case GT_CCTF:
+		teamgame.redStatus = teamgame.blueStatus = -1; // Invalid to force update
+		Team_SetFlagStatus( TEAM_RED, FLAG_ATBASE );
+		Team_SetFlagStatus( TEAM_BLUE, FLAG_ATBASE );
+		break;
+	case GT_CTFS:
 		teamgame.redStatus = teamgame.blueStatus = -1; // Invalid to force update
 		Team_SetFlagStatus( TEAM_RED, FLAG_ATBASE );
 		Team_SetFlagStatus( TEAM_BLUE, FLAG_ATBASE );
@@ -71,8 +75,8 @@ int OtherTeam(int team) {
 }
 
 qboolean Team_IsUnbalanced( int team, int joiningTeam ) {
-	int		counts[TEAM_NUM_TEAMS];
-	int		otherTeam;
+	int			counts[TEAM_NUM_TEAMS];
+	qboolean	ret = qfalse;
 
 	if ( !g_teamForceBalance.integer ) {
 		return qfalse;
@@ -81,23 +85,22 @@ qboolean Team_IsUnbalanced( int team, int joiningTeam ) {
 		return qfalse;
 	}
 
-	otherTeam = OtherTeam( team );
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
 		counts[team] = Team_PlayerCount( team );
-		counts[otherTeam] = Team_PlayerCount( otherTeam );
+		counts[OtherTeam( team )] = Team_PlayerCount( OtherTeam( team ) );
 	} else {
 		counts[team] = Team_AliveCount( team );
-		counts[otherTeam] = Team_AliveCount( otherTeam );
+		counts[OtherTeam( team )] = Team_AliveCount( OtherTeam( team ) );
 	}
 
-	if ( joiningTeam > 0 && joiningTeam < TEAM_NUM_TEAMS ) {
+	if ( joiningTeam > 0 ) {
 		counts[joiningTeam]++;
 	}
 
-	if ( counts[otherTeam] - counts[team] > g_teamForceBalance.integer ) {
-		return qtrue;
+	if ( counts[OtherTeam( team )] - counts[team] > g_teamForceBalance.integer ) {
+		ret = qtrue;
 	}
-	return qfalse;
+	return ret;
 }
 
 const char *TeamName(int team)  {
@@ -216,10 +219,16 @@ qboolean OnSameRealTeam( gentity_t *ent1, gentity_t *ent2 ) {
 	}
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-		return ( ent1->client->sess.realTeam == ent2->client->sess.realTeam );
+		if ( ent1->client->sess.realTeam == ent2->client->sess.realTeam ) {
+			return qtrue;
+		}
+		return qfalse;
 	}
 
-	return ( ent1->client->sess.sessionTeam == ent2->client->sess.sessionTeam );
+	if ( ent1->client->sess.sessionTeam == ent2->client->sess.sessionTeam ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 qboolean OnSameTeam( gentity_t *ent1, gentity_t *ent2 ) {
@@ -236,8 +245,11 @@ qboolean OnSameTeam( gentity_t *ent1, gentity_t *ent2 ) {
 	}
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-		return ( ent1->client->sess.realTeam == ent2->client->sess.realTeam &&
-				 ent1->client->sess.sessionTeam == ent2->client->sess.sessionTeam );
+		if ( ent1->client->sess.realTeam == ent2->client->sess.realTeam &&
+			 ent1->client->sess.sessionTeam == ent2->client->sess.sessionTeam ) {
+			return qtrue;
+		}
+		return qfalse;
 	}
 
 	if ( ent1->client->sess.sessionTeam == ent2->client->sess.sessionTeam ) {
@@ -300,6 +312,9 @@ void Team_SetFlagStatus( int team, flagStatus_t status ) {
 			if ( ent->client->ps.powerups[PW_BLUEFLAG] > 0 ) {
 				blueCarrier = i;
 			}
+			if ( ent->client->ps.powerups[PW_REDFLAG] > 0 ) {
+				redCarrier = i;
+			}
 			if ( ent->client->ps.powerups[PW_NEUTRALFLAG] > 0 ) {
 				neutralCarrier = i;
 			}
@@ -326,15 +341,27 @@ void Team_CheckDroppedItem( gentity_t *dropped ) {
 
 	loc = Team_GetLocation( dropped );
 	if( dropped->item->giTag == PW_REDFLAG ) {
-		level.redFlagDropLocation = loc ? loc->health : 0;
+		if ( loc ) {
+			level.redFlagDropLocation = loc->health;
+		} else {
+			level.redFlagDropLocation = 0;
+		}
 		Team_SetFlagStatus( TEAM_RED, FLAG_DROPPED );
 	}
 	else if( dropped->item->giTag == PW_BLUEFLAG ) {
-		level.blueFlagDropLocation = loc ? loc->health : 0;
+		if ( loc ) {
+			level.blueFlagDropLocation = loc->health;
+		} else {
+			level.blueFlagDropLocation = 0;
+		}
 		Team_SetFlagStatus( TEAM_BLUE, FLAG_DROPPED );
 	}
 	else if( dropped->item->giTag == PW_NEUTRALFLAG ) {
-		level.redFlagDropLocation = loc ? loc->health : 0;
+		if ( loc ) {
+			level.redFlagDropLocation = loc->health;
+		} else {
+			level.redFlagDropLocation = 0;
+		}
 		Team_SetFlagStatus( TEAM_FREE, FLAG_DROPPED );
 	}
 }
@@ -421,17 +448,17 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 	}
 #endif
 	if (targ->client->ps.powerups[enemy_flag_pw]) {
-		int pts;
 		attacker->client->pers.teamState.lastfraggedcarrier = level.time;
 		if ( g_gametype.integer == GT_CTFS ) {
-			pts = 3;
+			AddScore(attacker, targ->r.currentOrigin, 3);
+			G_LogPrintf("Kill_Carrier: %d (points=%d)\n", attacker - g_entities, 3);
 		} else if ( g_gametype.integer == GT_CCTF ) {
-			pts = 1;
+			AddScore(attacker, targ->r.currentOrigin, 1);
+			G_LogPrintf("Kill_Carrier: %d (points=%d)\n", attacker - g_entities, 1);
 		} else {
-			pts = CTF_FRAG_CARRIER_BONUS;
+			AddScore(attacker, targ->r.currentOrigin, CTF_FRAG_CARRIER_BONUS);
+			G_LogPrintf("Kill_Carrier: %d (points=%d)\n", attacker - g_entities, CTF_FRAG_CARRIER_BONUS);
 		}
-		AddScore(attacker, targ->r.currentOrigin, pts);
-		G_LogPrintf("Kill_Carrier: %d (points=%d)\n", attacker - g_entities, pts);
 		attacker->client->pers.teamState.fragcarrier++;
 		PrintMsg(NULL, "%s" S_COLOR_WHITE " fragged %s's flag carrier!\n",
 			attacker->client->pers.netname, TeamName(team));
@@ -449,7 +476,13 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 	// did the attacker frag a head carrier? other->client->ps.generic1
 	if (tokens) {
 		attacker->client->pers.teamState.lastfraggedcarrier = level.time;
-		AddScore(attacker, targ->r.currentOrigin, CTF_FRAG_CARRIER_BONUS * tokens * tokens);
+		if ( g_gametype.integer == GT_CTFS ) {
+			AddScore(attacker, targ->r.currentOrigin, 3 * tokens * tokens);
+		} else if ( g_gametype.integer == GT_CCTF ) {
+			AddScore(attacker, targ->r.currentOrigin, 1 * tokens * tokens);
+		} else {
+			AddScore(attacker, targ->r.currentOrigin, CTF_FRAG_CARRIER_BONUS * tokens * tokens);
+		}
 		attacker->client->pers.teamState.fragcarrier++;
 		PrintMsg(NULL, "%s" S_COLOR_WHITE " fragged %s's skull carrier!\n",
 			attacker->client->pers.netname, TeamName(team));
@@ -467,24 +500,24 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 	if (targ->client->pers.teamState.lasthurtcarrier &&
 		level.time - targ->client->pers.teamState.lasthurtcarrier < CTF_CARRIER_DANGER_PROTECT_TIMEOUT &&
 		!attacker->client->ps.powerups[flag_pw]) {
-		int pts;
 		// attacker is on the same team as the flag carrier and
 		// fragged a guy who hurt our flag carrier
 		if ( g_gametype.integer == GT_CTFS ) {
-			pts = 5;
+			AddScore(attacker, targ->r.currentOrigin, 5);
+			G_LogPrintf("Defend_Hurt_Carrier: %d (points=%d)\n", attacker - g_entities, 5);
 		} else if ( g_gametype.integer == GT_CCTF ) {
-			pts = 2;
+			AddScore(attacker, targ->r.currentOrigin, 2);
+			G_LogPrintf("Defend_Hurt_Carrier: %d (points=%d)\n", attacker - g_entities, 2);
 		} else {
-			pts = CTF_CARRIER_DANGER_PROTECT_BONUS;
+			AddScore(attacker, targ->r.currentOrigin, CTF_CARRIER_DANGER_PROTECT_BONUS);
+			G_LogPrintf("Defend_Hurt_Carrier: %d (points=%d)\n", attacker - g_entities, CTF_CARRIER_DANGER_PROTECT_BONUS);
 		}
-		AddScore(attacker, targ->r.currentOrigin, pts);
-		G_LogPrintf("Defend_Hurt_Carrier: %d (points=%d)\n", attacker - g_entities, pts);
 
 		attacker->client->pers.teamState.carrierdefense++;
 		targ->client->pers.teamState.lasthurtcarrier = 0;
 
 		attacker->client->ps.persistant[PERS_DEFEND_COUNT]++;
-		attacker->client->pers.defends++;
+		attacker->client->stats->defends++;
 		team = attacker->client->sess.sessionTeam;
 		PrintMsg(NULL, "%s" S_COLOR_WHITE " defends the %s flag carrier against an agressive enemy!\n",
 			attacker->client->pers.netname, TeamName(team));
@@ -498,21 +531,19 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 
 	if (targ->client->pers.teamState.lasthurtcarrier &&
 		level.time - targ->client->pers.teamState.lasthurtcarrier < CTF_CARRIER_DANGER_PROTECT_TIMEOUT) {
-		int pts;
 		if ( g_gametype.integer == GT_CTFS ) {
-			pts = 5;
+			AddScore(attacker, targ->r.currentOrigin, 5);
 		} else if ( g_gametype.integer == GT_CCTF ) {
-			pts = 2;
+			AddScore(attacker, targ->r.currentOrigin, 2);
 		} else {
-			pts = CTF_CARRIER_DANGER_PROTECT_BONUS;
+			AddScore(attacker, targ->r.currentOrigin, CTF_CARRIER_DANGER_PROTECT_BONUS);
 		}
-		AddScore(attacker, targ->r.currentOrigin, pts);
 
 		attacker->client->pers.teamState.carrierdefense++;
 		targ->client->pers.teamState.lasthurtcarrier = 0;
 
 		attacker->client->ps.persistant[PERS_DEFEND_COUNT]++;
-		attacker->client->pers.defends++;
+		attacker->client->stats->defends++;
 		team = attacker->client->sess.sessionTeam;
 		// add the sprite over the player's head
 		attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
@@ -586,7 +617,6 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 		( VectorLength(v2) < CTF_TARGET_PROTECT_RADIUS &&
 		trap_InPVS(flag->r.currentOrigin, attacker->r.currentOrigin ) ) ) &&
 		attacker->client->sess.sessionTeam != targ->client->sess.sessionTeam) {
-		int pts;
 
 		// In CTFS, only the defending team can get base flag defense credit
 		if ( g_gametype.integer == GT_CTFS ) {
@@ -594,22 +624,23 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 					( attacker->client->sess.sessionTeam == TEAM_BLUE && ( level.roundNumber % 2 ) == 1 ) ) ) {
 				return;
 			}
-			pts = 1;
+			AddScore(attacker, targ->r.currentOrigin, 1);
+			G_LogPrintf("Defend_Flag: %d (points=%d)\n", attacker - g_entities, 1);
 		} else if ( g_gametype.integer == GT_CCTF ) {
-			pts = 1;
+			AddScore(attacker, targ->r.currentOrigin, 1);
+			G_LogPrintf("Defend_Flag: %d (points=%d)\n", attacker - g_entities, 1);
 		} else {
-			pts = CTF_FLAG_DEFENSE_BONUS;
+			AddScore(attacker, targ->r.currentOrigin, CTF_FLAG_DEFENSE_BONUS);
+			G_LogPrintf("Defend_Flag: %d (points=%d)\n", attacker - g_entities, CTF_FLAG_DEFENSE_BONUS);
 		}
 
 		// we defended the base flag
-		AddScore(attacker, targ->r.currentOrigin, pts);
-		G_LogPrintf("Defend_Flag: %d (points=%d)\n", attacker - g_entities, pts);
 		PrintMsg(NULL, "%s" S_COLOR_WHITE " defends the %s flag!\n",
 			attacker->client->pers.netname, TeamName(attacker->client->sess.sessionTeam));
 		attacker->client->pers.teamState.basedefense++;
 
 		attacker->client->ps.persistant[PERS_DEFEND_COUNT]++;
-		attacker->client->pers.defends++;
+		attacker->client->stats->defends++;
 		// add the sprite over the player's head
 		attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
 		attacker->client->ps.eFlags |= EF_AWARD_DEFEND;
@@ -627,20 +658,20 @@ void Team_FragBonuses(gentity_t *targ, gentity_t *inflictor, gentity_t *attacker
 			( VectorLength(v2) < CTF_ATTACKER_PROTECT_RADIUS &&
 				trap_InPVS(carrier->r.currentOrigin, attacker->r.currentOrigin ) ) ) &&
 			attacker->client->sess.sessionTeam != targ->client->sess.sessionTeam) {
-			int pts;
 			if ( g_gametype.integer == GT_CTFS ) {
-				pts = 3;
+				AddScore(attacker, targ->r.currentOrigin, 3);
+				G_LogPrintf("Defend_Carrier: %d (points=%d)\n", attacker - g_entities, 3);
 			} else if ( g_gametype.integer == GT_CCTF ) {
-				pts = 1;
+				AddScore(attacker, targ->r.currentOrigin, 1);
+				G_LogPrintf("Defend_Carrier: %d (points=%d)\n", attacker - g_entities, 1);
 			} else {
-				pts = CTF_CARRIER_PROTECT_BONUS;
+				AddScore(attacker, targ->r.currentOrigin, CTF_CARRIER_PROTECT_BONUS);
+				G_LogPrintf("Defend_Carrier: %d (points=%d)\n", attacker - g_entities, CTF_CARRIER_PROTECT_BONUS);
 			}
-			AddScore(attacker, targ->r.currentOrigin, pts);
-			G_LogPrintf("Defend_Carrier: %d (points=%d)\n", attacker - g_entities, pts);
 			attacker->client->pers.teamState.carrierdefense++;
 
 			attacker->client->ps.persistant[PERS_DEFEND_COUNT]++;
-			attacker->client->pers.defends++;
+			attacker->client->stats->defends++;
 			team = attacker->client->sess.sessionTeam;
 			PrintMsg(NULL, "%s" S_COLOR_WHITE " defends the %s flag carrier!\n",
 				attacker->client->pers.netname, TeamName(team));
@@ -719,45 +750,19 @@ gentity_t *Team_ResetFlag( int team ) {
 	return rent;
 }
 
-qboolean Team_AllBlueDead( void ) {
-	int			i;
-	gentity_t	*ent;
-
-	for ( i = 0; i < g_maxclients.integer; i++ ) {
-		ent = &g_entities[i];
-		if ( !ent->client || !ent->client->pers.connected || !ent->inuse ) {
-			continue;
-		}
-		if ( ent->client->sess.sessionTeam == TEAM_BLUE && ent->client->roundDead == 0 ) {
-			return qfalse;
-		}
-	}
-	return qtrue;
-}
-
-qboolean Team_AllRedDead( void ) {
-	int			i;
-	gentity_t	*ent;
-
-	for ( i = 0; i < g_maxclients.integer; i++ ) {
-		ent = &g_entities[i];
-		if ( !ent->client || !ent->client->pers.connected || !ent->inuse ) {
-			continue;
-		}
-		if ( ent->client->sess.sessionTeam == TEAM_RED && ent->client->roundDead == 0 ) {
-			return qfalse;
-		}
-	}
-	return qtrue;
-}
-
 qboolean Team_BlueReady( void ) {
 	int			i;
 	gentity_t	*ent;
 
 	for ( i = 0; i < g_maxclients.integer; i++ ) {
 		ent = &g_entities[i];
-		if ( !ent->client || ent->client->pers.connected == CON_DISCONNECTED || !ent->inuse ) {
+		if ( !ent->client ) {
+			continue;
+		}
+		if ( !ent->client->pers.connected ) {
+			continue;
+		}
+		if ( !ent->inuse ) {
 			continue;
 		}
 		if ( ent->client->sess.sessionTeam == TEAM_BLUE && !ent->client->ready ) {
@@ -773,7 +778,13 @@ qboolean Team_RedReady( void ) {
 
 	for ( i = 0; i < g_maxclients.integer; i++ ) {
 		ent = &g_entities[i];
-		if ( !ent->client || ent->client->pers.connected == CON_DISCONNECTED || !ent->inuse ) {
+		if ( !ent->client ) {
+			continue;
+		}
+		if ( !ent->client->pers.connected ) {
+			continue;
+		}
+		if ( !ent->inuse ) {
 			continue;
 		}
 		if ( ent->client->sess.sessionTeam == TEAM_RED && !ent->client->ready ) {
@@ -789,7 +800,13 @@ void Team_RespawnAllPlayers( void ) {
 
 	for ( i = 0; i < g_maxclients.integer; i++ ) {
 		ent = &g_entities[i];
-		if ( !ent->client || !ent->client->pers.connected || !ent->inuse ) {
+		if ( !ent->client ) {
+			continue;
+		}
+		if ( !ent->client->pers.connected ) {
+			continue;
+		}
+		if ( !ent->inuse ) {
 			continue;
 		}
 		if ( ent->client->sess.sessionTeam == TEAM_RED || ent->client->sess.sessionTeam == TEAM_BLUE ) {
@@ -807,6 +824,8 @@ void Team_SetAllSpectator( void ) {
 		if ( !ent->client ) {
 			continue;
 		}
+		ent->client->sess.sessionTeam = TEAM_SPECTATOR;
+		ent->client->sess.realTeam = TEAM_SPECTATOR;
 		ent->client->sess.sessionTeam = TEAM_SPECTATOR;
 		ent->client->sess.realTeam = TEAM_SPECTATOR;
 	}
@@ -830,29 +849,22 @@ void Team_SetupCTFSFlags( void ) {
 	}
 
 	if ( ( level.roundNumber % 2 ) == 0 ) {
-		redFlag->s.modelindex = BG_FindItemForPowerup( PW_REDFLAG ) - bg_itemlist;
-		blueFlag->s.modelindex = BG_FindItemForPowerup( PW_NEUTRALFLAG ) - bg_itemlist;
+		redFlag->s.modelindex = 43;
+		blueFlag->s.modelindex = 45;
 		blueFlag->s.modelindex2 = 0;
 	} else {
-		redFlag->s.modelindex = BG_FindItemForPowerup( PW_NEUTRALFLAG ) - bg_itemlist;
+		redFlag->s.modelindex = 45;
 		redFlag->s.modelindex2 = 1;
-		blueFlag->s.modelindex = BG_FindItemForPowerup( PW_BLUEFLAG ) - bg_itemlist;
+		blueFlag->s.modelindex = 44;
 	}
-}
-
-void Team_SwapCTFSBases( void ) {
-	Team_SetupCTFSFlags();
 }
 
 int Team_AliveCount( int team ) {
-	static int	cachedCount[TEAM_NUM_TEAMS];
-	static int	cachedTime[TEAM_NUM_TEAMS];
+	static int	cachedCount[TEAM_NUM_TEAMS] = { 0, 0, 0, 0 };
+	static int	cachedTime[TEAM_NUM_TEAMS] = { 0, 0, 0, 0 };
 	int			i, count;
 	gclient_t	*cl;
 
-	if ( team < 0 || team >= TEAM_NUM_TEAMS ) {
-		return 0;
-	}
 	if ( cachedTime[team] && cachedTime[team] == level.time ) {
 		return cachedCount[team];
 	}
@@ -867,18 +879,15 @@ int Team_AliveCount( int team ) {
 		}
 	}
 	cachedCount[team] = count;
-	return count;
+	return cachedCount[team];
 }
 
 int Team_PlayerCount( int team ) {
-	static int	cachedRealCount[TEAM_NUM_TEAMS];
-	static int	cachedRealTime[TEAM_NUM_TEAMS];
+	static int	cachedRealCount[TEAM_NUM_TEAMS] = { 0, 0, 0, 0 };
+	static int	cachedRealTime[TEAM_NUM_TEAMS] = { 0, 0, 0, 0 };
 	int			i, count;
 	gclient_t	*cl;
 
-	if ( team < 0 || team >= TEAM_NUM_TEAMS ) {
-		return 0;
-	}
 	if ( cachedRealTime[team] && cachedRealTime[team] == level.time ) {
 		return cachedRealCount[team];
 	}
@@ -892,21 +901,32 @@ int Team_PlayerCount( int team ) {
 		}
 	}
 	cachedRealCount[team] = count;
-	return count;
+	return cachedRealCount[team];
 }
 
 void Team_StartNewRound( void ) {
 	int			i;
+	int			unused1 = 0, unused2 = 0, unused3 = 0;
 	gentity_t	*ent;
+
+	(void)unused1;
+	(void)unused2;
+	(void)unused3;
 
 	for ( i = 0; i < g_maxclients.integer; i++ ) {
 		ent = &g_entities[i];
-		if ( !ent->client || !ent->client->pers.connected || !ent->inuse ) {
+		if ( !ent->client ) {
+			continue;
+		}
+		if ( !ent->client->pers.connected ) {
+			continue;
+		}
+		if ( !ent->inuse ) {
 			continue;
 		}
 		ent->flags &= ~FL_TEAMCHANGE_NO_SUICIDE;
-		if ( ent->client->pers.wantsTeamChange ) {
-			ent->client->pers.wantsTeamChange = qfalse;
+		if ( ent->client->wantsTeamChange ) {
+			ent->client->wantsTeamChange = qfalse;
 			ent->client->sess.sessionTeam = ent->client->sess.realTeam;
 			ClientUserinfoChanged( i );
 			ClientBegin( i );
@@ -918,7 +938,13 @@ void Team_StartNewRound( void ) {
 
 	for ( i = 0; i < g_maxclients.integer; i++ ) {
 		ent = &g_entities[i];
-		if ( !ent->client || !ent->client->pers.connected || !ent->inuse ) {
+		if ( !ent->client ) {
+			continue;
+		}
+		if ( !ent->client->pers.connected ) {
+			continue;
+		}
+		if ( !ent->inuse ) {
 			continue;
 		}
 		if ( ent->client->sess.realTeam != TEAM_SPECTATOR ) {
@@ -954,11 +980,15 @@ void Team_StartNewRound( void ) {
 }
 
 void Team_ResetFlags( void ) {
-	if( g_gametype.integer == GT_CTF || g_gametype.integer == GT_CCTF || g_gametype.integer == GT_CTFS ) {
+	if( g_gametype.integer == GT_CTF || g_gametype.integer == GT_CCTF ) {
 		Team_ResetFlag( TEAM_RED );
 		Team_ResetFlag( TEAM_BLUE );
 	}
-	else if( g_gametype.integer == GT_1FCTF ) {
+	if( g_gametype.integer == GT_CTFS ) {
+		Team_ResetFlag( TEAM_RED );
+		Team_ResetFlag( TEAM_BLUE );
+	}
+	if( g_gametype.integer == GT_1FCTF ) {
 		Team_ResetFlag( TEAM_FREE );
 	}
 }
@@ -981,8 +1011,10 @@ void Team_ReturnFlagSound( gentity_t *ent, int team ) {
 	te->r.svFlags |= SVF_BROADCAST;
 }
 
-void Team_TakeFlagSound( gentity_t *ent, int team ) {
+void Team_TakeFlagSound( gentity_t *ent, int team, gentity_t *other ) {
 	gentity_t	*te;
+
+	(void)other;
 
 	if (ent == NULL) {
 		G_Printf ("Warning:  NULL passed to Team_TakeFlagSound\n");
@@ -1111,8 +1143,6 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 	gentity_t	*player;
 	gclient_t	*cl = other->client;
 	int			enemy_flag;
-	int			pts;
-	int			capTime;
 
 	if( g_gametype.integer == GT_1FCTF ) {
 		enemy_flag = PW_NEUTRALFLAG;
@@ -1125,17 +1155,17 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 		}
 	}
 
-	if ( ( g_gametype.integer != GT_CTFS || level.warmupTime ) && ( ent->flags & FL_DROPPED_ITEM ) ) {
+	if ( ( g_gametype.integer != GT_CTFS || ( g_gametype.integer == GT_CTFS && level.warmupTime ) ) && ( ent->flags & FL_DROPPED_ITEM ) ) {
 		// hey, its not home.  return it by teleporting it back
 		PrintMsg( NULL, "%s" S_COLOR_WHITE " returned the %s flag!\n", 
 			cl->pers.netname, TeamName(team));
 		if ( g_gametype.integer == GT_CCTF ) {
-			pts = 1;
+			AddScore(other, ent->r.currentOrigin, 1);
+			G_LogPrintf("Flag_Return: %d (points=%d)\n", other - g_entities, 1);
 		} else {
-			pts = CTF_RECOVERY_BONUS;
+			AddScore(other, ent->r.currentOrigin, CTF_RECOVERY_BONUS);
+			G_LogPrintf("Flag_Return: %d (points=%d)\n", other - g_entities, CTF_RECOVERY_BONUS);
 		}
-		AddScore(other, ent->r.currentOrigin, pts);
-		G_LogPrintf("Flag_Return: %d (points=%d)\n", other - g_entities, pts);
 		other->client->pers.teamState.flagrecovery++;
 		other->client->pers.teamState.lastreturnedflag = level.time;
 		//ResetFlag will remove this entity!  We must return zero
@@ -1151,25 +1181,22 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 	if( g_gametype.integer == GT_1FCTF ) {
 		PrintMsg( NULL, "%s" S_COLOR_WHITE " captured the flag! Capture took %s \n",
 			cl->pers.netname, Team_CaptureTimeString( level.flagTakenTime[TEAM_FREE] ) );
-		capTime = ( level.time - level.flagTakenTime[TEAM_FREE] ) / 10;
-		if ( cl->pers.fastestCap == 0 || capTime < cl->pers.fastestCap ) {
-			cl->pers.fastestCap = capTime;
+		if ( cl->stats->fastestCap == 0 || ( level.time - level.flagTakenTime[TEAM_FREE] ) / 10 < cl->stats->fastestCap ) {
+			cl->stats->fastestCap = ( level.time - level.flagTakenTime[TEAM_FREE] ) / 10;
 		}
 	}
 	else if ( OtherTeam( team ) == TEAM_RED ) {
 		PrintMsg( NULL, "%s" S_COLOR_WHITE " captured the %s flag! Capture took %s \n",
 			cl->pers.netname, TeamName(OtherTeam(team)), Team_CaptureTimeString( level.flagTakenTime[TEAM_RED] ) );
-		capTime = ( level.time - level.flagTakenTime[TEAM_RED] ) / 10;
-		if ( cl->pers.fastestCap == 0 || capTime < cl->pers.fastestCap ) {
-			cl->pers.fastestCap = capTime;
+		if ( cl->stats->fastestCap == 0 || ( level.time - level.flagTakenTime[TEAM_RED] ) / 10 < cl->stats->fastestCap ) {
+			cl->stats->fastestCap = ( level.time - level.flagTakenTime[TEAM_RED] ) / 10;
 		}
 	}
 	else if ( OtherTeam( team ) == TEAM_BLUE ) {
 		PrintMsg( NULL, "%s" S_COLOR_WHITE " captured the %s flag! Capture took %s \n",
 			cl->pers.netname, TeamName(OtherTeam(team)), Team_CaptureTimeString( level.flagTakenTime[TEAM_BLUE] ) );
-		capTime = ( level.time - level.flagTakenTime[TEAM_BLUE] ) / 10;
-		if ( cl->pers.fastestCap == 0 || capTime < cl->pers.fastestCap ) {
-			cl->pers.fastestCap = capTime;
+		if ( cl->stats->fastestCap == 0 || ( level.time - level.flagTakenTime[TEAM_BLUE] ) / 10 < cl->stats->fastestCap ) {
+			cl->stats->fastestCap = ( level.time - level.flagTakenTime[TEAM_BLUE] ) / 10;
 		}
 	}
 
@@ -1192,56 +1219,61 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 	other->client->ps.eFlags |= EF_AWARD_CAP;
 	other->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 	other->client->ps.persistant[PERS_CAPTURES]++;
-	other->client->pers.captures++;
+	other->client->stats->captures++;
 
 	if ( g_gametype.integer == GT_CTFS ) {
-		pts = 15;
+		AddScore(other, ent->r.currentOrigin, 15);
+		G_LogPrintf("Flag_Capture: %d (points=%d)\n", other - g_entities, 15);
 	} else if ( g_gametype.integer == GT_CCTF ) {
-		pts = 15;
+		AddScore(other, ent->r.currentOrigin, 15);
+		G_LogPrintf("Flag_Capture: %d (points=%d)\n", other - g_entities, 15);
 	} else {
-		pts = CTF_CAPTURE_BONUS;
+		AddScore(other, ent->r.currentOrigin, CTF_CAPTURE_BONUS);
+		G_LogPrintf("Flag_Capture: %d (points=%d)\n", other - g_entities, CTF_CAPTURE_BONUS);
 	}
-	AddScore(other, ent->r.currentOrigin, pts);
-	G_LogPrintf("Flag_Capture: %d (points=%d)\n", other - g_entities, pts);
 
 	Team_CaptureFlagSound( ent, team );
 
 	// Ok, let's do the player loop, hand out the bonuses
 	for (i = 0; i < g_maxclients.integer; i++) {
-		qboolean sameTeam;
 		player = &g_entities[i];
 		if (!player->inuse)
 			continue;
 
-		sameTeam = ( player->client->sess.sessionTeam == cl->sess.sessionTeam );
-		if ( !sameTeam && g_gametype.integer == GT_CTFS ) {
-			sameTeam = ( player->client->sess.realTeam == cl->sess.realTeam );
-		}
-
-		if ( !sameTeam ) {
+		if ( player->client->sess.sessionTeam != cl->sess.sessionTeam &&
+			 ( g_gametype.integer != GT_CTFS || player->client->sess.realTeam != cl->sess.realTeam ) ) {
 			player->client->pers.teamState.lasthurtcarrier = -5;
-		} else {
+		} else if ( player->client->sess.sessionTeam == cl->sess.sessionTeam ||
+					( g_gametype.integer == GT_CTFS && player->client->sess.realTeam == cl->sess.realTeam ) ) {
 			if (player != other) {
 				if ( g_gametype.integer == GT_CTFS ) {
-					pts = 10;
+					AddScore(player, ent->r.currentOrigin, 10);
+					G_LogPrintf("Flag_Capture_team: %d (points=%d)\n", player - g_entities, 10);
 				} else if ( g_gametype.integer == GT_CCTF ) {
-					pts = 10;
+					AddScore(player, ent->r.currentOrigin, 10);
+					G_LogPrintf("Flag_Capture_team: %d (points=%d)\n", player - g_entities, 10);
 				} else {
-					pts = CTF_TEAM_BONUS;
+					AddScore(player, ent->r.currentOrigin, CTF_TEAM_BONUS);
+					G_LogPrintf("Flag_Capture_team: %d (points=%d)\n", player - g_entities, CTF_TEAM_BONUS);
 				}
-				AddScore(player, ent->r.currentOrigin, pts);
-				G_LogPrintf("Flag_Capture_team: %d (points=%d)\n", player - g_entities, pts);
 			}
 			// award extra points for capture assists
 			if (player->client->pers.teamState.lastreturnedflag + 
 				CTF_RETURN_FLAG_ASSIST_TIMEOUT > level.time) {
-				pts = CTF_RETURN_FLAG_ASSIST_BONUS;
-				AddScore (player, ent->r.currentOrigin, pts);
-				G_LogPrintf("Flag_Assist_Return: %d (points=%d)\n", player - g_entities, pts);
+				if ( g_gametype.integer == GT_CTFS ) {
+					AddScore (player, ent->r.currentOrigin, CTF_RETURN_FLAG_ASSIST_BONUS);
+					G_LogPrintf("Flag_Assist_Return: %d (points=%d)\n", player - g_entities, CTF_RETURN_FLAG_ASSIST_BONUS);
+				} else if ( g_gametype.integer == GT_CCTF ) {
+					AddScore (player, ent->r.currentOrigin, CTF_RETURN_FLAG_ASSIST_BONUS);
+					G_LogPrintf("Flag_Assist_Return: %d (points=%d)\n", player - g_entities, CTF_RETURN_FLAG_ASSIST_BONUS);
+				} else {
+					AddScore (player, ent->r.currentOrigin, CTF_RETURN_FLAG_ASSIST_BONUS);
+					G_LogPrintf("Flag_Assist_Return: %d (points=%d)\n", player - g_entities, CTF_RETURN_FLAG_ASSIST_BONUS);
+				}
 				other->client->pers.teamState.assists++;
 
 				player->client->ps.persistant[PERS_ASSIST_COUNT]++;
-				player->client->pers.assists++;
+				player->client->stats->assists++;
 				PrintMsg(NULL, "%s" S_COLOR_WHITE " got an assist for returning the flag!\n",
 					player->client->pers.netname);
 				// add the sprite over the player's head
@@ -1251,12 +1283,19 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 			}
 			if (player->client->pers.teamState.lastfraggedcarrier + 
 				CTF_FRAG_CARRIER_ASSIST_TIMEOUT > level.time) {
-				pts = CTF_FRAG_CARRIER_ASSIST_BONUS;
-				AddScore(player, ent->r.currentOrigin, pts);
-				G_LogPrintf("Flag_Assist_Frag: %d (points=%d)\n", player - g_entities, pts);
+				if ( g_gametype.integer == GT_CTFS ) {
+					AddScore(player, ent->r.currentOrigin, CTF_FRAG_CARRIER_ASSIST_BONUS);
+					G_LogPrintf("Flag_Assist_Frag: %d (points=%d)\n", player - g_entities, CTF_FRAG_CARRIER_ASSIST_BONUS);
+				} else if ( g_gametype.integer == GT_CCTF ) {
+					AddScore(player, ent->r.currentOrigin, CTF_FRAG_CARRIER_ASSIST_BONUS);
+					G_LogPrintf("Flag_Assist_Frag: %d (points=%d)\n", player - g_entities, CTF_FRAG_CARRIER_ASSIST_BONUS);
+				} else {
+					AddScore(player, ent->r.currentOrigin, CTF_FRAG_CARRIER_ASSIST_BONUS);
+					G_LogPrintf("Flag_Assist_Frag: %d (points=%d)\n", player - g_entities, CTF_FRAG_CARRIER_ASSIST_BONUS);
+				}
 				other->client->pers.teamState.assists++;
 				player->client->ps.persistant[PERS_ASSIST_COUNT]++;
-				player->client->pers.assists++;
+				player->client->stats->assists++;
 				PrintMsg(NULL, "%s" S_COLOR_WHITE " got an assist for fragging the enemy flag carrier!\n",
 					player->client->pers.netname);
 				// add the sprite over the player's head
@@ -1276,7 +1315,6 @@ int Team_TouchOurFlag( gentity_t *ent, gentity_t *other, int team ) {
 int Team_TouchEnemyFlag( gentity_t *ent, gentity_t *other, int team ) {
 	gclient_t	*cl = other->client;
 	int			attackingTeam = TEAM_FREE;
-	int			pts;
 
 	if ( g_gametype.integer == GT_CTFS && !level.warmupTime ) {
 		if ( team == TEAM_RED && ( level.roundNumber % 2 ) == 1 ) {
@@ -1339,17 +1377,18 @@ int Team_TouchEnemyFlag( gentity_t *ent, gentity_t *other, int team ) {
 	}
 
 	if ( g_gametype.integer == GT_CTFS ) {
-		pts = 5;
+		AddScore(other, ent->r.currentOrigin, 5);
+		G_LogPrintf("Flag_Pickup: %d (points=%d)\n", other - g_entities, 5);
 	} else if ( g_gametype.integer == GT_CCTF ) {
-		pts = 0;
+		AddScore(other, ent->r.currentOrigin, 0);
+		G_LogPrintf("Flag_Pickup: %d (points=%d)\n", other - g_entities, 0);
 	} else {
-		pts = CTF_FLAG_BONUS;
+		AddScore(other, ent->r.currentOrigin, CTF_FLAG_BONUS);
+		G_LogPrintf("Flag_Pickup: %d (points=%d)\n", other - g_entities, CTF_FLAG_BONUS);
 	}
-	AddScore(other, ent->r.currentOrigin, pts);
-	G_LogPrintf("Flag_Pickup: %d (points=%d)\n", other - g_entities, pts);
 	cl->pers.teamState.flagsince = level.time;
-	Team_TakeFlagSound( ent, team );
-	cl->pers.flagPickups++;
+	Team_TakeFlagSound( ent, team, other );
+	cl->stats->flagPickups++;
 
 	if ( other->client->pers.autoradio && g_gametype.integer >= GT_TEAM ) {
 		trap_SendServerCommand( other - g_entities, "autoradio event_gotflag" );
@@ -1472,7 +1511,7 @@ static gentity_t *SelectNearestTeamSpawnPoint( vec3_t from, team_t team ) {
 	vec3_t		delta;
 	float		dist, nearestDist;
 	gentity_t	*nearestSpot;
-	char		*classname = NULL;
+	char		*classname;
 
 	nearestDist = 999999.0f;
 	nearestSpot = NULL;
@@ -1482,8 +1521,6 @@ static gentity_t *SelectNearestTeamSpawnPoint( vec3_t from, team_t team ) {
 		classname = "team_CTF_redspawn";
 	} else if ( team == TEAM_BLUE ) {
 		classname = "team_CTF_bluespawn";
-	} else {
-		return NULL;
 	}
 
 	while ( ( spot = G_Find( spot, FOFS(classname), classname ) ) != NULL ) {
@@ -1506,8 +1543,14 @@ gentity_t *SelectRandomTeamSpawnPoint( int teamstate, team_t team, gentity_t *av
 
 	// Classic CTF 25% midfield/enemy-side respawn chance
 	if ( g_gametype.integer == GT_CCTF && teamstate == TEAM_ACTIVE ) {
-		if ( ( rand() & 3 ) == 3 ) {
+		switch ( rand() & 3 ) {
+		case 0:
+		case 1:
+		case 2:
+			break;
+		case 3:
 			team = ( team == TEAM_RED ) ? TEAM_BLUE : TEAM_RED;
+			break;
 		}
 	}
 
@@ -1551,10 +1594,11 @@ gentity_t *SelectRandomTeamSpawnPoint( int teamstate, team_t team, gentity_t *av
 }
 
 void Team_CountDeathmatchSpawns( void ) {
+	char		*classname = "info_player_deathmatch";
 	gentity_t	*spot = NULL;
 	int			count = 0;
 
-	while ( ( spot = G_Find( spot, FOFS(classname), "info_player_deathmatch" ) ) != NULL ) {
+	while ( ( spot = G_Find( spot, FOFS(classname), classname ) ) != NULL ) {
 		count++;
 	}
 	level.numDeathmatchSpawns = count;
@@ -1649,27 +1693,31 @@ gentity_t *SelectCTFSpawnPoint ( team_t team, int teamstate, vec3_t origin, vec3
 				break;
 			case 1:
 				altSpot.s.origin[0] += 64.0f;
+				altSpot.s.origin[1] += 0.0f;
 				break;
 			case 2:
 				altSpot.s.origin[0] += 64.0f;
-				altSpot.s.origin[1] -= 64.0f;
+				altSpot.s.origin[1] += -64.0f;
 				break;
 			case 3:
+				altSpot.s.origin[0] += 0.0f;
 				altSpot.s.origin[1] += 64.0f;
 				break;
 			case 4:
-				altSpot.s.origin[1] -= 64.0f;
+				altSpot.s.origin[0] += 0.0f;
+				altSpot.s.origin[1] += -64.0f;
 				break;
 			case 5:
-				altSpot.s.origin[0] -= 64.0f;
+				altSpot.s.origin[0] += -64.0f;
 				altSpot.s.origin[1] += 64.0f;
 				break;
 			case 6:
-				altSpot.s.origin[0] -= 64.0f;
+				altSpot.s.origin[0] += -64.0f;
+				altSpot.s.origin[1] += 0.0f;
 				break;
 			case 7:
-				altSpot.s.origin[0] -= 64.0f;
-				altSpot.s.origin[1] -= 64.0f;
+				altSpot.s.origin[0] += -64.0f;
+				altSpot.s.origin[1] += -64.0f;
 				break;
 			}
 			if ( !SpotWouldTelefrag( &altSpot ) &&
@@ -1678,7 +1726,7 @@ gentity_t *SelectCTFSpawnPoint ( team_t team, int teamstate, vec3_t origin, vec3
 				spot = &altSpot;
 			}
 			if ( tries++ > 32 ) {
-				G_Printf( "failed finding alternate spawn spot\n" );
+				Com_Printf( "failed finding alternate spawn spot\n" );
 				return SelectSpawnPoint( vec3_origin, origin, angles );
 			}
 		}
@@ -1720,36 +1768,23 @@ void TeamplayInfoMessage( gentity_t *ent ) {
 	int			cnt;
 	int			h, a;
 	int			clients[TEAM_MAXOVERLAY];
-	qboolean	isRoundMode;
 
 	if ( ! ent->client->pers.teamInfo )
 		return;
 
-	isRoundMode = ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA );
-
 	// figure out what client should be on the display
 	for (i = 0, cnt = 0; i < g_maxclients.integer && cnt < TEAM_MAXOVERLAY; i++) {
 		player = g_entities + level.sortedClients[i];
-		if ( !player->inuse ) {
-			continue;
-		}
-		if ( isRoundMode ) {
-			qboolean match = qfalse;
-			if ( player->client->sess.sessionTeam == ent->client->sess.realTeam &&
-				 player->client->sess.sessionTeam != TEAM_SPECTATOR ) {
-				match = qtrue;
-			} else if ( player->client->sess.sessionTeam == ent->client->ps.persistant[PERS_TEAM] &&
-						player->client->sess.sessionTeam != TEAM_SPECTATOR ) {
-				match = qtrue;
-			} else if ( ent->client->sess.realTeam == TEAM_SPECTATOR &&
-						ent->client->sess.coachTeam == player->client->sess.sessionTeam ) {
-				match = qtrue;
-			}
-			if ( match && player->client->roundDead == 0 ) {
+		if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+			if ( player->inuse &&
+				 ( ( player->client->sess.sessionTeam == ent->client->sess.realTeam && player->client->sess.sessionTeam != TEAM_SPECTATOR ) ||
+				   ( player->client->sess.sessionTeam == ent->client->ps.persistant[PERS_TEAM] && player->client->sess.sessionTeam != TEAM_SPECTATOR ) ||
+				   ( ent->client->sess.realTeam == TEAM_SPECTATOR && ent->client->sess.coachTeam == player->client->sess.sessionTeam ) ) &&
+				 player->client->roundDead == 0 ) {
 				clients[cnt++] = level.sortedClients[i];
 			}
 		} else {
-			if ( player->client->sess.sessionTeam == ent->client->ps.persistant[PERS_TEAM] ) {
+			if ( player->inuse && player->client->sess.sessionTeam == ent->client->ps.persistant[PERS_TEAM] ) {
 				clients[cnt++] = level.sortedClients[i];
 			}
 		}
@@ -1764,68 +1799,61 @@ void TeamplayInfoMessage( gentity_t *ent ) {
 
 	for (i = 0, cnt = 0; i < g_maxclients.integer && cnt < TEAM_MAXOVERLAY; i++) {
 		player = g_entities + i;
-		if ( !player->inuse ) {
-			continue;
-		}
-		if ( isRoundMode ) {
-			qboolean match = qfalse;
-			if ( player->client->sess.sessionTeam == ent->client->sess.realTeam &&
-				 player->client->sess.sessionTeam != TEAM_SPECTATOR ) {
-				match = qtrue;
-			} else if ( player->client->sess.sessionTeam == ent->client->ps.persistant[PERS_TEAM] &&
-						player->client->sess.sessionTeam != TEAM_SPECTATOR ) {
-				match = qtrue;
-			} else if ( ent->client->sess.realTeam == TEAM_SPECTATOR &&
-						ent->client->sess.coachTeam == player->client->sess.sessionTeam ) {
-				match = qtrue;
-			}
-			if ( !match || player->client->roundDead != 0 ) {
-				continue;
-			}
+		if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+			if ( player->inuse &&
+				 ( ( player->client->sess.sessionTeam == ent->client->sess.realTeam && player->client->sess.sessionTeam != TEAM_SPECTATOR ) ||
+				   ( player->client->sess.sessionTeam == ent->client->ps.persistant[PERS_TEAM] && player->client->sess.sessionTeam != TEAM_SPECTATOR ) ||
+				   ( ent->client->sess.realTeam == TEAM_SPECTATOR && ent->client->sess.coachTeam == player->client->sess.sessionTeam ) ) &&
+				 player->client->roundDead == 0 ) {
 
-			h = player->client->ps.stats[STAT_HEALTH];
-			a = player->client->ps.stats[STAT_ARMOR];
-			if (h < 0) h = 0;
-			if (a < 0) a = 0;
+				h = player->client->ps.stats[STAT_HEALTH];
+				a = player->client->ps.stats[STAT_ARMOR];
+				if (h < 0) h = 0;
+				if (a < 0) a = 0;
 
-			Com_sprintf (entry, sizeof(entry),
-				" %i %i %i %i %i %i", 
-				i, player->client->pers.teamState.location, h, a, 
-				player->client->ps.weapon, player->s.powerups);
-			j = strlen(entry);
-			if (stringlength + j > sizeof(string))
-				break;
-			strcpy (string + stringlength, entry);
-			stringlength += j;
-			cnt++;
+				Com_sprintf (entry, sizeof(entry),
+					" %i %i %i %i %i %i", 
+					i, player->client->pers.teamState.location, h, a, 
+					player->client->ps.weapon, player->s.powerups);
+				j = strlen(entry);
+				if (stringlength + j > sizeof(string))
+					break;
+				strcpy (string + stringlength, entry);
+				stringlength += j;
+				cnt++;
+			}
 		} else {
-			if ( player->client->sess.sessionTeam != ent->client->ps.persistant[PERS_TEAM] ) {
-				continue;
-			}
+			if ( player->inuse && player->client->sess.sessionTeam == ent->client->ps.persistant[PERS_TEAM] ) {
 
-			h = player->client->ps.stats[STAT_HEALTH];
-			a = player->client->ps.stats[STAT_ARMOR];
-			if (h < 0) h = 0;
-			if (a < 0) a = 0;
+				h = player->client->ps.stats[STAT_HEALTH];
+				a = player->client->ps.stats[STAT_ARMOR];
+				if (h < 0) h = 0;
+				if (a < 0) a = 0;
 
-			if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && a > 0 ) {
-				if ( player->client->ps.stats[STAT_ARMOR_TYPE] == ARMOR_YELLOW ) {
-					a += 1000;
-				} else if ( player->client->ps.stats[STAT_ARMOR_TYPE] == ARMOR_RED ) {
-					a += 2000;
+				if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && a > 0 ) {
+					switch ( player->client->ps.stats[STAT_ARMOR_TYPE] ) {
+					case ARMOR_GREEN:
+						break;
+					case ARMOR_YELLOW:
+						a += 1000;
+						break;
+					case ARMOR_RED:
+						a += 2000;
+						break;
+					}
 				}
-			}
 
-			Com_sprintf (entry, sizeof(entry),
-				" %i %i %i %i %i %i", 
-				i, player->client->pers.teamState.location, h, a, 
-				player->client->ps.weapon, player->s.powerups);
-			j = strlen(entry);
-			if (stringlength + j > sizeof(string))
-				break;
-			strcpy (string + stringlength, entry);
-			stringlength += j;
-			cnt++;
+				Com_sprintf (entry, sizeof(entry),
+					" %i %i %i %i %i %i", 
+					i, player->client->pers.teamState.location, h, a, 
+					player->client->ps.weapon, player->s.powerups);
+				j = strlen(entry);
+				if (stringlength + j > sizeof(string))
+					break;
+				strcpy (string + stringlength, entry);
+				stringlength += j;
+				cnt++;
+			}
 		}
 	}
 
@@ -1868,7 +1896,7 @@ void CheckTeamStatus(void) {
 			if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
 				if ( ent->inuse && ( ent->client->sess.realTeam == TEAM_RED || ent->client->sess.realTeam == TEAM_BLUE ) ) {
 					TeamplayInfoMessage( ent );
-				} else if ( ent->inuse && ent->client->sess.realTeam == TEAM_SPECTATOR &&
+				} else if ( ent->client->sess.realTeam == TEAM_SPECTATOR && ent->inuse &&
 							( ent->client->ps.persistant[PERS_TEAM] == TEAM_RED || ent->client->ps.persistant[PERS_TEAM] == TEAM_BLUE ) ) {
 					TeamplayInfoMessage( ent );
 				}
@@ -2050,9 +2078,8 @@ void Team_CheckSeeCarrier( gentity_t *ent ) {
 				if ( carrier->client && ( carrier->client->ps.powerups[PW_REDFLAG] || carrier->client->ps.powerups[PW_NEUTRALFLAG] ) ) {
 					break;
 				}
-				carrier = NULL;
 			}
-			if ( !carrier || !carrier->client ) {
+			if ( !carrier->client ) {
 				return;
 			}
 			trap_Trace( &tr, cl->ps.origin, NULL, NULL, carrier->client->ps.origin, ENTITYNUM_NONE, MASK_SOLID );
@@ -2085,9 +2112,8 @@ void Team_CheckSeeCarrier( gentity_t *ent ) {
 				if ( carrier->client && ( carrier->client->ps.powerups[PW_BLUEFLAG] || carrier->client->ps.powerups[PW_NEUTRALFLAG] ) ) {
 					break;
 				}
-				carrier = NULL;
 			}
-			if ( !carrier || !carrier->client || !carrier->client->ps.powerups[PW_BLUEFLAG] ) {
+			if ( !carrier->client || !carrier->client->ps.powerups[PW_BLUEFLAG] ) {
 				return;
 			}
 			trap_Trace( &tr, cl->ps.origin, NULL, NULL, carrier->client->ps.origin, ENTITYNUM_NONE, MASK_SOLID );

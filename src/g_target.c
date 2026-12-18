@@ -513,7 +513,7 @@ static void target_location_linkup(gentity_t *ent)
 					continue;
 				}
 				if ( n > 64 ) {
-					G_Printf( "Too many locations (%d) : [%s] ignored\n", n, ent->message );
+					Com_Printf( "Too many locations (%d) : [%s] ignored\n", n, ent->message );
 					G_FreeEntity( ent );
 					continue;
 				}

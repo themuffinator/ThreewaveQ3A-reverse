@@ -43,17 +43,10 @@ Called on game shutdown
 void G_WriteClientSessionData( gclient_t *client ) {
 	const char	*s;
 	const char	*var;
-	int			team;
-
-	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-		team = client->sess.realTeam;
-	} else {
-		team = client->sess.sessionTeam;
-	}
 
 	s = va("%i %i %i %i %i %i %i %i %i",
-		team,
-		team,
+		( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) ? client->sess.realTeam : client->sess.sessionTeam,
+		( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) ? client->sess.realTeam : client->sess.sessionTeam,
 		client->sess.spectatorTime,
 		client->sess.spectatorState,
 		client->sess.spectatorClient,
@@ -108,8 +101,8 @@ void G_InitSessionData( gclient_t *client, char *userinfo ) {
 	const char		*value;
 	int				autoJoin;
 
-	sess = &client->sess;
 	autoJoin = g_teamAutoJoin.integer;
+	sess = &client->sess;
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
 		autoJoin = 0;
@@ -179,7 +172,7 @@ G_InitWorldSession
 */
 void G_InitWorldSession( void ) {
 	char	s[MAX_STRING_CHARS];
-	int		gt = 0;
+	int		gt;
 
 	trap_Cvar_VariableStringBuffer( "session", s, sizeof(s) );
 	sscanf( s, "%i %i", &gt, &level.portalTourneyRound );

@@ -183,19 +183,18 @@ struct gentity_s {
 
 	gitem_t		*item;			// for bonus items
 
-	// Threewave extensions
-	int			inMinigame;
-	int			arena;
-	int			portalNumber;
-	char		*portalMap;
-	int			lastHurtTime;
-	int			suicideTime;
-	int			lastFollowClient;
-	qboolean	hookedToFloor;
+	// Threewave extensions (offsets 808..875, total sizeof(gentity_t) == 876)
 	int			votedPortal;
 	int			votedGametype;
+	int			inMinigame;
+	qboolean	hookedToFloor;
+	int			suicideTime;
+	int			lastHurtTime;
+	int			lastFollowClient;
 	floodProtect_t	sayFlood;
+	floodProtect_t	unusedFlood;
 	floodProtect_t	cmdFlood;
+	int			arena;
 };
 
 
@@ -263,13 +262,13 @@ typedef struct {
 
 // client data that stays across multiple respawns, but is cleared
 // on each level change or team change at ClientBegin()
+// Exact sizeof(clientPersistant_t) == 188 (gclient_t offsets 468..655)
 typedef struct {
 	clientConnected_t	connected;	
 	usercmd_t	cmd;				// we would lose angles if not persistant
 	qboolean	localClient;		// true if "ip" info key is "localhost"
 	qboolean	initialSpawn;		// the first spawn should be at a cool location
 	qboolean	predictItemPickup;	// based on cg_predictItems userinfo
-	int			autoradio;			// based on cg_autoradio userinfo
 	qboolean	pmoveFixed;			//
 	char		netname[MAX_NETNAME];
 	int			maxHealth;			// for handicapping
@@ -278,50 +277,42 @@ typedef struct {
 	int			voteCount;			// to prevent people from constantly calling votes
 	int			teamVoteCount;		// to prevent people from constantly calling votes
 	qboolean	teamInfo;			// send team overlay updates?
-	qboolean	pmFixes;
-	qboolean	predictGrapple;
+	int			unused_pers[3];
 	int			grappleModel;
 	int			radioVoice;
-	int			nailCount;
-	int			runeDropWarnTime;
-	int			runeDropTime;
-	int			droppedRuneTag;
-	int			userinfoFloodTime;
-	int			userinfoFloodCount;
-	int			chatFloodTime;
-	int			chatFloodCount;
-	int			laggedTime;
-	int			echoPackets;
 	int			echoNudge;
 	int			echoRate;
+	int			echoPackets;
 	int			echoSnaps;
-	char		ip[64];
-	char		guid[64];
-	int			teamSpec;			// 0 = none, TEAM_RED, TEAM_BLUE
-	qboolean	admin;
+	int			autoradio;			// based on cg_autoradio userinfo
+} clientPersistant_t;
+
+// per-client statistics stored in g_clientStats[MAX_CLIENTS], pointed to by client->stats
+// Exact sizeof(clientStats_t) == 156
+typedef struct {
+	int			frags;
+	int			deaths;
+	int			impressiveCount;
+	int			excellentCount;
+	int			gauntletCount;
+	int			flagPickups;
+	int			captures;
+	int			assists;
+	int			defends;
 	int			weaponShots[WP_NUM_WEAPONS];
 	int			weaponHits[WP_NUM_WEAPONS];
 	int			damageGiven;
 	int			damageTaken;
-	int			frags;
-	int			deaths;
-	int			captures;
-	int			assists;
-	int			defends;
-	int			flagPickups;
-	int			carrierKills;
-	int			impressiveCount;
-	int			excellentCount;
-	int			gauntletCount;
+	qboolean	keepPersistant;
 	int			fastestCap;
 	float		efficiency;
 	int			efficiencyTime;
-	qboolean	wantsTeamChange;
-} clientPersistant_t;
+} clientStats_t;
 
 
 // this structure is cleared on each ClientSpawn(),
 // except for 'client->pers' and 'client->sess'
+// Exact sizeof(gclient_t) == 944
 struct gclient_s {
 	// ps MUST be the first element, because the server expects it
 	playerState_t	ps;				// communicated by server to clients
@@ -339,6 +330,8 @@ struct gclient_s {
 									// of the g_sycronousclients case
 	int			buttons;
 	int			oldbuttons;
+	int			moveButtons;
+	int			oldMoveButtons;
 	int			latched_buttons;
 
 	vec3_t		oldOrigin;
@@ -373,9 +366,6 @@ struct gclient_s {
 
 	qboolean	fireHeld;			// used for hook
 	gentity_t	*hook;				// grapple hook if out
-	float		hookMinDist;		// shortest distance to hooked enemy
-	int			lastNailTime;		// timestamp of last nailgun shot
-	qboolean	grappleKeepSpeed;	// skip grapple speed clamp on release
 
 	int			switchTeamTime;		// time the player switched teams
 
@@ -383,29 +373,38 @@ struct gclient_s {
 	// like health / armor countdowns and regeneration
 	int			timeResidual;
 	int			runeRegenTime;
-	qboolean	hadMegaHealth;
-	int			lastMessageTime;
-	int			runeCooldownTime;
-	int			lastFlagSeeTime;
+
+	char		*areabits;
+
 	qboolean	isBot;
+	qboolean	wantsTeamChange;
 	qboolean	autoFollow;
-	int			roundDead;
+	int			runeDropTimes[6];
+	int			runeCooldownTime;
+	int			weaponDropTime;
+	float		hookMinDist;		// shortest distance to hooked enemy
+	qboolean	hadMegaHealth;
+	int			nailCount;
+	int			lastNailTime;		// timestamp of last nailgun shot
+	qboolean	predictGrapple;
+	int			lastMessageTime;
+	clientStats_t	*stats;
+	int			userinfoFloodTime;
+	int			userinfoFloodCount;
+	int			laggedTime;
+	int			lastFlagSeeTime;
+	qboolean	admin;
 	qboolean	ready;
 	qboolean	readyLatch;
-	qboolean	keepPersistant;
-	int			moveButtons;
-	int			oldMoveButtons;
-	int			runeDropTimes[6];
-	int			weaponDropTime;
 	int			lastPortalVoteTime;
+	int			roundDead;
 
+#ifdef MISSIONPACK
 	gentity_t	*persistantPowerup;
-
 	int			portalID;
 	int			ammoTimes[WP_NUM_WEAPONS];
 	int			invulnerabilityTime;
-
-	char		*areabits;
+#endif
 };
 
 
@@ -432,6 +431,7 @@ typedef struct {
 	struct gclient_s	*clients;		// [maxclients]
 
 	struct gentity_s	*gentities;
+	clientStats_t		*clientStats;	// [maxclients]
 	int			gentitySize;
 	int			num_entities;		// current number, <= MAX_GENTITIES
 
@@ -635,6 +635,7 @@ float G_ClientEfficiency( gclient_t *cl );
 void G_PortalUpdateVote( int portalNum, int delta );
 void G_PortalExecEpisode( const char *episodeName );
 vmCvar_t *G_FindCvar( const char *name );
+qboolean G_IsDigit( char c );
 qboolean G_PortalCvarHasValue( vmCvar_t *cv );
 int G_ParsePortalNumber( const char *s );
 char *G_GametypeName( int gt, char *buf );
@@ -676,7 +677,6 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace);
 void ClearRegisteredItems( void );
 void RegisterItem( gitem_t *item );
 void SaveRegisteredItems( void );
-void G_MaybeSpawnRune( const vec3_t origin );
 void G_BonusQuadWarningThink( gentity_t *ent );
 void Drop_Coins( gentity_t *ent, int damage );
 gentity_t *Drop_Rune( gentity_t *ent, gitem_t *item, float angle );
@@ -695,19 +695,15 @@ int Team_AliveCount( int team );
 int Team_PlayerCount( int team );
 qboolean Team_BlueReady( void );
 qboolean Team_RedReady( void );
-qboolean Team_AllRedDead( void );
-qboolean Team_AllBlueDead( void );
 void Team_RespawnAllPlayers( void );
 void Team_SetAllSpectator( void );
 void Team_SetupCTFSFlags( void );
 void Team_StartNewRound( void );
-void Team_SwapCTFSBases( void );
 void Team_CountDeathmatchSpawns( void );
 void Team_CheckSeeCarrier( gentity_t *ent );
 qboolean Team_IsUnbalanced( int team, int joiningTeam );
 qboolean SpotInSolid( gentity_t *from, gentity_t *to );
 qboolean SpotOutsideWorld( gentity_t *spot );
-void G_InitPortal( void );
 void SP_func_portal( gentity_t *ent );
 
 //

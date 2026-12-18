@@ -99,7 +99,6 @@ void COM_DefaultExtension (char *path, int maxSize, const char *extension ) {
 
 ============================================================================
 */
-/*
 // can't just use function pointers, or dll linkage can
 // mess up when qcommon is included in multiple places
 static short	(*_BigShort) (short l);
@@ -108,8 +107,8 @@ static int		(*_BigLong) (int l);
 static int		(*_LittleLong) (int l);
 static qint64	(*_BigLong64) (qint64 l);
 static qint64	(*_LittleLong64) (qint64 l);
-static float	(*_BigFloat) (const float *l);
-static float	(*_LittleFloat) (const float *l);
+static float	(*_BigFloat) (float l);
+static float	(*_LittleFloat) (float l);
 
 short	BigShort(short l){return _BigShort(l);}
 short	LittleShort(short l) {return _LittleShort(l);}
@@ -117,9 +116,8 @@ int		BigLong (int l) {return _BigLong(l);}
 int		LittleLong (int l) {return _LittleLong(l);}
 qint64 	BigLong64 (qint64 l) {return _BigLong64(l);}
 qint64 	LittleLong64 (qint64 l) {return _LittleLong64(l);}
-float	BigFloat (const float *l) {return _BigFloat(l);}
-float	LittleFloat (const float *l) {return _LittleFloat(l);}
-*/
+float	BigFloat (float l) {return _BigFloat(l);}
+float	LittleFloat (float l) {return _LittleFloat(l);}
 
 short   ShortSwap (short l)
 {
@@ -174,24 +172,25 @@ qint64 Long64NoSwap (qint64 ll)
 	return ll;
 }
 
-typedef union {
-    float	f;
-    unsigned int i;
-} _FloatByteUnion;
+float FloatSwap (float f)
+{
+	union
+	{
+		float	f;
+		byte	b[4];
+	} dat1, dat2;
 
-float FloatSwap (const float *f) {
-	const _FloatByteUnion *in;
-	_FloatByteUnion out;
-
-	in = (_FloatByteUnion *)f;
-	out.i = LongSwap(in->i);
-
-	return out.f;
+	dat1.f = f;
+	dat2.b[0] = dat1.b[3];
+	dat2.b[1] = dat1.b[2];
+	dat2.b[2] = dat1.b[1];
+	dat2.b[3] = dat1.b[0];
+	return dat2.f;
 }
 
-float FloatNoSwap (const float *f)
+float FloatNoSwap (float f)
 {
-	return *f;
+	return f;
 }
 
 /*
@@ -199,7 +198,6 @@ float FloatNoSwap (const float *f)
 Swap_Init
 ================
 */
-/*
 void Swap_Init (void)
 {
 	byte	swaptest[2] = {1,0};
@@ -229,7 +227,6 @@ void Swap_Init (void)
 	}
 
 }
-*/
 
 /*
 ============================================================================
@@ -315,69 +312,49 @@ static char *SkipWhitespace( char *data, qboolean *hasNewLines ) {
 int COM_Compress( char *data_p ) {
 	char *in, *out;
 	int c;
-	qboolean newline = qfalse, whitespace = qfalse;
+	qboolean ws = qfalse;
+	int len = 0;
+	int last = 0;
 
 	in = out = data_p;
 	if (in) {
 		while ((c = *in) != 0) {
+			if ( c == '\r' || c == '\n' ) {
+				*out = c;
+				out++;
+				ws = qfalse;
+				last = c;
+				in++;
+				len++;
 			// skip double slash comments
-			if ( c == '/' && in[1] == '/' ) {
+			} else if ( c == '/' && in[1] == '/' ) {
 				while (*in && *in != '\n') {
 					in++;
 				}
+				ws = qfalse;
 			// skip /* */ comments
 			} else if ( c == '/' && in[1] == '*' ) {
-				while ( *in && ( *in != '*' || in[1] != '/' ) ) 
+				while ( *in && ( *in != '*' || in[1] != '/' ) )
 					in++;
-				if ( *in ) 
+				if ( *in )
 					in += 2;
-                        // record when we hit a newline
-                        } else if ( c == '\n' || c == '\r' ) {
-                            newline = qtrue;
-                            in++;
-                        // record when we hit whitespace
-                        } else if ( c == ' ' || c == '\t') {
-                            whitespace = qtrue;
-                            in++;
-                        // an actual token
+				ws = qfalse;
 			} else {
-                            // if we have a pending newline, emit it (and it counts as whitespace)
-                            if (newline) {
-                                *out++ = '\n';
-                                newline = qfalse;
-                                whitespace = qfalse;
-                            } if (whitespace) {
-                                *out++ = ' ';
-                                whitespace = qfalse;
-                            }
-                            
-                            // copy quoted strings unmolested
-                            if (c == '"') {
-                                    *out++ = c;
-                                    in++;
-                                    while (1) {
-                                        c = *in;
-                                        if (c && c != '"') {
-                                            *out++ = c;
-                                            in++;
-                                        } else {
-                                            break;
-                                        }
-                                    }
-                                    if (c == '"') {
-                                        *out++ = c;
-                                        in++;
-                                    }
-                            } else {
-                                *out = c;
-                                out++;
-                                in++;
-                            }
+				if ( ws ) {
+					*out = ' ';
+					out++;
+				}
+				*out = c;
+				out++;
+				in++;
+				ws = qfalse;
+				last = c;
+				len++;
 			}
 		}
 	}
 	*out = 0;
-	return out - data_p;
+	return len;
 }
 
 char *COM_ParseExt( char **data_p, qboolean allowLineBreaks )
@@ -871,6 +848,21 @@ void QDECL Com_sprintf( char *dest, int size, const char *fmt, ...) {
 #endif
 	}
 	Q_strncpyz (dest, bigbuffer, size );
+}
+
+int QDECL Q_sprintf( char *dest, const char *fmt, ... ) {
+	int		len;
+	va_list		argptr;
+	char	bigbuffer[32000];	// big, but small enough to fit in PPC stack
+
+	va_start (argptr,fmt);
+	len = vsprintf (bigbuffer,fmt,argptr);
+	va_end (argptr);
+	if ( len >= sizeof( bigbuffer ) ) {
+		Com_Error( ERR_FATAL, "Com_sprintf: overflowed bigbuffer" );
+	}
+	Q_strncpyz (dest, bigbuffer, len + 1 );
+	return len;
 }
 
 

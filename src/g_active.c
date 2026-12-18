@@ -406,20 +406,19 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 				( g_matchMode.integer && client->sess.coachTeam ) ) {
 				return;
 			}
-			if ( client->sess.realTeam != TEAM_SPECTATOR ) {
-				return;
-			}
-			if ( client->sess.spectatorState != SPECTATOR_FOLLOW ) {
-				Cmd_FollowCycle_f( ent, 1 );
-				ent->lastFollowClient = client->sess.spectatorClient;
-			} else {
-				StopFollowing( ent );
-				ent->lastFollowClient = -1;
+			if ( client->sess.realTeam == TEAM_SPECTATOR ) {
+				if ( client->sess.spectatorState != SPECTATOR_FOLLOW ) {
+					Cmd_FollowCycle_f( ent, 1 );
+					ent->lastFollowClient = ent->client->sess.spectatorClient;
+				} else {
+					StopFollowing( ent );
+					ent->lastFollowClient = -1;
+				}
 			}
 		} else {
 			if ( client->sess.spectatorState != SPECTATOR_FOLLOW ) {
 				Cmd_FollowCycle_f( ent, 1 );
-				ent->lastFollowClient = client->sess.spectatorClient;
+				ent->lastFollowClient = ent->client->sess.spectatorClient;
 			} else {
 				StopFollowing( ent );
 				ent->lastFollowClient = -1;
@@ -436,7 +435,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 					Cmd_FollowCycle_f( ent, 1 );
 				} else if ( client->sess.realTeam == TEAM_SPECTATOR ) {
 					Cmd_FollowCycle_f( ent, 1 );
-					ent->lastFollowClient = client->sess.spectatorClient;
+					ent->lastFollowClient = ent->client->sess.spectatorClient;
 				}
 			} else {
 				Cmd_FollowCycle_f( ent, 1 );
@@ -447,7 +446,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 					Cmd_FollowCycle_f( ent, -1 );
 				} else if ( client->sess.realTeam == TEAM_SPECTATOR ) {
 					Cmd_FollowCycle_f( ent, -1 );
-					ent->lastFollowClient = client->sess.spectatorClient;
+					ent->lastFollowClient = ent->client->sess.spectatorClient;
 				}
 			} else {
 				Cmd_FollowCycle_f( ent, -1 );
@@ -504,7 +503,6 @@ Actions that happen once a second
 */
 void ClientTimerActions( gentity_t *ent, int msec ) {
 	gclient_t	*client;
-	int			i;
 
 	client = ent->client;
 
@@ -540,11 +538,23 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 
 		// clear dropped rune cooldown locks
 		if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && g_runerepick.integer ) {
-			for ( i = 0; i < 6; i++ ) {
-				if ( client->runeDropTimes[i] < level.time &&
-					client->ps.powerups[PW_STRENGTH + i] == -666 ) {
-					client->ps.powerups[PW_STRENGTH + i] = 0;
-				}
+			if ( ent->client->runeDropTimes[0] < level.time && ent->client->ps.powerups[PW_STRENGTH] == -666 ) {
+				ent->client->ps.powerups[PW_STRENGTH] = 0;
+			}
+			if ( ent->client->runeDropTimes[1] < level.time && ent->client->ps.powerups[PW_RESISTANCE] == -666 ) {
+				ent->client->ps.powerups[PW_RESISTANCE] = 0;
+			}
+			if ( ent->client->runeDropTimes[2] < level.time && ent->client->ps.powerups[PW_REGEN_RUNE] == -666 ) {
+				ent->client->ps.powerups[PW_REGEN_RUNE] = 0;
+			}
+			if ( ent->client->runeDropTimes[3] < level.time && ent->client->ps.powerups[PW_HASTE_RUNE] == -666 ) {
+				ent->client->ps.powerups[PW_HASTE_RUNE] = 0;
+			}
+			if ( ent->client->runeDropTimes[4] < level.time && ent->client->ps.powerups[PW_VAMPIRE] == -666 ) {
+				ent->client->ps.powerups[PW_VAMPIRE] = 0;
+			}
+			if ( ent->client->runeDropTimes[5] < level.time && ent->client->ps.powerups[PW_GRAPPLE_RUNE] == -666 ) {
+				ent->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
 			}
 		}
 
@@ -574,21 +584,23 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 			if ( client->ps.powerups[PW_REGEN_RUNE] > 0 ) {
 				if ( ent->health < 125 ||
 					( client->ps.stats[STAT_ARMOR] > 0 && client->ps.stats[STAT_ARMOR] < 125 ) ) {
-					if ( ent->health > 125 && client->hadMegaHealth ) {
-						ent->health--;
+					if ( ent->health > 125 ) {
+						if ( ent->health > 125 && ent->client->hadMegaHealth ) {
+							ent->health--;
+						}
 					}
 				} else {
-					if ( ent->health > 125 && client->hadMegaHealth ) {
+					if ( ent->health > 125 && ent->client->hadMegaHealth ) {
 						ent->health--;
 					} else if ( ent->health <= 125 ) {
-						client->hadMegaHealth = qfalse;
+						ent->client->hadMegaHealth = qfalse;
 					}
 				}
 			} else {
-				if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] && client->hadMegaHealth ) {
+				if ( ent->health > client->ps.stats[STAT_MAX_HEALTH] && ent->client->hadMegaHealth ) {
 					ent->health--;
 				} else if ( ent->health <= client->ps.stats[STAT_MAX_HEALTH] ) {
-					client->hadMegaHealth = qfalse;
+					ent->client->hadMegaHealth = qfalse;
 				}
 			}
 		}
@@ -687,9 +699,6 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 
 		case EV_FIRE_WEAPON_STOP:
 			FireOffhandGrapple( ent, 3 );
-			break;
-
-		case EV_USE_ITEM0:
 			break;
 
 		case EV_USE_ITEM1:		// teleporter
@@ -883,19 +892,16 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// move lagged clients to spectator
 	if ( g_specLaggedClients.integer && !g_matchMode.integer ) {
-		qboolean isPlaying;
-
-		if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-			isPlaying = ( client->sess.realTeam != TEAM_SPECTATOR );
-		} else {
-			isPlaying = ( client->sess.sessionTeam != TEAM_SPECTATOR );
-		}
-		if ( isPlaying && client->pers.connected == CON_CONNECTED &&
-			!( ent->r.svFlags & SVF_BOT ) && !client->isBot ) {
-			if ( client->ps.ping < 999 || client->pers.laggedTime == 0 ) {
-				client->pers.laggedTime = level.time + g_specLaggedClients.integer * 1000;
-			} else if ( level.time > client->pers.laggedTime ) {
-				client->pers.laggedTime = 0;
+		if ( ( ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA &&
+				 client->sess.sessionTeam != TEAM_SPECTATOR ) ||
+			   ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+				 client->sess.realTeam != TEAM_SPECTATOR ) ) &&
+			 client->pers.connected == CON_CONNECTED &&
+			 !( ent->r.svFlags & SVF_BOT ) && !client->isBot ) {
+			if ( client->ps.ping < 999 || client->laggedTime == 0 ) {
+				client->laggedTime = level.time + g_specLaggedClients.integer * 1000;
+			} else if ( level.time > client->laggedTime ) {
+				client->laggedTime = 0;
 				SetTeam( ent, "s" );
 			}
 		}
@@ -955,7 +961,7 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 
 	if ( g_gametype.integer == GT_PORTAL && ent->inMinigame == 3 ) {
-		client->ps.pm_type = PM_INTERMISSION;
+		ent->client->ps.pm_type = PM_INTERMISSION;
 	}
 
 	client->ps.gravity = g_gravity.value;
@@ -1028,7 +1034,7 @@ void ClientThink_real( gentity_t *ent ) {
 	if ( g_gametype.integer <= GT_TEAM || g_gametype.integer == GT_1FCTF ) {
 		pm.lithium = g_lithium.integer;
 	}
-	pm.pmFixes = client->pers.predictGrapple;
+	pm.pmFixes = client->predictGrapple;
 	if ( g_gametype.integer != GT_PORTAL && g_gametype.integer != GT_CTFS ) {
 		pm.offhandGrapple = g_offhandGrapple.integer;
 	}
@@ -1096,8 +1102,13 @@ void ClientThink_real( gentity_t *ent ) {
 	if ( g_matchMode.integer && level.warmupTime == -2 ) {
 		if ( ( ucmd->buttons & BUTTON_ATTACK ) && !( ent->r.svFlags & SVF_BOT ) ) {
 			if ( !client->readyLatch ) {
-				client->ready = client->ready ? qfalse : qtrue;
-				client->readyLatch = qtrue;
+				if ( client->ready ) {
+					client->ready = qfalse;
+					client->readyLatch = qtrue;
+				} else {
+					client->ready = qtrue;
+					client->readyLatch = qtrue;
+				}
 			}
 		} else {
 			client->readyLatch = qfalse;
@@ -1185,7 +1196,8 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 	gclient_t	*cl;
 
 	if ( ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA ) ||
-		ent->client->sess.realTeam == TEAM_SPECTATOR ) {
+		 ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+		   ent->client->sess.realTeam == TEAM_SPECTATOR ) ) {
 		ent->client->pers.enterTime += level.time - level.previousTime;
 	}
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
@@ -1231,11 +1243,10 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 				return;
 			} else {
 				// drop them to free spectators unless they are dedicated camera followers or in CTFS/Arena
-				if ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA ) {
-					if ( ent->client->sess.spectatorClient >= 0 ) {
-						ent->client->sess.spectatorState = SPECTATOR_FREE;
-						ClientBegin( ent->client - level.clients );
-					}
+				if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+				} else if ( ent->client->sess.spectatorClient >= 0 ) {
+					ent->client->sess.spectatorState = SPECTATOR_FREE;
+					ClientBegin( ent->client - level.clients );
 				}
 			}
 		}

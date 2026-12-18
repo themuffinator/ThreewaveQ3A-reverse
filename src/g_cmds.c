@@ -24,24 +24,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "menudef.h"			// for the voice chats
 
-static qboolean G_CmdIsDigit( char c ) {
-	return ( c >= '0' && c <= '9' ) ? qtrue : qfalse;
-}
-
-static char G_CmdToLower( char c ) {
-	if ( c >= 'A' && c <= 'Z' ) {
-		return (char)( c + ( 'a' - 'A' ) );
-	}
-	return c;
-}
-
-static char G_CmdToUpper( char c ) {
-	if ( c >= 'a' && c <= 'z' ) {
-		return (char)( c - ( 'a' - 'A' ) );
-	}
-	return c;
-}
-
 /*
 ===========================================================================
 Threewave Chat Macros (fn#653..fn#673)
@@ -56,14 +38,8 @@ typedef struct {
 
 static char *macroBufEnd;
 static macroEntry_t macroTable[24];
-static qboolean macroTableInit = qfalse;
 
 static void G_InitMacroTable( void ) {
-	if ( macroTableInit ) {
-		return;
-	}
-	macroTableInit = qtrue;
-
 	macroTable[0].key = 'H'; macroTable[0].teamOnly = 0; strcpy( macroTable[0].desc, "Current Health" );
 	macroTable[1].key = 'A'; macroTable[1].teamOnly = 0; strcpy( macroTable[1].desc, "Current armor and class (in Classic CTF)" );
 	macroTable[2].key = 'W'; macroTable[2].teamOnly = 0; strcpy( macroTable[2].desc, "Current weapon" );
@@ -96,17 +72,15 @@ static void Cmd_ListMacros_f( gentity_t *ent ) {
 	char	allTag[1024];
 	char	*tag;
 
-	G_InitMacroTable();
-
 	strcpy( teamTag, va( "%s[team only]%s", "^3", "^7" ) );
 	strcpy( allTag, va( "%s[all games]%s", "^3", "^7" ) );
-	trap_SendServerCommand( ent - g_entities, "print \"Macro Gametype       Description\n\"" );
+	trap_SendServerCommand( ent - g_entities, va( "print \"Macro Gametype       Description\n\"" ) );
 
 	for ( i = 0; macroTable[i].key != '\0'; i++ ) {
 		G_Printf( "loop: %i\n", i );
 		tag = macroTable[i].teamOnly ? teamTag : allTag;
 		trap_SendServerCommand( ent - g_entities, va( "print \"$%c    %s    %s%s%s\n\"",
-			G_CmdToLower( macroTable[i].key ), tag, "^2", macroTable[i].desc, "^7" ) );
+			tolower( macroTable[i].key ), tag, "^2", macroTable[i].desc, "^7" ) );
 	}
 }
 
@@ -184,9 +158,7 @@ static char *G_MacroAllWeapons( char *dst, gentity_t *ent ) {
 			dst = G_MacroAppend( ", ", dst );
 		}
 		it = BG_FindItemForWeapon( (weapon_t)i );
-		if ( it ) {
-			dst = G_MacroAppend( it->pickup_name, dst );
-		}
+		dst = G_MacroAppend( va( it->pickup_name ), dst );
 		first = 0;
 		printed++;
 	}
@@ -281,8 +253,10 @@ static char *G_MacroLocation( char *dst, gentity_t *ent ) {
 
 static char *G_MacroQ2Location( char *dst, gentity_t *ent ) {
 	int			i;
-	float		bestDist = 1000000.0f;
-	gentity_t	*best = NULL;
+	struct {
+		float		dist;
+		gentity_t	*ent;
+	} best = { 1000000.0f, NULL };
 	int			foundVis = 0;
 	trace_t		tr;
 	float		dist;
@@ -306,27 +280,29 @@ static char *G_MacroQ2Location( char *dst, gentity_t *ent ) {
 		}
 
 		trap_Trace( &tr, ent->r.currentOrigin, NULL, NULL, e->r.currentOrigin, ENTITYNUM_NONE, MASK_SOLID );
-		if ( tr.fraction != 1.0f && foundVis ) {
-			continue;
-		}
-		if ( tr.fraction == 1.0f && !foundVis ) {
-			foundVis = 1;
-			bestDist = 1000000.0f;
-		}
-		dist = Distance( ent->r.currentOrigin, e->r.currentOrigin );
-		if ( dist < bestDist ) {
-			bestDist = dist;
-			best = e;
+		if ( tr.fraction != 1.0f && !foundVis ) {
+			dist = Distance( ent->r.currentOrigin, e->r.currentOrigin );
+			if ( dist < best.dist ) {
+				best.dist = dist;
+				best.ent = e;
+			}
+		} else if ( tr.fraction == 1.0f ) {
+			if ( !foundVis ) {
+				foundVis = 1;
+				best.dist = 1000000.0f;
+			}
+			dist = Distance( ent->r.currentOrigin, e->r.currentOrigin );
+			if ( dist < best.dist ) {
+				best.dist = dist;
+				best.ent = e;
+			}
 		}
 	}
 
-	if ( !best ) {
-		return G_MacroAppend( "nothing", dst );
-	}
 	if ( g_gametype.integer == GT_CTF || g_gametype.integer == GT_CTFS || g_gametype.integer == GT_CCTF ) {
-		dst = G_MacroPrefixTeamColor( dst, best );
+		dst = G_MacroPrefixTeamColor( dst, best.ent );
 	}
-	return G_MacroAppend( best->item->pickup_name, dst );
+	return G_MacroAppend( best.ent->item->pickup_name, dst );
 }
 
 static char *G_MacroNearestRune( char *dst, gentity_t *ent ) {
@@ -458,10 +434,14 @@ static char *G_MacroNearestPlayer( char *dst, gentity_t *ent, int filterTeam ) {
 static char *G_MacroLastAttacker( char *dst, gentity_t *ent ) {
 	int num = ent->client->lasthurt_client;
 
-	if ( num < 0 || num >= MAX_CLIENTS || !g_entities[num].client || g_entities[num].client == ent->client ) {
+	if ( num > MAX_CLIENTS ) {
 		return G_MacroAppend( "nobody", dst );
 	}
-	return G_MacroAppend( g_entities[num].client->pers.netname, dst );
+	if ( g_entities[num].client == ent->client ) {
+		return G_MacroAppend( "nobody", dst );
+	}
+	dst = G_MacroAppend( g_entities[num].client->pers.netname, dst );
+	return dst;
 }
 
 static char *G_MacroLastKiller( char *dst, gentity_t *ent ) {
@@ -474,19 +454,27 @@ static char *G_MacroLastKiller( char *dst, gentity_t *ent ) {
 static char *G_MacroLastDamaged( char *dst, gentity_t *ent ) {
 	int num = ent->lastHurtTime;
 
-	if ( num < 0 || num >= MAX_CLIENTS || !g_entities[num].client || g_entities[num].client == ent->client ) {
+	if ( num > MAX_CLIENTS || num < 0 ) {
 		return G_MacroAppend( "nobody", dst );
 	}
-	return G_MacroAppend( g_entities[num].client->pers.netname, dst );
+	if ( g_entities[num].client == ent->client ) {
+		return G_MacroAppend( "nobody", dst );
+	}
+	dst = G_MacroAppend( g_entities[num].client->pers.netname, dst );
+	return dst;
 }
 
 static char *G_MacroLastKilled( char *dst, gentity_t *ent ) {
 	int num = ent->client->lastkilled_client;
 
-	if ( num < 0 || num >= MAX_CLIENTS || !g_entities[num].client || g_entities[num].client == ent->client ) {
+	if ( num > MAX_CLIENTS || num < 0 ) {
 		return G_MacroAppend( "nobody", dst );
 	}
-	return G_MacroAppend( g_entities[num].client->pers.netname, dst );
+	if ( g_entities[num].client == ent->client ) {
+		return G_MacroAppend( "nobody", dst );
+	}
+	dst = G_MacroAppend( g_entities[num].client->pers.netname, dst );
+	return dst;
 }
 
 static char *G_MacroTeamColor( char *dst, gentity_t *ent, qboolean ownTeam ) {
@@ -535,7 +523,7 @@ static void G_ExpandMacros( char *dst, int maxLen, const char *src, gentity_t *e
 	const char	*in = src;
 
 	if ( !strstr( src, "$" ) || ent->client->sess.sessionTeam == TEAM_SPECTATOR ) {
-		Q_strncpyz( dst, src, maxLen );
+		strcpy( dst, src );
 		return;
 	}
 
@@ -558,7 +546,7 @@ static void G_ExpandMacros( char *dst, int maxLen, const char *src, gentity_t *e
 		}
 
 		in++;
-		key = G_CmdToUpper( *in );
+		key = toupper( *in );
 
 		if ( G_MacroIsValid( key ) ) {
 			switch ( key ) {
@@ -661,12 +649,12 @@ static void G_ExpandMacros( char *dst, int maxLen, const char *src, gentity_t *e
 			advance = 0;
 		}
 
-		if ( advance && *in ) {
+		if ( advance ) {
 			in++;
 		}
 	}
 
-	*out = '\0';
+	out = G_MacroAppend( va( "%c", 0 ), out );
 }
 
 /*
@@ -680,16 +668,18 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 	int			stringlength;
 	int			i, j;
 	gclient_t	*cl;
-	int			numSorted, dmgGiven, readyFlag, effPacked, capsPacked;
+	int			numSorted, scoreFlags, accuracy, perfect;
 
 	// send the latest information on all clients
 	string[0] = 0;
 	stringlength = 0;
+	scoreFlags = 0;
 
 	numSorted = level.numConnectedClients;
 
 	for ( i = 0; i < numSorted; i++ ) {
 		int ping;
+		int capsPacked, effPacked;
 
 		cl = &level.clients[level.sortedClients[i]];
 
@@ -699,16 +689,21 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 			ping = cl->ps.ping < 999 ? cl->ps.ping : 999;
 		}
 
+		if ( cl->accuracy_shots ) {
+			accuracy = cl->accuracy_hits * 100 / cl->accuracy_shots;
+		} else {
+			accuracy = 0;
+		}
+		perfect = ( cl->ps.persistant[PERS_RANK] == 0 && cl->ps.persistant[PERS_KILLED] == 0 ) ? 1 : 0;
+
 		if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) && cl->isBot ) {
 			ping = 0;
 		}
 
-		dmgGiven = cl->pers.damageGiven / 100;
-		readyFlag = cl->ready ? 1 : 0;
-		effPacked = (int)( G_ClientEfficiency( cl ) * 100.0f + (float)( cl->sess.realTeam << 24 ) );
 		capsPacked = cl->ps.persistant[PERS_CAPTURES] +
 			( cl->sess.coachTeam << 16 ) +
 			( cl->roundDead << 24 );
+		effPacked = (int)( G_ClientEfficiency( cl ) * 100.0f + (float)( cl->sess.realTeam << 24 ) );
 
 		Com_sprintf( entry, sizeof( entry ),
 			" %i %i %i %i %i %i %i %i %i %i %i %i %i %i",
@@ -716,9 +711,9 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 			cl->ps.persistant[PERS_SCORE],
 			ping,
 			( level.time - cl->pers.enterTime ) / 60000,
-			dmgGiven,
+			cl->stats->damageGiven / 100,
 			g_entities[level.sortedClients[i]].s.powerups,
-			readyFlag,
+			cl->ready ? 1 : 0,
 			cl->ps.persistant[PERS_IMPRESSIVE_COUNT],
 			cl->ps.persistant[PERS_EXCELLENT_COUNT],
 			cl->ps.persistant[PERS_GAUNTLET_FRAG_COUNT],
@@ -813,7 +808,7 @@ void SanitizeString( char *in, char *out ) {
 			in++;
 			continue;
 		}
-		*out++ = G_CmdToLower( *in++ );
+		*out++ = tolower( *in++ );
 	}
 
 	*out = 0;
@@ -1371,31 +1366,39 @@ BroadcastTeamChange (fn#688)
 =================
 */
 void BroadcastTeamChange( gclient_t *client, int oldTeam ) {
-	int team;
-
 	if ( g_gametype.integer == GT_PORTAL ) {
 		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the battle.\n\"", client->pers.netname ) );
 		return;
 	}
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-		team = client->sess.realTeam;
+		if ( client->sess.realTeam == TEAM_RED ) {
+			trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the red team.\n\"",
+				client->pers.netname ) );
+		} else if ( client->sess.realTeam == TEAM_BLUE ) {
+			trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the blue team.\n\"",
+				client->pers.netname ) );
+		} else if ( client->sess.realTeam == TEAM_SPECTATOR && oldTeam != TEAM_SPECTATOR ) {
+			trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the spectators.\n\"",
+				client->pers.netname ) );
+		} else if ( client->sess.realTeam == TEAM_FREE ) {
+			trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the battle.\n\"",
+				client->pers.netname ) );
+		}
 	} else {
-		team = client->sess.sessionTeam;
-	}
-
-	if ( team == TEAM_RED ) {
-		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the red team.\n\"",
-			client->pers.netname ) );
-	} else if ( team == TEAM_BLUE ) {
-		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the blue team.\n\"",
-			client->pers.netname ) );
-	} else if ( team == TEAM_SPECTATOR && oldTeam != TEAM_SPECTATOR ) {
-		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the spectators.\n\"",
-			client->pers.netname ) );
-	} else if ( team == TEAM_FREE ) {
-		trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the battle.\n\"",
-			client->pers.netname ) );
+		if ( client->sess.sessionTeam == TEAM_RED ) {
+			trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the red team.\n\"",
+				client->pers.netname ) );
+		} else if ( client->sess.sessionTeam == TEAM_BLUE ) {
+			trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the blue team.\n\"",
+				client->pers.netname ) );
+		} else if ( client->sess.sessionTeam == TEAM_SPECTATOR && oldTeam != TEAM_SPECTATOR ) {
+			trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the spectators.\n\"",
+				client->pers.netname ) );
+		} else if ( client->sess.sessionTeam == TEAM_FREE ) {
+			trap_SendServerCommand( -1, va( "cp \"%s" S_COLOR_WHITE " joined the battle.\n\"",
+				client->pers.netname ) );
+		}
 	}
 
 	level.playersDirty = qtrue;
@@ -1458,12 +1461,12 @@ void SetTeam( gentity_t *ent, char *s ) {
 		}
 
 		if ( g_teamForceBalance.integer ) {
-			if ( Team_IsUnbalanced( OtherTeam( team ), team ) ) {
-				if ( team == TEAM_RED ) {
-					trap_SendServerCommand( ent->client->ps.clientNum, "cp \"^1Red ^7team has too many players.\n\"" );
-				} else {
-					trap_SendServerCommand( ent->client->ps.clientNum, "cp \"^4Blue ^7team has too many players.\n\"" );
-				}
+			if ( team == TEAM_RED && Team_IsUnbalanced( TEAM_BLUE, TEAM_RED ) ) {
+				trap_SendServerCommand( ent->client->ps.clientNum, "cp \"^1Red ^7team has too many players.\n\"" );
+				return;
+			}
+			if ( team == TEAM_BLUE && Team_IsUnbalanced( TEAM_RED, TEAM_BLUE ) ) {
+				trap_SendServerCommand( ent->client->ps.clientNum, "cp \"^4Blue ^7team has too many players.\n\"" );
 				return;
 			}
 		}
@@ -1533,7 +1536,7 @@ void SetTeam( gentity_t *ent, char *s ) {
 					StopFollowing( ent );
 				}
 				client->sess.realTeam = (team_t)team;
-				client->pers.wantsTeamChange = qtrue;
+				client->wantsTeamChange = qtrue;
 				client->roundDead = 1;
 				ClientUserinfoChanged( clientNum );
 				client->sess.spectatorState = SPECTATOR_FOLLOW;
@@ -1545,7 +1548,7 @@ void SetTeam( gentity_t *ent, char *s ) {
 				client->sess.realTeam = TEAM_SPECTATOR;
 				StopFollowing( ent );
 			} else {
-				client->pers.wantsTeamChange = qtrue;
+				client->wantsTeamChange = qtrue;
 				client->sess.realTeam = (team_t)team;
 				ClientUserinfoChanged( clientNum );
 				client->sess.spectatorState = SPECTATOR_FOLLOW;
@@ -1569,16 +1572,16 @@ void SetTeam( gentity_t *ent, char *s ) {
 		if ( doClientBegin ) {
 			BroadcastTeamChange( client, oldTeam );
 			ClientUserinfoChanged( clientNum );
-			client->keepPersistant = qtrue;
+			client->stats->keepPersistant = qtrue;
 			ClientBegin( clientNum );
 		} else {
-			client->keepPersistant = qtrue;
+			client->stats->keepPersistant = qtrue;
 			BroadcastTeamChange( client, realOldTeam );
 		}
 	} else {
 		BroadcastTeamChange( client, oldTeam );
 		ClientUserinfoChanged( clientNum );
-		client->keepPersistant = qtrue;
+		client->stats->keepPersistant = qtrue;
 		ClientBegin( clientNum );
 	}
 }
@@ -1671,7 +1674,9 @@ qboolean Cmd_Follow_f( gentity_t *ent, int clientNum ) {
 	int		i;
 	char	arg[MAX_TOKEN_CHARS];
 
-	if ( clientNum == -1 ) {
+	if ( clientNum != -1 ) {
+		i = clientNum;
+	} else {
 		if ( trap_Argc() != 2 ) {
 			if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
 				StopFollowing( ent );
@@ -1684,12 +1689,6 @@ qboolean Cmd_Follow_f( gentity_t *ent, int clientNum ) {
 		if ( i == -1 ) {
 			return qfalse;
 		}
-	} else {
-		i = clientNum;
-	}
-
-	if ( i < 0 || i >= level.maxclients ) {
-		return qfalse;
 	}
 
 	if ( &level.clients[i] == ent->client ) {
@@ -1737,9 +1736,6 @@ void Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 	}
 
 	clientnum = ent->client->sess.spectatorClient;
-	if ( clientnum < 0 || clientnum >= level.maxclients ) {
-		clientnum = 0;
-	}
 	original = clientnum;
 	do {
 		clientnum += dir;
@@ -1932,7 +1928,6 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 		Com_sprintf( name, sizeof( name ), EC "(%s%c%c" EC ")" EC ": ",
 			ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE );
 		color = COLOR_CYAN;
-		mode = SAY_TEAM;
 		break;
 	case SAY_TELL:
 		if ( target && g_gametype.integer >= GT_TEAM &&
@@ -1946,6 +1941,10 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 		}
 		color = COLOR_MAGENTA;
 		break;
+	}
+
+	if ( mode == SAY_TEAMNL ) {
+		mode = SAY_TEAM;
 	}
 
 	memset( text, 0, sizeof( text ) );
@@ -2050,7 +2049,7 @@ static void G_VoiceTo( gentity_t *ent, gentity_t *other, int mode, const char *i
 		cmd = "vchat";
 	}
 
-	trap_SendServerCommand( other - g_entities, va( "%s %d %d %d %s", cmd, voiceonly, ent->s.number, color, id ) );
+	trap_SendServerCommand( other - g_entities, va( "%s %d %d %d %s", cmd, voiceonly, ent - g_entities, color, id ) );
 }
 
 void G_Voice( gentity_t *ent, gentity_t *target, int mode, const char *id, qboolean voiceonly ) {
@@ -2151,6 +2150,78 @@ static void Cmd_VoiceTell_f( gentity_t *ent, qboolean voiceonly ) {
 	if ( ent != target && !( ent->r.svFlags & SVF_BOT ) ) {
 		G_Voice( ent, ent, SAY_TELL, id, voiceonly );
 	}
+}
+
+/*
+==================
+Cmd_VoiceTaunt_f
+==================
+*/
+static void Cmd_VoiceTaunt_f( gentity_t *ent ) {
+	gentity_t *who;
+	int i;
+
+	if ( !ent->client ) {
+		return;
+	}
+
+	// insult someone who just killed you
+	if ( ent->enemy && ent->enemy->client && ent->enemy->client->lastkilled_client == ent->s.number ) {
+		// i am a dead corpse
+		if ( !( ent->enemy->r.svFlags & SVF_BOT ) ) {
+			G_Voice( ent, ent->enemy, SAY_TELL, VOICECHAT_DEATHINSULT, qfalse );
+		}
+		if ( !( ent->r.svFlags & SVF_BOT ) ) {
+			G_Voice( ent, ent, SAY_TELL, VOICECHAT_DEATHINSULT, qfalse );
+		}
+		ent->enemy = NULL;
+		return;
+	}
+	// insult someone you just killed
+	if ( ent->client->lastkilled_client >= 0 && ent->client->lastkilled_client != ent->s.number ) {
+		who = g_entities + ent->client->lastkilled_client;
+		if ( who->client ) {
+			// who is the person I just killed
+			if ( who->client->lasthurt_mod == MOD_GAUNTLET ) {
+				if ( !( who->r.svFlags & SVF_BOT ) ) {
+					G_Voice( ent, who, SAY_TELL, VOICECHAT_KILLGAUNTLET, qfalse );	// and I killed them with a gauntlet
+				}
+				if ( !( ent->r.svFlags & SVF_BOT ) ) {
+					G_Voice( ent, ent, SAY_TELL, VOICECHAT_KILLGAUNTLET, qfalse );
+				}
+			} else {
+				if ( !( who->r.svFlags & SVF_BOT ) ) {
+					G_Voice( ent, who, SAY_TELL, VOICECHAT_KILLINSULT, qfalse );	// and I killed them with something else
+				}
+				if ( !( ent->r.svFlags & SVF_BOT ) ) {
+					G_Voice( ent, ent, SAY_TELL, VOICECHAT_KILLINSULT, qfalse );
+				}
+			}
+			ent->client->lastkilled_client = -1;
+			return;
+		}
+	}
+
+	if ( g_gametype.integer >= GT_TEAM ) {
+		// praise a team mate who just got a reward
+		for ( i = 0; i < MAX_CLIENTS; i++ ) {
+			who = g_entities + i;
+			if ( who->client && who != ent && who->client->sess.sessionTeam == ent->client->sess.sessionTeam ) {
+				if ( who->client->rewardTime > level.time ) {
+					if ( !( who->r.svFlags & SVF_BOT ) ) {
+						G_Voice( ent, who, SAY_TELL, VOICECHAT_PRAISE, qfalse );
+					}
+					if ( !( ent->r.svFlags & SVF_BOT ) ) {
+						G_Voice( ent, ent, SAY_TELL, VOICECHAT_PRAISE, qfalse );
+					}
+					return;
+				}
+			}
+		}
+	}
+
+	// just say something
+	G_Voice( ent, NULL, SAY_ALL, VOICECHAT_TAUNT, qfalse );
 }
 
 static char *gc_orders[] = {
@@ -2397,9 +2468,8 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	} else if ( !Q_stricmp( arg1, "kick" ) || !Q_stricmp( arg1, "clientkick" ) ) {
 		char targetName[64];
 
-		memset( targetName, 0, sizeof( targetName ) );
 		if ( !Q_stricmp( arg1, "kick" ) ) {
-			char upper[MAX_STRING_TOKENS];
+			char upper[32];
 			gclient_t *cl;
 
 			Q_strncpyz( upper, arg2, sizeof( upper ) );
@@ -2410,7 +2480,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 			}
 			cl = ClientForString( arg2 );
 			if ( cl ) {
-				if ( cl->pers.admin ) {
+				if ( cl->admin ) {
 					trap_SendServerCommand( clientNum, "print \"You cannot kick an admin.\n\"" );
 					return;
 				}
@@ -2421,7 +2491,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		} else {
 			int num = atoi( arg2 );
 			if ( num >= 0 && num < level.maxclients && g_entities[num].client != NULL ) {
-				if ( level.clients[num].pers.admin ) {
+				if ( level.clients[num].admin ) {
 					trap_SendServerCommand( clientNum, "print \"You cannot kick an admin.\n\"" );
 					return;
 				}
@@ -2759,32 +2829,29 @@ void G_SendScoreStats( gentity_t *ent ) {
 	if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW && ( ent->client->moveButtons & 16 ) ) {
 		targetNum = ent->client->ps.clientNum;
 	}
-	if ( targetNum < 0 || targetNum >= level.maxclients ) {
-		return;
-	}
 
 	cl = &level.clients[targetNum];
 	Com_sprintf( buf, sizeof( buf ),
 		"%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d",
 		targetNum,
-		cl->pers.frags,
-		cl->pers.deaths,
-		cl->pers.impressiveCount,
-		cl->pers.excellentCount,
-		cl->pers.gauntletCount,
-		cl->pers.flagPickups,
-		cl->pers.captures,
-		cl->pers.assists,
-		cl->pers.defends,
-		cl->pers.weaponHits[WP_MACHINEGUN], cl->pers.weaponShots[WP_MACHINEGUN],
-		cl->pers.weaponHits[WP_SHOTGUN], cl->pers.weaponShots[WP_SHOTGUN],
-		cl->pers.weaponHits[WP_GRENADE_LAUNCHER], cl->pers.weaponShots[WP_GRENADE_LAUNCHER],
-		cl->pers.weaponHits[WP_LIGHTNING], cl->pers.weaponShots[WP_LIGHTNING],
-		cl->pers.weaponHits[WP_ROCKET_LAUNCHER], cl->pers.weaponShots[WP_ROCKET_LAUNCHER],
-		cl->pers.weaponHits[WP_RAILGUN], cl->pers.weaponShots[WP_RAILGUN],
-		cl->pers.weaponHits[WP_PLASMAGUN], cl->pers.weaponShots[WP_PLASMAGUN],
-		cl->pers.weaponHits[WP_NAILGUN], cl->pers.weaponShots[WP_NAILGUN],
-		cl->pers.weaponHits[WP_BFG], cl->pers.weaponShots[WP_BFG] );
+		cl->stats->frags,
+		cl->stats->deaths,
+		cl->stats->impressiveCount,
+		cl->stats->excellentCount,
+		cl->stats->gauntletCount,
+		cl->stats->flagPickups,
+		cl->stats->captures,
+		cl->stats->assists,
+		cl->stats->defends,
+		cl->stats->weaponHits[WP_MACHINEGUN], cl->stats->weaponShots[WP_MACHINEGUN],
+		cl->stats->weaponHits[WP_SHOTGUN], cl->stats->weaponShots[WP_SHOTGUN],
+		cl->stats->weaponHits[WP_GRENADE_LAUNCHER], cl->stats->weaponShots[WP_GRENADE_LAUNCHER],
+		cl->stats->weaponHits[WP_LIGHTNING], cl->stats->weaponShots[WP_LIGHTNING],
+		cl->stats->weaponHits[WP_ROCKET_LAUNCHER], cl->stats->weaponShots[WP_ROCKET_LAUNCHER],
+		cl->stats->weaponHits[WP_RAILGUN], cl->stats->weaponShots[WP_RAILGUN],
+		cl->stats->weaponHits[WP_PLASMAGUN], cl->stats->weaponShots[WP_PLASMAGUN],
+		cl->stats->weaponHits[WP_NAILGUN], cl->stats->weaponShots[WP_NAILGUN],
+		cl->stats->weaponHits[WP_BFG], cl->stats->weaponShots[WP_BFG] );
 
 	trap_SendServerCommand( ent - g_entities, va( "scorestats %s", buf ) );
 }
@@ -2800,8 +2867,9 @@ void G_SendPreciseStats( gentity_t *ent, int targetClient ) {
 	int		len;
 
 	for ( i = 0; i < level.maxclients; i++ ) {
-		gentity_t	*target = &g_entities[i];
-		gclient_t	*cl;
+		gentity_t		*target = &g_entities[i];
+		gclient_t		*cl;
+		clientStats_t	*st;
 
 		if ( targetClient >= 0 && i != targetClient ) {
 			continue;
@@ -2813,97 +2881,76 @@ void G_SendPreciseStats( gentity_t *ent, int targetClient ) {
 
 		memset( buf, 0, sizeof( buf ) );
 		len = 0;
+		st = target->client->stats;
 
-		Com_sprintf( buf + len, sizeof( buf ) - len, "\n^7Stats for %s\n", cl->pers.netname );
-		len = strlen( buf );
-		Com_sprintf( buf + len, sizeof( buf ) - len, "^7[DM]Frags ^2%5i\n", cl->pers.frags );
-		len = strlen( buf );
-		Com_sprintf( buf + len, sizeof( buf ) - len, "^7[DM]Deat. ^2%5d\n", cl->pers.deaths );
-		len = strlen( buf );
-		if ( cl->pers.impressiveCount ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[DM]Impr. ^2%5d\n", cl->pers.impressiveCount );
-			len = strlen( buf );
+		len = Q_sprintf( buf, "\n^7Stats for %s\n", level.clients[i].pers.netname );
+		len += Q_sprintf( buf + len, "^7[DM]Frags ^2%5i\n", st->frags );
+		len += Q_sprintf( buf + len, "^7[DM]Deat. ^2%5d\n", st->deaths );
+		if ( st->impressiveCount ) {
+			len += Q_sprintf( buf + len, "^7[DM]Impr. ^2%5d\n", st->impressiveCount );
 		}
-		if ( cl->pers.excellentCount ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[DM]Exce. ^2%5d\n", cl->pers.excellentCount );
-			len = strlen( buf );
+		if ( st->excellentCount ) {
+			len += Q_sprintf( buf + len, "^7[DM]Exce. ^2%5d\n", st->excellentCount );
 		}
-		if ( cl->pers.gauntletCount ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[DM]Humi. ^2%5d\n", cl->pers.gauntletCount );
-			len = strlen( buf );
+		if ( st->gauntletCount ) {
+			len += Q_sprintf( buf + len, "^7[DM]Humi. ^2%5d\n", st->gauntletCount );
 		}
-		Com_sprintf( buf + len, sizeof( buf ) - len, "^7[CTF]Pic. ^2%5d\n", cl->pers.flagPickups );
-		len = strlen( buf );
-		Com_sprintf( buf + len, sizeof( buf ) - len, "^7[CTF]Caps ^2%5d\n", cl->pers.captures );
-		len = strlen( buf );
-		if ( cl->pers.assists ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[CTF]Ass. ^2%5d\n", cl->pers.assists );
-			len = strlen( buf );
+		len += Q_sprintf( buf + len, "^7[CTF]Pic. ^2%5d\n", st->flagPickups );
+		len += Q_sprintf( buf + len, "^7[CTF]Caps ^2%5d\n", st->captures );
+		if ( st->assists ) {
+			len += Q_sprintf( buf + len, "^7[CTF]Ass. ^2%5d\n", st->assists );
 		}
-		if ( cl->pers.defends ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[CTF]Def. ^2%5d\n", cl->pers.defends );
-			len = strlen( buf );
+		if ( st->defends ) {
+			len += Q_sprintf( buf + len, "^7[CTF]Def. ^2%5d\n", st->defends );
 		}
-		if ( cl->pers.weaponShots[WP_MACHINEGUN] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]MG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_MACHINEGUN] / (float)cl->pers.weaponShots[WP_MACHINEGUN],
-				cl->pers.weaponHits[WP_MACHINEGUN], cl->pers.weaponShots[WP_MACHINEGUN] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_MACHINEGUN] ) {
+			len += Q_sprintf( buf + len, "^7[WP]MG  ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_MACHINEGUN] / (float)st->weaponShots[WP_MACHINEGUN],
+				st->weaponHits[WP_MACHINEGUN], st->weaponShots[WP_MACHINEGUN] );
 		}
-		if ( cl->pers.weaponShots[WP_SHOTGUN] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]SG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_SHOTGUN] / (float)cl->pers.weaponShots[WP_SHOTGUN],
-				cl->pers.weaponHits[WP_SHOTGUN], cl->pers.weaponShots[WP_SHOTGUN] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_SHOTGUN] ) {
+			len += Q_sprintf( buf + len, "^7[WP]SG  ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_SHOTGUN] / (float)st->weaponShots[WP_SHOTGUN],
+				st->weaponHits[WP_SHOTGUN], st->weaponShots[WP_SHOTGUN] );
 		}
-		if ( cl->pers.weaponShots[WP_GRENADE_LAUNCHER] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]GL  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_GRENADE_LAUNCHER] / (float)cl->pers.weaponShots[WP_GRENADE_LAUNCHER],
-				cl->pers.weaponHits[WP_GRENADE_LAUNCHER], cl->pers.weaponShots[WP_GRENADE_LAUNCHER] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_GRENADE_LAUNCHER] ) {
+			len += Q_sprintf( buf + len, "^7[WP]GL  ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_GRENADE_LAUNCHER] / (float)st->weaponShots[WP_GRENADE_LAUNCHER],
+				st->weaponHits[WP_GRENADE_LAUNCHER], st->weaponShots[WP_GRENADE_LAUNCHER] );
 		}
-		if ( cl->pers.weaponShots[WP_LIGHTNING] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]LG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_LIGHTNING] / (float)cl->pers.weaponShots[WP_LIGHTNING],
-				cl->pers.weaponHits[WP_LIGHTNING], cl->pers.weaponShots[WP_LIGHTNING] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_LIGHTNING] ) {
+			len += Q_sprintf( buf + len, "^7[WP]LG  ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_LIGHTNING] / (float)st->weaponShots[WP_LIGHTNING],
+				st->weaponHits[WP_LIGHTNING], st->weaponShots[WP_LIGHTNING] );
 		}
-		if ( cl->pers.weaponShots[WP_ROCKET_LAUNCHER] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]RL  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_ROCKET_LAUNCHER] / (float)cl->pers.weaponShots[WP_ROCKET_LAUNCHER],
-				cl->pers.weaponHits[WP_ROCKET_LAUNCHER], cl->pers.weaponShots[WP_ROCKET_LAUNCHER] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_ROCKET_LAUNCHER] ) {
+			len += Q_sprintf( buf + len, "^7[WP]RL  ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_ROCKET_LAUNCHER] / (float)st->weaponShots[WP_ROCKET_LAUNCHER],
+				st->weaponHits[WP_ROCKET_LAUNCHER], st->weaponShots[WP_ROCKET_LAUNCHER] );
 		}
-		if ( cl->pers.weaponShots[WP_RAILGUN] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]RG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_RAILGUN] / (float)cl->pers.weaponShots[WP_RAILGUN],
-				cl->pers.weaponHits[WP_RAILGUN], cl->pers.weaponShots[WP_RAILGUN] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_RAILGUN] ) {
+			len += Q_sprintf( buf + len, "^7[WP]RG  ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_RAILGUN] / (float)st->weaponShots[WP_RAILGUN],
+				st->weaponHits[WP_RAILGUN], st->weaponShots[WP_RAILGUN] );
 		}
-		if ( cl->pers.weaponShots[WP_PLASMAGUN] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]PG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_PLASMAGUN] / (float)cl->pers.weaponShots[WP_PLASMAGUN],
-				cl->pers.weaponHits[WP_PLASMAGUN], cl->pers.weaponShots[WP_PLASMAGUN] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_PLASMAGUN] ) {
+			len += Q_sprintf( buf + len, "^7[WP]PG  ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_PLASMAGUN] / (float)st->weaponShots[WP_PLASMAGUN],
+				st->weaponHits[WP_PLASMAGUN], st->weaponShots[WP_PLASMAGUN] );
 		}
-		if ( cl->pers.weaponShots[WP_NAILGUN] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]NG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_NAILGUN] / (float)cl->pers.weaponShots[WP_NAILGUN],
-				cl->pers.weaponHits[WP_NAILGUN], cl->pers.weaponShots[WP_NAILGUN] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_NAILGUN] ) {
+			len += Q_sprintf( buf + len, "^7[WP]NG  ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_NAILGUN] / (float)st->weaponShots[WP_NAILGUN],
+				st->weaponHits[WP_NAILGUN], st->weaponShots[WP_NAILGUN] );
 		}
-		if ( cl->pers.weaponShots[WP_BFG] ) {
-			Com_sprintf( buf + len, sizeof( buf ) - len, "^7[WP]BFG ^2%5.1f (%d/%d)\n",
-				100.0f * (float)cl->pers.weaponHits[WP_BFG] / (float)cl->pers.weaponShots[WP_BFG],
-				cl->pers.weaponHits[WP_BFG], cl->pers.weaponShots[WP_BFG] );
-			len = strlen( buf );
+		if ( st->weaponShots[WP_BFG] ) {
+			len += Q_sprintf( buf + len, "^7[WP]BFG ^2%5.1f (%d/%d)\n",
+				100.0f * (float)st->weaponHits[WP_BFG] / (float)st->weaponShots[WP_BFG],
+				st->weaponHits[WP_BFG], st->weaponShots[WP_BFG] );
 		}
-		Com_sprintf( buf + len, sizeof( buf ) - len, "^7DG ^2%5d.\n", cl->pers.damageGiven );
-		len = strlen( buf );
-		Com_sprintf( buf + len, sizeof( buf ) - len, "^7DT ^2%5d.\n", cl->pers.damageTaken );
-		len = strlen( buf );
-		Com_sprintf( buf + len, sizeof( buf ) - len, "^7FastestCap(cs) ^2%5d.\n", cl->pers.fastestCap );
-		len = strlen( buf );
+		len += Q_sprintf( buf + len, "^7DG ^2%5d.\n", st->damageGiven );
+		len += Q_sprintf( buf + len, "^7DT ^2%5d.\n", st->damageTaken );
+		len += Q_sprintf( buf + len, "^7FastestCap(cs) ^2%5d.\n", st->fastestCap );
 
 		if ( ent ) {
 			trap_SendServerCommand( ent - g_entities, va( "print \"%s\"", buf ) );
@@ -2932,56 +2979,82 @@ void G_SendStatsTable( gentity_t *ent, qboolean toAll ) {
 	}
 
 	if ( g_gametype.integer == GT_CCTF ) {
-		trap_SendServerCommand( destNum, "print \"^1[  # - Name       - MG - SG - GL - LG - RL - PG - RG - NG - DamG - DamT ]^7 \n\"" );
+		trap_SendServerCommand( destNum, va( "print \"^1[  # - Name       - MG - SG - GL - LG - RL - PG - RG - NG - DamG - DamT ]^7 \n\"" ) );
 	} else {
-		trap_SendServerCommand( destNum, "print \"^1[  # - Name       - MG - SG - GL - LG - RL - PG - RG - DamG - DamT ]^7 \n\"" );
+		trap_SendServerCommand( destNum, va( "print \"^1[  # - Name       - MG - SG - GL - LG - RL - PG - RG - DamG - DamT ]^7 \n\"" ) );
 	}
 
 	for ( i = 0; i < level.maxclients; i++ ) {
-		gentity_t	*target = &g_entities[i];
-		gclient_t	*cl = target->client;
-		char		cleanName[64];
-		char		shortName[11];
-		char		*caret;
-		int			mg, sg, gl, lg, rl, pg, rg, ng, dg, dt;
+		gentity_t		*target = &g_entities[i];
+		gclient_t		*cl = target->client;
+		clientStats_t	*st;
+		char			cleanName[64];
+		char			shortName[11];
+		char			*caret;
 
 		if ( !cl || cl->pers.connected != CON_CONNECTED ) {
 			continue;
 		}
+		st = target->client->stats;
 
-		Q_strncpyz( cleanName, cl->pers.netname, sizeof( cleanName ) );
+		strncpy( cleanName, cl->pers.netname, sizeof( cleanName ) );
+		cleanName[sizeof( cleanName ) - 1] = '\0';
 		Q_CleanStr( cleanName );
 		while ( ( caret = strstr( cleanName, "^" ) ) != NULL ) {
 			*caret = ' ';
 		}
-		Q_strncpyz( shortName, cleanName, sizeof( shortName ) );
-
-		mg = cl->pers.weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * cl->pers.weaponHits[WP_MACHINEGUN] / cl->pers.weaponShots[WP_MACHINEGUN] ) : 0;
-		sg = cl->pers.weaponShots[WP_SHOTGUN] > 0 ? ( 100 * cl->pers.weaponHits[WP_SHOTGUN] / cl->pers.weaponShots[WP_SHOTGUN] ) : 0;
-		gl = cl->pers.weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * cl->pers.weaponHits[WP_GRENADE_LAUNCHER] / cl->pers.weaponShots[WP_GRENADE_LAUNCHER] ) : 0;
-		lg = cl->pers.weaponShots[WP_LIGHTNING] > 0 ? ( 100 * cl->pers.weaponHits[WP_LIGHTNING] / cl->pers.weaponShots[WP_LIGHTNING] ) : 0;
-		rl = cl->pers.weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * cl->pers.weaponHits[WP_ROCKET_LAUNCHER] / cl->pers.weaponShots[WP_ROCKET_LAUNCHER] ) : 0;
-		pg = cl->pers.weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * cl->pers.weaponHits[WP_PLASMAGUN] / cl->pers.weaponShots[WP_PLASMAGUN] ) : 0;
-		rg = cl->pers.weaponShots[WP_RAILGUN] > 0 ? ( 100 * cl->pers.weaponHits[WP_RAILGUN] / cl->pers.weaponShots[WP_RAILGUN] ) : 0;
-		ng = cl->pers.weaponShots[WP_NAILGUN] > 0 ? ( 100 * cl->pers.weaponHits[WP_NAILGUN] / cl->pers.weaponShots[WP_NAILGUN] ) : 0;
-		dg = cl->pers.damageGiven / 100;
-		dt = cl->pers.damageTaken / 100;
+		strncpy( shortName, cleanName, 10 );
+		shortName[10] = '\0';
 
 		if ( target == ent ) {
 			if ( g_gametype.integer == GT_CCTF ) {
 				trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^3%-10s ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3  %3i ^1-^3  %3i^1 ]^3 \n\"",
-					i, shortName, mg, sg, gl, lg, rl, pg, rg, ng, dg, dt ) );
+					i, shortName,
+					st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
+					st->weaponShots[WP_SHOTGUN] > 0 ? ( 100 * st->weaponHits[WP_SHOTGUN] / st->weaponShots[WP_SHOTGUN] ) : 0,
+					st->weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_GRENADE_LAUNCHER] / st->weaponShots[WP_GRENADE_LAUNCHER] ) : 0,
+					st->weaponShots[WP_LIGHTNING] > 0 ? ( 100 * st->weaponHits[WP_LIGHTNING] / st->weaponShots[WP_LIGHTNING] ) : 0,
+					st->weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_ROCKET_LAUNCHER] / st->weaponShots[WP_ROCKET_LAUNCHER] ) : 0,
+					st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
+					st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
+					st->weaponShots[WP_NAILGUN] > 0 ? ( 100 * st->weaponHits[WP_NAILGUN] / st->weaponShots[WP_NAILGUN] ) : 0,
+					st->damageGiven / 100, st->damageTaken / 100 ) );
 			} else {
 				trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^3%-10s ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3  %3i ^1-^3  %3i^1 ]^3 \n\"",
-					i, shortName, mg, sg, gl, lg, rl, pg, rg, dg, dt ) );
+					i, shortName,
+					st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
+					st->weaponShots[WP_SHOTGUN] > 0 ? ( 100 * st->weaponHits[WP_SHOTGUN] / st->weaponShots[WP_SHOTGUN] ) : 0,
+					st->weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_GRENADE_LAUNCHER] / st->weaponShots[WP_GRENADE_LAUNCHER] ) : 0,
+					st->weaponShots[WP_LIGHTNING] > 0 ? ( 100 * st->weaponHits[WP_LIGHTNING] / st->weaponShots[WP_LIGHTNING] ) : 0,
+					st->weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_ROCKET_LAUNCHER] / st->weaponShots[WP_ROCKET_LAUNCHER] ) : 0,
+					st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
+					st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
+					st->damageGiven / 100, st->damageTaken / 100 ) );
 			}
 		} else {
 			if ( g_gametype.integer == GT_CCTF ) {
 				trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^7%-10s ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7  %3i ^1-^7  %3i^1 ]^7 \n\"",
-					i, shortName, mg, sg, gl, lg, rl, pg, rg, ng, dg, dt ) );
+					i, shortName,
+					st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
+					st->weaponShots[WP_SHOTGUN] > 0 ? ( 100 * st->weaponHits[WP_SHOTGUN] / st->weaponShots[WP_SHOTGUN] ) : 0,
+					st->weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_GRENADE_LAUNCHER] / st->weaponShots[WP_GRENADE_LAUNCHER] ) : 0,
+					st->weaponShots[WP_LIGHTNING] > 0 ? ( 100 * st->weaponHits[WP_LIGHTNING] / st->weaponShots[WP_LIGHTNING] ) : 0,
+					st->weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_ROCKET_LAUNCHER] / st->weaponShots[WP_ROCKET_LAUNCHER] ) : 0,
+					st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
+					st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
+					st->weaponShots[WP_NAILGUN] > 0 ? ( 100 * st->weaponHits[WP_NAILGUN] / st->weaponShots[WP_NAILGUN] ) : 0,
+					st->damageGiven / 100, st->damageTaken / 100 ) );
 			} else {
 				trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^7%-10s ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7  %3i ^1-^7  %3i^1 ]^7 \n\"",
-					i, shortName, mg, sg, gl, lg, rl, pg, rg, dg, dt ) );
+					i, shortName,
+					st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
+					st->weaponShots[WP_SHOTGUN] > 0 ? ( 100 * st->weaponHits[WP_SHOTGUN] / st->weaponShots[WP_SHOTGUN] ) : 0,
+					st->weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_GRENADE_LAUNCHER] / st->weaponShots[WP_GRENADE_LAUNCHER] ) : 0,
+					st->weaponShots[WP_LIGHTNING] > 0 ? ( 100 * st->weaponHits[WP_LIGHTNING] / st->weaponShots[WP_LIGHTNING] ) : 0,
+					st->weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_ROCKET_LAUNCHER] / st->weaponShots[WP_ROCKET_LAUNCHER] ) : 0,
+					st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
+					st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
+					st->damageGiven / 100, st->damageTaken / 100 ) );
 			}
 		}
 	}
@@ -2993,7 +3066,7 @@ Cmd_Motd_f (fn#716)
 =================
 */
 static void Cmd_Motd_f( gentity_t *ent ) {
-	trap_SendServerCommand( ent - g_entities, "motd" );
+	trap_SendServerCommand( ent - g_entities, va( "motd" ) );
 }
 
 /*
@@ -3002,10 +3075,11 @@ Cmd_Players_f (fn#717)
 =================
 */
 static void Cmd_Players_f( gentity_t *ent ) {
+	char	buf[4096];
 	int		i;
-	int		destNum = ent - g_entities;
 
-	trap_SendServerCommand( destNum, "print \"^2[  # - Name            - Nudge -  Rate - Maxpackets - Snaps ]^7\n\"" );
+	memset( buf, 0, sizeof( buf ) );
+	trap_SendServerCommand( ent - g_entities, va( "print \"^2[  # - Name            - Nudge -  Rate - Maxpackets - Snaps ]^7\n\"" ) );
 
 	for ( i = 0; i < level.maxclients; i++ ) {
 		gentity_t	*target = &g_entities[i];
@@ -3018,26 +3092,28 @@ static void Cmd_Players_f( gentity_t *ent ) {
 			continue;
 		}
 
-		Q_strncpyz( cleanName, cl->pers.netname, sizeof( cleanName ) );
+		strncpy( cleanName, cl->pers.netname, sizeof( cleanName ) );
+		cleanName[sizeof( cleanName ) - 1] = '\0';
 		Q_CleanStr( cleanName );
 		while ( ( caret = strstr( cleanName, "^" ) ) != NULL ) {
 			*caret = ' ';
 		}
-		Q_strncpyz( shortName, cleanName, sizeof( shortName ) );
+		strncpy( shortName, cleanName, 15 );
+		shortName[15] = '\0';
 
 		if ( target == ent ) {
-			trap_SendServerCommand( destNum, va( "print \"^2[ ^3%2d ^2- ^3%-15s ^2- ^3%5d ^2- ^3%5d ^2-      ^3%5d ^2- ^3%5d ^2]^3\n\"",
+			trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^3%2d ^2- ^3%-15s ^2- ^3%5d ^2- ^3%5d ^2-      ^3%5d ^2- ^3%5d ^2]^3\n\"",
 				i, shortName, cl->pers.echoNudge, cl->pers.echoRate, cl->pers.echoPackets, cl->pers.echoSnaps ) );
-		} else if ( cl->pers.admin ) {
-			trap_SendServerCommand( destNum, va( "print \"^2[ ^5%2d ^2- ^5%-15s ^2- ^5%5d ^2- ^5%5d ^2-      ^5%5d ^2- ^5%5d ^2]^5\n\"",
+		} else if ( cl->admin ) {
+			trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^5%2d ^2- ^5%-15s ^2- ^5%5d ^2- ^5%5d ^2-      ^5%5d ^2- ^5%5d ^2]^5\n\"",
 				i, shortName, cl->pers.echoNudge, cl->pers.echoRate, cl->pers.echoPackets, cl->pers.echoSnaps ) );
 		} else {
-			trap_SendServerCommand( destNum, va( "print \"^2[ ^7%2d ^2- ^7%-15s ^2- ^7%5d ^2- ^7%5d ^2-      ^7%5d ^2- ^7%5d ^2]^7\n\"",
+			trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^7%2d ^2- ^7%-15s ^2- ^7%5d ^2- ^7%5d ^2-      ^7%5d ^2- ^7%5d ^2]^7\n\"",
 				i, shortName, cl->pers.echoNudge, cl->pers.echoRate, cl->pers.echoPackets, cl->pers.echoSnaps ) );
 		}
 	}
 
-	trap_SendServerCommand( destNum, "print \"^2[ ^5Admin(cyan)^7, ^3You(yellow)^7, Peons(white) ^2]^7\n\"" );
+	trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^5Admin(cyan)^7, ^3You(yellow)^7, Peons(white) ^2]^7\n\"" ) );
 }
 
 /*
@@ -3051,8 +3127,7 @@ static void Cmd_AdminClients_f( int clientNum ) {
 	int		i;
 
 	memset( buf, 0, sizeof( buf ) );
-	Com_sprintf( buf, sizeof( buf ), "^7Clients status:\n" );
-	len = strlen( buf );
+	len = Q_sprintf( buf, "^7Clients status:\n" );
 
 	for ( i = 0; i < level.maxclients; i++ ) {
 		gentity_t	*target = &g_entities[i];
@@ -3062,9 +3137,8 @@ static void Cmd_AdminClients_f( int clientNum ) {
 			continue;
 		}
 		trap_Cvar_VariableStringBuffer( va( "ip%i", i ), ipBuf, sizeof( ipBuf ) );
-		Com_sprintf( buf + len, sizeof( buf ) - len, "^7Num=^2%2d^7 : Ip=^2%15s^7 : ^7%s\n",
+		len += Q_sprintf( buf + len, "^7Num=^2%2d^7 : Ip=^2%15s^7 : ^7%s\n",
 			i, ipBuf, target->client->pers.netname );
-		len = strlen( buf );
 
 		if ( (int)strlen( buf ) > 900 ) {
 			trap_SendServerCommand( clientNum, va( "print \"%s\"", buf ) );
@@ -3286,9 +3360,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 					}
 				}
 				trap_Cvar_VariableStringBuffer( va( "ip%i", i ), ipBuf, sizeof( ipBuf ) );
-				if ( G_CmdIsDigit( ipBuf[0] ) ) {
+				if ( G_IsDigit( ipBuf[0] ) ) {
 					trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", ipBuf ) );
-					G_Printf( "%s has been banned.\n", arg );
+					Com_Printf( "%s has been banned.\n", arg );
 					trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", cl->pers.netname ) );
 				} else {
 					trap_SendServerCommand( clientNum, "print \"^2Admin: Client doesnt have valid IP.\n\"" );
@@ -3319,9 +3393,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 					}
 				}
 				trap_Cvar_VariableStringBuffer( va( "ip%i", i ), ipBuf, sizeof( ipBuf ) );
-				if ( G_CmdIsDigit( ipBuf[0] ) ) {
+				if ( G_IsDigit( ipBuf[0] ) ) {
 					trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", ipBuf ) );
-					G_Printf( "%s has been banned.\n", arg );
+					Com_Printf( "%s has been banned.\n", arg );
 					trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d\n", num ) );
 				} else {
 					trap_SendServerCommand( clientNum, "print \"^2Admin: Client doesnt have valid IP.\n\"" );
@@ -3336,7 +3410,7 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 	} else if ( !Q_stricmp( cmd, "adm_banip" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		if ( arg[0] ) {
-			if ( G_CmdIsDigit( arg[0] ) ) {
+			if ( G_IsDigit( arg[0] ) ) {
 				trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", arg ) );
 				trap_SendServerCommand( clientNum, va( "print \"%s has been banned.\n\"", arg ) );
 			} else {
@@ -3348,7 +3422,7 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 	} else if ( !Q_stricmp( cmd, "adm_unbanip" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		if ( arg[0] ) {
-			if ( G_CmdIsDigit( arg[0] ) ) {
+			if ( G_IsDigit( arg[0] ) ) {
 				trap_SendConsoleCommand( EXEC_APPEND, va( "removeip %s\n", arg ) );
 				trap_SendServerCommand( clientNum, va( "print \"%s has been unbanned.\n\"", arg ) );
 			} else {
@@ -3566,7 +3640,7 @@ void ClientCommand( int clientNum ) {
 		if ( G_CheckFlood( ent, 0 ) ) {
 			return;
 		}
-		if ( !ent->client->pers.admin ) {
+		if ( !ent->client->admin ) {
 			trap_SendServerCommand( clientNum, va( "print \"^3Wrong admin password.\n\"", cmd ) );
 			return;
 		}

@@ -818,12 +818,10 @@ void Blocked_Door( gentity_t *ent, gentity_t *other ) {
 			return;
 		}
 		if ( other->s.eType == ET_ITEM && other->item->giType == IT_POWERUP ) {
-			Use_BinaryMover( ent, ent, other );
-			return;
+			goto reverse;
 		}
 		if ( other->s.eType == ET_ITEM && other->item->giType == IT_HOLDABLE ) {
-			Use_BinaryMover( ent, ent, other );
-			return;
+			goto reverse;
 		}
 		if ( other->s.eType == ET_GRAPPLE ) {
 			return;
@@ -841,6 +839,7 @@ void Blocked_Door( gentity_t *ent, gentity_t *other ) {
 		G_Damage( other, ent, ent, NULL, NULL, ent->damage, 0, MOD_CRUSH );
 	}
 
+reverse:
 	// reverse direction
 	Use_BinaryMover( ent, ent, other );
 }
@@ -1709,26 +1708,28 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 	}
 
 	if ( g_gametype.integer == GT_PORTAL && self->target && strstr( self->target, "p_gtPortal0" ) ) {
+		vmCvar_t *gtCvars[5] = { &p_gtPortal01, &p_gtPortal02, &p_gtPortal03, &p_gtPortal04, &p_gtPortal05 };
 		int gtList[5];
 		int i;
-		char nameBuf[256];
-		char gtName[256];
+		char buf[256];
 
 		if ( level.portalCustomGametypes ) {
-			for ( i = 0; i < 5; i++ ) {
-				gtList[i] = level.portalGametypes[i];
-			}
+			gtList[0] = level.portalGametypes[0];
+			gtList[1] = level.portalGametypes[1];
+			gtList[2] = level.portalGametypes[2];
+			gtList[3] = level.portalGametypes[3];
+			gtList[4] = level.portalGametypes[4];
 		} else {
-			gtList[0] = p_gtPortal01.integer;
-			gtList[1] = p_gtPortal02.integer;
-			gtList[2] = p_gtPortal03.integer;
-			gtList[3] = p_gtPortal04.integer;
-			gtList[4] = p_gtPortal05.integer;
+			gtList[0] = gtCvars[0]->integer;
+			gtList[1] = gtCvars[1]->integer;
+			gtList[2] = gtCvars[2]->integer;
+			gtList[3] = gtCvars[3]->integer;
+			gtList[4] = gtCvars[4]->integer;
 		}
 
-		for ( i = 1; i <= 5; i++ ) {
-			Com_sprintf( nameBuf, sizeof( nameBuf ), "p_gtPortal0%i", i );
-			if ( !strcmp( nameBuf, self->target ) ) {
+		for ( i = 0; i < 6; i++ ) {
+			Com_sprintf( buf, sizeof( buf ), "p_gtPortal0%i", i );
+			if ( !strcmp( buf, self->target ) ) {
 				if ( gtList[i - 1] == -1 ) {
 					return;
 				}
@@ -1736,7 +1737,7 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 				G_PortalUpdateVote( other->votedGametype, 1 );
 				trap_SendServerCommand( -1, va( "print \"%s ^7voted for %s\n\"",
 					other->client->pers.netname,
-					G_GametypeName( gtList[i - 1] & 255, gtName ) ) );
+					G_GametypeName( gtList[i - 1] & 255, buf ) ) );
 				other->inMinigame = 3;
 			}
 		}
@@ -1772,7 +1773,7 @@ SP_func_portal
 =================
 */
 void SP_func_portal( gentity_t *ent ) {
-	int			portalNum = 0;
+	int			portalNum;
 	qboolean	active = qtrue;
 	char		buf[MAX_TOKEN_CHARS];
 
@@ -1799,13 +1800,11 @@ void SP_func_portal( gentity_t *ent ) {
 			Com_sprintf( buf, sizeof( buf ), "p_portalMap%i", portalNum );
 		}
 		cv = G_FindCvar( buf );
-		if ( !cv ) {
+		G_SplitString( cv->string, buf, 0, ';' );
+		if ( !buf[0] ) {
 			active = qfalse;
-		} else {
-			G_SplitString( cv->string, buf, 0, ';' );
-			if ( !buf[0] || level.portalDisabled[portalNum] ) {
-				active = qfalse;
-			}
+		} else if ( level.portalDisabled[portalNum] ) {
+			active = qfalse;
 		}
 	} else if ( portalNum >= 65 && portalNum <= 69 ) {
 		level.gtPortalEnts[portalNum - 65] = ent;

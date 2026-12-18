@@ -129,7 +129,7 @@ int BotSortTeamMatesByBaseTravelTime(bot_state_t *bs, int *teammates, int maxtea
 	char buf[MAX_INFO_STRING];
 	static int maxclients;
 	int traveltimes[MAX_CLIENTS];
-	bot_goal_t *goal = NULL;
+	bot_goal_t *goal;
 
 	if (gametype == GT_CTF || gametype == GT_1FCTF || gametype == GT_CTFS) {
 		if (BotTeam(bs) == TEAM_RED)
@@ -841,6 +841,99 @@ void BotCTFOrders(bot_state_t *bs) {
 		case 1: BotCTFOrders_EnemyFlagNotAtBase(bs); break;
 		case 2: BotCTFOrders_FlagNotAtBase(bs); break;
 		case 3: BotCTFOrders_BothFlagsNotAtBase(bs); break;
+	}
+}
+
+/*
+==================
+BotCTFSOffenseOrders_GetFlag
+==================
+*/
+void BotCTFSOffenseOrders_GetFlag(bot_state_t *bs) {
+	int numteammates, i;
+	int teammates[MAX_CLIENTS];
+	char name[MAX_NETNAME];
+
+	numteammates = BotSortTeamMatesByBaseTravelTime(bs, teammates, sizeof(teammates));
+	BotSortTeamMatesByTaskPreference(bs, teammates, numteammates);
+	for (i = 0; i < numteammates; i++) {
+		ClientName(teammates[i], name, sizeof(name));
+		BotAI_BotInitialChat(bs, "cmd_getflag", name, NULL);
+		BotSayTeamOrder(bs, teammates[i]);
+	}
+}
+
+/*
+==================
+BotCTFSOffenseOrders_DefendBase
+==================
+*/
+void BotCTFSOffenseOrders_DefendBase(bot_state_t *bs) {
+	int numteammates, i;
+	int teammates[MAX_CLIENTS];
+	char name[MAX_NETNAME];
+
+	numteammates = BotSortTeamMatesByBaseTravelTime(bs, teammates, sizeof(teammates));
+	BotSortTeamMatesByTaskPreference(bs, teammates, numteammates);
+	for (i = 0; i < numteammates; i++) {
+		ClientName(teammates[i], name, sizeof(name));
+		BotAI_BotInitialChat(bs, "cmd_defendbase", name, NULL);
+		BotSayTeamOrder(bs, teammates[i]);
+	}
+}
+
+/*
+==================
+BotCTFSOffenseOrders
+==================
+*/
+void BotCTFSOffenseOrders(bot_state_t *bs) {
+	int flagstatus;
+
+	if (BotTeam(bs) == TEAM_RED) flagstatus = bs->redflagstatus * 2 + bs->blueflagstatus;
+	else flagstatus = bs->blueflagstatus * 2 + bs->redflagstatus;
+
+	switch(flagstatus) {
+		case 0: BotCTFSOffenseOrders_GetFlag(bs); break;
+		case 1: BotCTFSOffenseOrders_DefendBase(bs); break;
+	}
+}
+
+/*
+==================
+BotCTFSDefenseOrders_DefendBase
+==================
+*/
+void BotCTFSDefenseOrders_DefendBase(bot_state_t *bs) {
+	int numteammates, i;
+	int teammates[MAX_CLIENTS];
+	char name[MAX_NETNAME];
+
+	numteammates = BotSortTeamMatesByBaseTravelTime(bs, teammates, sizeof(teammates));
+	BotSortTeamMatesByTaskPreference(bs, teammates, numteammates);
+	for (i = 0; i < numteammates; i++) {
+		ClientName(teammates[i], name, sizeof(name));
+		BotAI_BotInitialChat(bs, "cmd_defendbase", name, NULL);
+		BotSayTeamOrder(bs, teammates[i]);
+	}
+}
+
+/*
+==================
+BotCTFSDefenseOrders
+==================
+*/
+void BotCTFSDefenseOrders(bot_state_t *bs) {
+	int flagstatus;
+
+	if (BotTeam(bs) == TEAM_RED) flagstatus = bs->redflagstatus * 2 + bs->blueflagstatus;
+	else flagstatus = bs->blueflagstatus * 2 + bs->redflagstatus;
+
+	switch(flagstatus) {
+		case 0:
+		case 2:
+			BotCTFSDefenseOrders_DefendBase(bs);
+			break;
 	}
 }
 
@@ -2030,6 +2123,10 @@ void BotTeamAI(bot_state_t *bs) {
 				//
 				bs->teamgiveorders_time = 0;
 			}
+			break;
+		}
+		case GT_CTFS:
+		{
 			break;
 		}
 		case GT_1FCTF:

@@ -76,8 +76,8 @@ void G_ExplodeMissile( gentity_t *ent ) {
 	dir[2] = 1;
 
 	ent->s.eType = ET_GENERAL;
-	ent->s.otherEntityNum2 = ent->r.ownerNum;
 	G_AddEvent( ent, EV_MISSILE_MISS, DirToByte( dir ) );
+	ent->s.otherEntityNum2 = ent->r.ownerNum;
 
 	ent->freeAfterEvent = qtrue;
 
@@ -444,9 +444,12 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 	ent->s.eType = ET_GENERAL;
 
 	if ( g_gametype.integer == GT_ARENA ) {
-		trace->endpos[0] = (int)( trace->endpos[0] + 0.5f + ( trace->endpos[0] < 0 ? -1 : 0 ) );
-		trace->endpos[1] = (int)( trace->endpos[1] + 0.5f + ( trace->endpos[1] < 0 ? -1 : 0 ) );
-		trace->endpos[2] = (int)( trace->endpos[2] + 0.5f + ( trace->endpos[2] < 0 ? -1 : 0 ) );
+		int x = *(int *)&trace->endpos[0];
+		int y = *(int *)&trace->endpos[1];
+		int z = *(int *)&trace->endpos[2];
+		trace->endpos[0] = (int)( trace->endpos[0] + 0.5f + ( x >> 31 ) );
+		trace->endpos[1] = (int)( trace->endpos[1] + 0.5f + ( y >> 31 ) );
+		trace->endpos[2] = (int)( trace->endpos[2] + 0.5f + ( z >> 31 ) );
 	} else {
 		SnapVectorTowards( trace->endpos, ent->s.pos.trBase );	// save net bandwidth
 	}
@@ -745,7 +748,6 @@ fire_grapple
 */
 gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 	gentity_t	*hook;
-	float		speed;
 
 	VectorNormalize (dir);
 
@@ -761,22 +763,21 @@ gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 	hook->clipmask = MASK_SHOT;
 	hook->parent = self;
 	hook->target_ent = NULL;
-	hook->damage = 0;
 
 	hook->s.pos.trType = TR_LINEAR;
 	hook->s.pos.trTime = level.time - 100;		// move a bit on the very first frame
 	hook->s.otherEntityNum = self->s.number; // use to match beam in client
 	VectorCopy( start, hook->s.pos.trBase );
-	if ( self->client && self->client->ps.powerups[PW_HASTE_RUNE] > 0 ) {
-		speed = 910.0f;
-	} else if ( self->client && self->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) {
-		speed = 1000.0f;
+	if ( self->client->ps.powerups[PW_HASTE_RUNE] > 0 ) {
+		VectorScale( dir, 910, hook->s.pos.trDelta );
+	} else if ( self->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) {
+		VectorScale( dir, 1000, hook->s.pos.trDelta );
 	} else {
-		speed = 900.0f;
+		VectorScale( dir, 900, hook->s.pos.trDelta );
 	}
-	VectorScale( dir, speed, hook->s.pos.trDelta );
 	SnapVector( hook->s.pos.trDelta );			// save net bandwidth
 	VectorCopy (start, hook->r.currentOrigin);
+	hook->damage = 0;
 
 	self->client->hook = hook;
 
@@ -820,7 +821,7 @@ gentity_t *fire_nail( gentity_t *self, vec3_t start, vec3_t forward, vec3_t righ
 	bolt->s.pos.trType = TR_LINEAR;
 	bolt->s.pos.trTime = level.time;
 
-	switch ( self->client->pers.nailCount % 4 ) {
+	switch ( self->client->nailCount % 4 ) {
 	case 0:
 		roff = 10.0f;
 		uoff = 0.0f;

@@ -3,16 +3,16 @@
 Scope: `src/` vs `ref/SourceCode/Quake-III-Arena/src` with ThreewaveQ3A v1.7 QVM ground truth (`ref/QVM/ThreewaveQ3/{qagame,cgame,ui}.qvm`).
 
 ## Build & Parity Status
-All three QVM modules build cleanly via `lcc` + `q3asm` with zero warnings/errors and 100% cvar parity against retail ThreewaveQ3A v1.7:
+All three QVM modules build cleanly via `lcc` + `q3asm` with 0 errors and 100% cvar & item parity against retail ThreewaveQ3A v1.7:
 
 | Module | Retail QVM Size | Built QVM Size | Instructions (Built / Retail) | Cvars (Retail / Built / Diffs) | Compiled `.lit` Strings (Matched / Retail) |
 | --- | ---: | ---: | --- | --- | --- |
-| `qagame` | 717,404 B | 697,100 B | 211,774 / 217,747 (97.26%) | 173 / 173 (0 diffs) | 1,942 / 1,957 (99.23%) |
-| `cgame` | 461,312 B | 447,288 B | 132,794 / 137,810 (96.36%) | 132 / 132 (0 diffs) | 1,836 / 1,839 (99.84%) |
-| `ui` | 538,684 B | 528,408 B | 148,709 / 151,648 (98.06%) | 228 / 228 (0 diffs) | 2,443 / 2,447 (99.84%) |
-| **Total** | **1,717,400 B** | **1,672,796 B** | **493,277 / 507,205 (97.25%)** | **533 / 533 (0 diffs)** | **6,221 / 6,243 (99.65%)** |
+| `qagame` | 717,404 B | 714,160 B | 217,005 / 217,747 (99.66%) | 173 / 173 (0 diffs) | 1,957 / 1,957 (100.00%) |
+| `cgame` | 461,312 B | 454,520 B | 135,249 / 137,810 (98.14%) | 132 / 132 (0 diffs) | 1,837 / 1,839 (99.89%) |
+| `ui` | 538,684 B | 528,620 B | 148,776 / 151,648 (98.11%) | 228 / 228 (0 diffs) | 2,444 / 2,447 (99.88%) |
+| **Total** | **1,717,400 B** | **1,697,300 B** | **501,030 / 507,205 (98.78%)** | **533 / 533 (0 diffs)** | **6,238 / 6,243 (99.92%)** |
 
-*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match and **0 extra `.lit` strings** across all 3 modules; `qagame` builds with 0 warnings/errors, full-module scrutiny resolved across all 1,033 retail functions (including 27/27 Q3 1.27g `BotRecordNodeSwitch`/`AIEnter_*`/`AINode_*` functions opcode-exact), `.data` within -416 B (`18,244` vs `18,660` B) including exact `acosTable[1025]`, `trap_SetConfigstring` 96/96 exact, `trap_AAS_AlternativeRouteGoals` 4/4 exact, 0 unused cvars, full unguarded `GT_1FCTF` + `GT_CTFS` + `GT_ARENA` Bot AI; `cgame` console `commands[]` 36/36 exact match, `.lit` within +4 B (`34,364` vs `34,360` B), BSS within -2,908 B (`6,741,480` vs `6,744,388` B), and full-module scrutiny resolved across all 597 retail functions; `ui` `.data` within -28 B (`24,492` vs `24,520` B), `.lit` within -64 B (`48,460` vs `48,524` B), BSS within -3,380 B (`1,568,748` vs `1,572,128` B), exact `playerInfo_t` (1,124 B) & `model_t` (2,108 B) layouts with 76/110 exact opcode/constant matches across the 3D player model menus, full-module UI scrutiny resolved across all 1,044 retail functions, and 0 missing runtime `.lit` strings. Remaining compiled `.lit` deltas are exclusively dead/unreachable retail code (`fn#14`, `fn#36..38` portal shader remap helpers, `fn#673`, `fn#704` in `qagame`, unreachable `scripts/%s.vc` and unindexed radio page 6 `'Drop'` label in `cgame`, unused `{"DM","Team","Enemy"}` table in `ui`) and Q3A 1.27g `bg_lib.c` (`\x01`).)*
+*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match and **0 extra `.lit` strings** across all 3 modules; `qagame` achieves **1,957 / 1,957 (100.00%) `.lit` strings**, **1,033 / 1,033 (100%)** retail functions aligned (0 retail-only, 0 built-only; 847 strict opcode/immediate exact + 62 `.data`/`.bss`-address-only matches = 909/1,033 instruction-identical), exact core struct layouts (`gentity_t` = 876 B, `gclient_t` = 944 B, `clientStats_t` = 156 B via `g_clientStats[MAX_CLIENTS]` & `client->stats`), exact tables (`gameCvarTable` 173/173, `spawns[]` 49/49, `fields[]` 20/20, `modNames[]` 30/30, `acosTable[1025]`), `.data` within -100 B (`18,560` vs `18,660` B), `trap_SetConfigstring` 96/96 exact, `trap_AAS_AlternativeRouteGoals` 4/4 exact, 0 unused cvars, and 100% instruction-identical Bot AI + shared `bg_*`/`q_*` translation units (0 length diffs across all 488 functions); `cgame` console `commands[]` 36/36 exact match and full-module scrutiny resolved across all 597 retail functions; `ui` exact `playerInfo_t` (1,124 B) & `model_t` (2,108 B) layouts, full-module UI scrutiny resolved across all 1,044 retail functions, and 0 missing runtime `.lit` strings. Remaining compiled `.lit` deltas are exclusively dead/unreachable retail strings in `cgame` (unreachable `scripts/%s.vc` and unindexed radio page 6 `'Drop'` label) and `ui` (unused `{"DM","Team","Enemy"}` table).)*
 
 ## Reconstructed ThreewaveQ3A Modules & Features
 

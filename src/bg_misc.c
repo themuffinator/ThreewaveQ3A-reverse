@@ -1112,7 +1112,9 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 				return qfalse;
 			}
 		}
-		if ( item->quantity > 5 ) {
+		if ( item->quantity <= 5 ) {
+			// shard
+		} else {
 			if ( ps->stats[STAT_ARMOR_TYPE] == 2 ) {
 				if ( (float)ps->stats[STAT_ARMOR] >= 2.0f * (float)ps->stats[STAT_MAX_HEALTH] ) {
 					return qfalse;
@@ -1159,7 +1161,7 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 	case IT_POWERUP:
 		if ( ps->powerups[PW_STRENGTH] > 0 || ps->powerups[PW_HASTE_RUNE] > 0 ||
 			 ps->powerups[PW_REGEN_RUNE] > 0 || ps->powerups[PW_RESISTANCE] > 0 ||
-			 ps->powerups[PW_VAMPIRE] > 0 || ps->powerups[PW_GRAPPLE_RUNE] > 0 ) {
+			 ps->powerups[PW_VAMPIRE] > 0 || ps->powerups[PW_GRAPPLE_RUNE] > 0 )
 			if ( !strcmp( item->classname, "item_str_cctf" ) ||
 				 !strcmp( item->classname, "item_hst_cctf" ) ||
 				 !strcmp( item->classname, "item_res_cctf" ) ||
@@ -1168,7 +1170,6 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 				 !strcmp( item->classname, "item_grp_cctf" ) ) {
 				return qfalse;
 			}
-		}
 		if ( ps->powerups[ item->giTag ] == -666 ) {
 			return qfalse;
 		}
@@ -1191,9 +1192,10 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 			}
 		}
 		if ( gametype == GT_CTF || gametype == GT_CCTF ) {
-			if ( ( gametype == GT_CCTF || lithium ) &&
-				 ent->modelindex2 == 2 && ent->clientNum == ps->clientNum ) {
-				return qfalse;
+			if ( gametype == GT_CCTF || lithium ) {
+				if ( ent->modelindex2 == 2 && ent->clientNum == ps->clientNum ) {
+					return qfalse;
+				}
 			}
 			// ent->modelindex2 is non-zero on items if they are dropped
 			// we need to know this because we can pick up our dropped flag (and return it)
@@ -1483,7 +1485,9 @@ void BG_TouchJumpPad( playerState_t *ps, entityState_t *jumppad ) {
 	int effectNum;
 
 	// spectators don't use jump pads
-	if ( ps->pm_type != PM_FREEZE_WEAPONS && ps->pm_type != PM_NORMAL ) {
+	if ( ps->pm_type == PM_FREEZE_WEAPONS ) {
+		// allow jump pads while weapons frozen
+	} else if ( ps->pm_type != PM_NORMAL ) {
 		return;
 	}
 
@@ -1728,6 +1732,8 @@ static const char *cs_names[] = {
 };
 
 const char *BG_ConfigStringName( int index ) {
+	int i = index;
+
 	if ( index >= CS_PORTALS && index < CS_MODELS ) {
 		return va( "%s%i", cs_names[CS_PORTALS], index - CS_PORTALS + 1 );
 	}

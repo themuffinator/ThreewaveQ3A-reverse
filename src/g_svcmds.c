@@ -139,14 +139,10 @@ static void UpdateIPBans (void)
 		*(unsigned *)b = ipFilters[i].compare;
 		Com_sprintf( iplist + strlen( iplist ), sizeof( iplist ) - strlen( iplist ),
 			"%i.%i.%i.%i ", b[0], b[1], b[2], b[3] );
-		if ( f ) {
-			char *line = va( "%i.%i.%i.%i \n", b[0], b[1], b[2], b[3] );
-			trap_FS_Write( line, strlen( line ), f );
-		}
+		trap_FS_Write( va( "%i.%i.%i.%i \n", b[0], b[1], b[2], b[3] ),
+			strlen( va( "%i.%i.%i.%i \n", b[0], b[1], b[2], b[3] ) ), f );
 	}
-	if ( f ) {
-		trap_FS_FCloseFile( f );
-	}
+	trap_FS_FCloseFile( f );
 }
 
 /*

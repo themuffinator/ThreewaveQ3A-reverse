@@ -77,8 +77,10 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 		return qfalse;
 	}
 
-	if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
-		level.roundStartTime + 500 > level.time ) {
+	if ( g_gametype.integer == GT_CTFS && level.roundStartTime + 500 > level.time ) {
+		return qfalse;
+	}
+	if ( g_gametype.integer == GT_ARENA && level.roundStartTime + 500 > level.time ) {
 		return qfalse;
 	}
 
@@ -225,12 +227,12 @@ void Bullet_Fire (gentity_t *ent, float spread, int damage ) {
 
 		// send bullet impact
 		if ( traceEnt->takedamage && traceEnt->client ) {
+			isFlesh = qtrue;
 			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_FLESH );
 			tent->s.eventParm = traceEnt->s.number;
 			if( LogAccuracyHit( traceEnt, ent ) ) {
 				ent->client->accuracy_hits++;
 			}
-			isFlesh = qtrue;
 		} else {
 			tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_WALL );
 			tent->s.eventParm = DirToByte( tr.plane.normal );
@@ -579,7 +581,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 		if ( ent->client->accurateCount >= 2 ) {
 			ent->client->accurateCount -= 2;
 			ent->client->ps.persistant[PERS_IMPRESSIVE_COUNT]++;
-			ent->client->pers.impressiveCount++;
+			ent->client->stats->impressiveCount++;
 			// add the sprite over the player's head
 			ent->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
 			ent->client->ps.eFlags |= EF_AWARD_IMPRESSIVE;
@@ -622,9 +624,9 @@ void Weapon_HookRelease (gentity_t *ent)
 
 	if ( ent->think != Weapon_HookFree ) {
 		if ( ent->parent->hookedToFloor ) {
-			int ping = ent->parent->client->ps.ping;
 			int pingAdjust = 0;
 			int delay = 175;
+			int ping = ent->parent->client->ps.ping;
 
 			if ( ping > 50 ) {
 				if ( ping < 300 ) {
@@ -648,7 +650,7 @@ void Weapon_HookFree (gentity_t *ent)
 		return;
 	}
 
-	if ( ent->parent->client && !ent->parent->client->grappleKeepSpeed &&
+	if ( ent->parent->client && !ent->parent->client->predictGrapple &&
 		( ent->parent->client->ps.pm_flags & PMF_GRAPPLE_PULL ) ) {
 		vec3_t	horizVel;
 		float	speed;
@@ -701,8 +703,11 @@ void Weapon_HookThink (gentity_t *ent)
 			return;
 		}
 
-		if ( ent->parent->client->ps.stats[STAT_HEALTH] <= 0 ||
-			ent->enemy->client->ps.stats[STAT_HEALTH] <= 0 ) {
+		if ( ent->parent->client->ps.stats[STAT_HEALTH] <= 0 ) {
+			Weapon_HookFree( ent );
+			return;
+		}
+		if ( ent->enemy->client->ps.stats[STAT_HEALTH] <= 0 ) {
 			Weapon_HookFree( ent );
 			return;
 		}
@@ -850,9 +855,9 @@ void Weapon_Nailgun_Fire (gentity_t *ent) {
 	gentity_t	*m;
 
 	if ( level.time - ent->client->lastNailTime <= 160 ) {
-		ent->client->pers.nailCount++;
+		ent->client->nailCount++;
 	} else {
-		ent->client->pers.nailCount = 1;
+		ent->client->nailCount = 1;
 	}
 	ent->client->lastNailTime = level.time;
 
@@ -995,11 +1000,11 @@ void FireWeapon( gentity_t *ent ) {
 		break;
 	case WP_LIGHTNING:
 		Weapon_LightningFire( ent );
-		ent->client->pers.weaponShots[ent->s.weapon]++;
+		ent->client->stats->weaponShots[ent->s.weapon]++;
 		break;
 	case WP_SHOTGUN:
 		weapon_supershotgun_fire( ent );
-		ent->client->pers.weaponShots[WP_SHOTGUN] += DEFAULT_SHOTGUN_COUNT;
+		ent->client->stats->weaponShots[WP_SHOTGUN] += DEFAULT_SHOTGUN_COUNT;
 		break;
 	case WP_MACHINEGUN:
 		if ( g_gametype.integer != GT_TEAM ) {
@@ -1007,34 +1012,34 @@ void FireWeapon( gentity_t *ent ) {
 		} else {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_TEAM_DAMAGE );
 		}
-		ent->client->pers.weaponShots[ent->s.weapon]++;
+		ent->client->stats->weaponShots[ent->s.weapon]++;
 		break;
 	case WP_GRENADE_LAUNCHER:
 		weapon_grenadelauncher_fire( ent );
-		ent->client->pers.weaponShots[ent->s.weapon]++;
+		ent->client->stats->weaponShots[ent->s.weapon]++;
 		break;
 	case WP_ROCKET_LAUNCHER:
 		Weapon_RocketLauncher_Fire( ent );
-		ent->client->pers.weaponShots[ent->s.weapon]++;
+		ent->client->stats->weaponShots[ent->s.weapon]++;
 		break;
 	case WP_PLASMAGUN:
 		Weapon_Plasmagun_Fire( ent );
-		ent->client->pers.weaponShots[ent->s.weapon]++;
+		ent->client->stats->weaponShots[ent->s.weapon]++;
 		break;
 	case WP_RAILGUN:
 		weapon_railgun_fire( ent );
-		ent->client->pers.weaponShots[ent->s.weapon]++;
+		ent->client->stats->weaponShots[ent->s.weapon]++;
 		break;
 	case WP_BFG:
 		BFG_Fire( ent );
-		ent->client->pers.weaponShots[ent->s.weapon]++;
+		ent->client->stats->weaponShots[ent->s.weapon]++;
 		break;
 	case WP_GRAPPLING_HOOK:
 		Weapon_GrapplingHook_Fire( ent );
 		break;
 	case WP_NAILGUN:
 		Weapon_Nailgun_Fire( ent );
-		ent->client->pers.weaponShots[ent->s.weapon]++;
+		ent->client->stats->weaponShots[ent->s.weapon]++;
 		break;
 #ifdef MISSIONPACK
 	case WP_PROX_LAUNCHER:

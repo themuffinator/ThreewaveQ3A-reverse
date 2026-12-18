@@ -24,22 +24,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "g_local.h"
 
-static int G_GetRuneTag( const gclient_t *client ) {
-	int i;
-
-	if ( !client ) {
-		return PW_NONE;
-	}
-
-	for ( i = PW_STRENGTH; i <= PW_GRAPPLE_RUNE; i++ ) {
-		if ( client->ps.powerups[i] > 0 ) {
-			return i;
-		}
-	}
-
-	return PW_NONE;
-}
-
 
 /*
 ============
@@ -66,10 +50,8 @@ Adds score to both the client and his team
 ============
 */
 void AddScore( gentity_t *ent, vec3_t origin, int score ) {
-	if ( g_gametype.integer == GT_PORTAL && ent->inMinigame == 1 && p_miniGame.integer == 1 ) {
-		if ( !ent->client->ps.powerups[PW_SILLYQUAD] ) {
-			return;
-		}
+	if ( g_gametype.integer == GT_PORTAL && ent->inMinigame == 1 && p_miniGame.integer == 1 && !ent->client->ps.powerups[PW_SILLYQUAD] ) {
+		return;
 	}
 	if ( score < 0 && g_gametype.integer == GT_PORTAL && ent->inMinigame == 1 && p_miniGame.integer == 1 ) {
 		return;
@@ -129,6 +111,7 @@ void TossClientItems( gentity_t *self ) {
 					gentity_t	*te;
 					vec3_t		origin;
 					char		locBuf[512];
+					char		*msg;
 
 					level.roundFlagDropped = qtrue;
 					VectorClear( origin );
@@ -137,7 +120,8 @@ void TossClientItems( gentity_t *self ) {
 
 					memset( locBuf, 0, sizeof( locBuf ) );
 					trap_GetConfigstring( CS_LOCATIONS + self->client->pers.teamState.location, locBuf, sizeof( locBuf ) );
-					trap_SendServerCommand( -1, va( "print \"Flag was dropped at ^3%s^7\n\"", locBuf ) );
+					msg = va( "print \"Flag was dropped at ^3%s^7\n\"", locBuf );
+					trap_SendServerCommand( -1, msg );
 				}
 			}
 		}
@@ -179,30 +163,29 @@ void TossClientItems( gentity_t *self ) {
 				if ( item->giTag == PW_STRENGTH || item->giTag == PW_HASTE_RUNE ||
 					item->giTag == PW_RESISTANCE || item->giTag == PW_REGEN_RUNE ||
 					item->giTag == PW_VAMPIRE || item->giTag == PW_GRAPPLE_RUNE ) {
-					if ( g_gametype.integer == GT_PORTAL ) {
-						continue;
+					if ( g_gametype.integer != GT_PORTAL ) {
+						Drop_Rune( self, item, (float)( rand() % 360 ) );
+						if ( self->client->ps.powerups[PW_STRENGTH] != -666 ) {
+							self->client->ps.powerups[PW_STRENGTH] = 0;
+						}
+						if ( self->client->ps.powerups[PW_RESISTANCE] != -666 ) {
+							self->client->ps.powerups[PW_RESISTANCE] = 0;
+						}
+						if ( self->client->ps.powerups[PW_REGEN_RUNE] != -666 ) {
+							self->client->ps.powerups[PW_REGEN_RUNE] = 0;
+						}
+						if ( self->client->ps.powerups[PW_HASTE_RUNE] != -666 ) {
+							self->client->ps.powerups[PW_HASTE_RUNE] = 0;
+						}
+						if ( self->client->ps.powerups[PW_VAMPIRE] != -666 ) {
+							self->client->ps.powerups[PW_VAMPIRE] = 0;
+						}
+						if ( self->client->ps.powerups[PW_GRAPPLE_RUNE] != -666 ) {
+							self->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
+						}
+						self->client->ps.powerups[item->giTag] = -666;
+						self->client->runeCooldownTime = level.time + 1000;
 					}
-					Drop_Rune( self, item, (float)( rand() % 360 ) );
-					if ( self->client->ps.powerups[PW_STRENGTH] != -666 ) {
-						self->client->ps.powerups[PW_STRENGTH] = 0;
-					}
-					if ( self->client->ps.powerups[PW_RESISTANCE] != -666 ) {
-						self->client->ps.powerups[PW_RESISTANCE] = 0;
-					}
-					if ( self->client->ps.powerups[PW_REGEN_RUNE] != -666 ) {
-						self->client->ps.powerups[PW_REGEN_RUNE] = 0;
-					}
-					if ( self->client->ps.powerups[PW_HASTE_RUNE] != -666 ) {
-						self->client->ps.powerups[PW_HASTE_RUNE] = 0;
-					}
-					if ( self->client->ps.powerups[PW_VAMPIRE] != -666 ) {
-						self->client->ps.powerups[PW_VAMPIRE] = 0;
-					}
-					if ( self->client->ps.powerups[PW_GRAPPLE_RUNE] != -666 ) {
-						self->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
-					}
-					self->client->ps.powerups[item->giTag] = -666;
-					self->client->runeCooldownTime = level.time + 1000;
 					continue;
 				}
 				drop = Drop_Item( self, item, angle );
@@ -525,7 +508,7 @@ void CheckAlmostCapture( gentity_t *self, gentity_t *attacker ) {
 			VectorSubtract( self->client->ps.origin, ent->s.origin, dir );
 			if ( VectorLength( dir ) < 200 && g_profanity.integer ) {
 				gentity_t *te = G_TempEntity( self->client->ps.origin, EV_HOLYSHIT );
-				te->s.otherEntityNum = self->s.number;
+				te->s.otherEntityNum = self->client->ps.clientNum;
 				if ( attacker && attacker->client ) {
 					te->s.clientNum = attacker->s.clientNum;
 				} else {
@@ -662,7 +645,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	self->client->ps.persistant[PERS_KILLED]++;
 
 	if ( meansOfDeath != MOD_TEAMSWITCH ) {
-		self->client->pers.deaths++;
+		self->client->stats->deaths++;
 	}
 
 	if ( meansOfDeath != MOD_TEAMSWITCH ) {
@@ -673,24 +656,32 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 				AddScore( attacker, self->r.currentOrigin, -1 );
 			} else {
 				AddScore( attacker, self->r.currentOrigin, 1 );
-				attacker->client->pers.frags++;
+				attacker->client->stats->frags++;
 
 				if ( meansOfDeath == MOD_GRAPPLE ) {
-					attacker->client->pers.weaponHits[WP_GRAPPLING_HOOK]++;
+					attacker->client->stats->weaponHits[WP_GRAPPLING_HOOK]++;
 				}
 
 				if ( meansOfDeath == MOD_GAUNTLET ) {
-					qboolean awardGauntlet = qtrue;
 					if ( g_gametype.integer == GT_PORTAL ) {
-						if ( attacker->inMinigame != 1 || p_miniGame.integer != 0 ||
-							!self->client->ps.powerups[PW_QUAD] ) {
-							awardGauntlet = qfalse;
+						if ( attacker->inMinigame == 1 && p_miniGame.integer == 0 &&
+							self->client->ps.powerups[PW_QUAD] ) {
+							// play humiliation on player
+							attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
+							attacker->client->stats->gauntletCount++;
+
+							// add the sprite over the player's head
+							attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
+							attacker->client->ps.eFlags |= EF_AWARD_GAUNTLET;
+							attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+
+							// also play humiliation on target
+							self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_GAUNTLETREWARD;
 						}
-					}
-					if ( awardGauntlet ) {
+					} else {
 						// play humiliation on player
 						attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
-						attacker->client->pers.gauntletCount++;
+						attacker->client->stats->gauntletCount++;
 
 						// add the sprite over the player's head
 						attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
@@ -706,7 +697,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 				if ( level.time - attacker->client->lastKillTime < CARNAGE_REWARD_TIME ) {
 					// play excellent on player
 					attacker->client->ps.persistant[PERS_EXCELLENT_COUNT]++;
-					attacker->client->pers.excellentCount++;
+					attacker->client->stats->excellentCount++;
 
 					// add the sprite over the player's head
 					attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
@@ -745,7 +736,8 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	contents = trap_PointContents( self->r.currentOrigin, -1 );
 	if ( !( contents & CONTENTS_NODROP ) ) {
 		if ( !( g_gametype.integer == GT_PORTAL && self->inMinigame == 1 &&
-			p_miniGame.integer >= 1 && p_miniGame.integer <= 6 ) ) {
+			( p_miniGame.integer == 1 || p_miniGame.integer == 2 || p_miniGame.integer == 3 ||
+			  p_miniGame.integer == 4 || p_miniGame.integer == 5 || p_miniGame.integer == 6 ) ) ) {
 			TossClientItems( self );
 		}
 	} else {
@@ -759,12 +751,18 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 			Team_ReturnFlag( TEAM_BLUE );
 		}
 		if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
-			int runeTag = G_GetRuneTag( self->client );
+			int runeTag = 0;
+
+			if ( self->client->ps.powerups[PW_STRENGTH] > 0 ) runeTag = PW_STRENGTH;
+			if ( self->client->ps.powerups[PW_REGEN_RUNE] > 0 ) runeTag = PW_REGEN_RUNE;
+			if ( self->client->ps.powerups[PW_HASTE_RUNE] > 0 ) runeTag = PW_HASTE_RUNE;
+			if ( self->client->ps.powerups[PW_RESISTANCE] > 0 ) runeTag = PW_RESISTANCE;
+			if ( self->client->ps.powerups[PW_VAMPIRE] > 0 ) runeTag = PW_VAMPIRE;
+			if ( self->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) runeTag = PW_GRAPPLE_RUNE;
+
 			if ( runeTag > 0 ) {
 				gitem_t *runeItem = BG_FindItemForPowerup( runeTag );
-				if ( runeItem ) {
-					SpawnNewRune( self, runeItem );
-				}
+				SpawnNewRune( self, runeItem );
 			}
 		}
 	}
@@ -934,34 +932,48 @@ MOD_ToWeapon
 ================
 */
 static int MOD_ToWeapon( int mod ) {
+	int weapon;
+
 	switch ( mod ) {
 	case MOD_GAUNTLET:
-		return WP_GAUNTLET;
+		weapon = WP_GAUNTLET;
+		break;
 	case MOD_MACHINEGUN:
-		return WP_MACHINEGUN;
+		weapon = WP_MACHINEGUN;
+		break;
 	case MOD_SHOTGUN:
-		return WP_SHOTGUN;
+		weapon = WP_SHOTGUN;
+		break;
 	case MOD_GRENADE:
 	case MOD_GRENADE_SPLASH:
-		return WP_GRENADE_LAUNCHER;
+		weapon = WP_GRENADE_LAUNCHER;
+		break;
 	case MOD_ROCKET:
 	case MOD_ROCKET_SPLASH:
-		return WP_ROCKET_LAUNCHER;
+		weapon = WP_ROCKET_LAUNCHER;
+		break;
 	case MOD_PLASMA:
 	case MOD_PLASMA_SPLASH:
-		return WP_PLASMAGUN;
+		weapon = WP_PLASMAGUN;
+		break;
 	case MOD_RAILGUN:
-		return WP_RAILGUN;
+		weapon = WP_RAILGUN;
+		break;
 	case MOD_LIGHTNING:
-		return WP_LIGHTNING;
+		weapon = WP_LIGHTNING;
+		break;
 	case MOD_BFG:
 	case MOD_BFG_SPLASH:
-		return WP_BFG;
+		weapon = WP_BFG;
+		break;
 	case MOD_NAILGUN:
-		return WP_NAILGUN;
+		weapon = WP_NAILGUN;
+		break;
 	default:
-		return WP_NONE;
+		weapon = WP_NONE;
+		break;
 	}
+	return weapon;
 }
 
 /*
@@ -978,6 +990,9 @@ int G_HitSoundTier( int damage ) {
 	}
 	if ( damage >= 20 ) {
 		return 1;
+	}
+	if ( damage >= 1 ) {
+		return 0;
 	}
 	return 0;
 }
@@ -1166,18 +1181,24 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 
 	if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
 		g_maxTeamKnockback.integer ) {
-		if ( targ != attacker && OnSameTeam( targ, attacker ) ) {
-			if ( mod == MOD_SHOTGUN ) {
+		if ( mod == MOD_SHOTGUN ) {
+			if ( targ != attacker && OnSameTeam( targ, attacker ) ) {
 				if ( knockback * DEFAULT_SHOTGUN_COUNT > g_maxTeamKnockback.integer ) {
 					knockback = g_maxTeamKnockback.integer / DEFAULT_SHOTGUN_COUNT;
 					if ( knockback < 0 && g_maxTeamKnockback.integer > 5 ) {
 						knockback = 1;
 					}
 				}
-			} else if ( mod == MOD_LIGHTNING ) {
+			}
+		} else if ( mod == MOD_LIGHTNING ) {
+			if ( targ != attacker && OnSameTeam( targ, attacker ) ) {
 				knockback = 1;
-			} else if ( knockback > g_maxTeamKnockback.integer ) {
-				knockback = g_maxTeamKnockback.integer;
+			}
+		} else {
+			if ( targ != attacker && OnSameTeam( targ, attacker ) ) {
+				if ( knockback > g_maxTeamKnockback.integer ) {
+					knockback = g_maxTeamKnockback.integer;
+				}
 			}
 		}
 	}
@@ -1217,7 +1238,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	if ( !(dflags & DAMAGE_NO_PROTECTION) ) {
 		if ( targ != attacker && OnSameRealTeam( targ, attacker ) ) {
 			if ( !g_friendlyFire.integer ) {
-				if ( g_gametype.integer != GT_PORTAL || attacker->inMinigame != 1 ) {
+				if ( g_gametype.integer != GT_PORTAL || attacker->inMinigame != 1 || ( !attacker->inMinigame ) == 1 ) {
 					return;
 				}
 			}
@@ -1261,7 +1282,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 			attacker->client->ps.persistant[PERS_HITS]--;
 		} else {
 			attacker->client->ps.persistant[PERS_HITS]++;
-			attacker->client->pers.weaponHits[MOD_ToWeapon( mod )]++;
+			attacker->client->stats->weaponHits[MOD_ToWeapon( mod )]++;
 		}
 		attacker->client->ps.persistant[PERS_ATTACKEE_ARMOR] = G_HitSoundTier( damage );
 	}
@@ -1345,16 +1366,18 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	// do the damage
 	if ( take ) {
 		if ( attacker->client && targ->client && targ != attacker ) {
-			int dmg = take;
+			int dmg = 0;
+
+			dmg = take;
 			if ( dmg > targ->client->ps.stats[STAT_HEALTH] ) {
 				dmg = targ->client->ps.stats[STAT_HEALTH];
 			}
 			dmg += asave;
-			attacker->client->pers.damageGiven += dmg;
+			attacker->client->stats->damageGiven += dmg;
 		}
 
 		if ( targ->client ) {
-			int dmg;
+			int dmg = 0;
 
 			if ( g_gametype.integer == GT_PORTAL && targ->inMinigame == 1 && p_miniGame.integer == 4 ) {
 				Drop_Coins( targ, take + asave );
@@ -1365,7 +1388,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 				dmg = targ->client->ps.stats[STAT_HEALTH];
 			}
 			dmg += asave;
-			targ->client->pers.damageTaken += dmg;
+			targ->client->stats->damageTaken += dmg;
 		}
 
 		if ( g_gametype.integer == GT_CCTF || level.isLithium ) {

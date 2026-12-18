@@ -121,11 +121,12 @@ SpotInSolid
 */
 qboolean SpotInSolid( gentity_t *from, gentity_t *to ) {
 	trace_t	tr;
-	vec3_t	mins;
+	vec3_t	mins, maxs;
 
 	VectorCopy( playerMins, mins );
+	VectorCopy( playerMaxs, maxs );
 	mins[2] += 10;
-	trap_Trace( &tr, from->s.origin, mins, playerMaxs, to->s.origin, ENTITYNUM_NONE, MASK_SOLID );
+	trap_Trace( &tr, from->s.origin, mins, maxs, to->s.origin, ENTITYNUM_NONE, MASK_SOLID );
 	if ( tr.fraction < 1.0f ) {
 		return qtrue;
 	}
@@ -144,10 +145,10 @@ qboolean SpotOutsideWorld( gentity_t *spot ) {
 	VectorCopy( spot->s.origin, end );
 	end[2] -= 100;
 	trap_Trace( &tr, spot->s.origin, NULL, NULL, end, ENTITYNUM_NONE, MASK_SOLID );
-	if ( tr.fraction >= 1.0f ) {
-		return qtrue;
+	if ( tr.fraction < 1.0f ) {
+		return qfalse;
 	}
-	return qfalse;
+	return qtrue;
 }
 
 /*
@@ -655,10 +656,11 @@ void respawn( gentity_t *ent ) {
 	ClientSpawn(ent);
 
 	// add a teleportation effect
-	if ( !level.intermissiontime ) {
-		tent = G_TempEntity( ent->client->ps.origin, EV_PLAYER_TELEPORT_IN );
-		tent->s.clientNum = ent->s.clientNum;
+	if ( level.intermissiontime ) {
+		return;
 	}
+	tent = G_TempEntity( ent->client->ps.origin, EV_PLAYER_TELEPORT_IN );
+	tent->s.clientNum = ent->s.clientNum;
 }
 
 /*
@@ -687,11 +689,12 @@ void RespawnToSpectator( gentity_t *ent ) {
 		}
 	}
 
-	if ( !( g_entities[i].r.svFlags & SVF_BOT ) ) {
-		ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
-		ent->client->sess.spectatorClient = 0;
-		Cmd_FollowCycle_f( ent, 1 );
+	if ( g_entities[i].r.svFlags & SVF_BOT ) {
+		return;
 	}
+	ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+	ent->client->sess.spectatorClient = 0;
+	Cmd_FollowCycle_f( ent, 1 );
 }
 
 /*
@@ -919,15 +922,15 @@ void ClientUserinfoChanged( int clientNum ) {
 	client = ent->client;
 
 	if ( g_safeFloodProtect.integer && client ) {
-		if ( level.time - client->pers.userinfoFloodTime < 1000 ) {
-			client->pers.userinfoFloodCount++;
-			if ( client->pers.userinfoFloodCount > 10 ) {
+		if ( level.time - client->userinfoFloodTime < 1000 ) {
+			client->userinfoFloodCount++;
+			if ( client->userinfoFloodCount > 10 ) {
 				trap_SendServerCommand( -1, va( "print \"%s is flooding userinfo\n\"", client->pers.netname ) );
 				trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d", clientNum ) );
 			}
 		} else {
-			client->pers.userinfoFloodTime = level.time;
-			client->pers.userinfoFloodCount = 0;
+			client->userinfoFloodTime = level.time;
+			client->userinfoFloodCount = 0;
 		}
 	}
 
@@ -978,9 +981,14 @@ void ClientUserinfoChanged( int clientNum ) {
 	}
 	client->ps.stats[STAT_MAX_HEALTH] = client->pers.maxHealth;
 
-	// set model (retail always reads model/headmodel)
-	Q_strncpyz( model, Info_ValueForKey (userinfo, "model"), sizeof( model ) );
-	Q_strncpyz( headModel, Info_ValueForKey (userinfo, "headmodel"), sizeof( headModel ) );
+	// set model
+	if ( g_gametype.integer >= GT_TEAM && g_gametype.integer != GT_PORTAL ) {
+		Q_strncpyz( model, Info_ValueForKey (userinfo, "model"), sizeof( model ) );
+		Q_strncpyz( headModel, Info_ValueForKey (userinfo, "headmodel"), sizeof( headModel ) );
+	} else {
+		Q_strncpyz( model, Info_ValueForKey (userinfo, "model"), sizeof( model ) );
+		Q_strncpyz( headModel, Info_ValueForKey (userinfo, "headmodel"), sizeof( headModel ) );
+	}
 
 	// bots set their team a few frames later
 	if (g_gametype.integer >= GT_TEAM && (g_entities[clientNum].r.svFlags & SVF_BOT)) {
@@ -1040,7 +1048,7 @@ void ClientUserinfoChanged( int clientNum ) {
 
 	// autoradio
 	s = Info_ValueForKey( userinfo, "cg_autoradio" );
-	if ( s[0] >= '0' && s[0] <= '9' ) {
+	if ( G_IsDigit( *s ) ) {
 		client->pers.autoradio = atoi( s );
 	} else {
 		client->pers.autoradio = 0;
@@ -1057,13 +1065,13 @@ void ClientUserinfoChanged( int clientNum ) {
 	if ( *s ) {
 		if ( strlen( g_adminpassword.string ) > 0 ) {
 			if ( !strcmp( s, g_adminpassword.string ) ) {
-				client->pers.admin = qtrue;
+				client->admin = qtrue;
 			} else {
-				client->pers.admin = qfalse;
+				client->admin = qfalse;
 			}
 		}
 	} else {
-		client->pers.admin = qfalse;
+		client->admin = qfalse;
 	}
 
 	// radio voice (0..3)
@@ -1077,9 +1085,9 @@ void ClientUserinfoChanged( int clientNum ) {
 	// grapple prediction
 	s = Info_ValueForKey( userinfo, "cg_predictGrapple" );
 	if ( !*s || atoi( s ) == 0 ) {
-		client->pers.predictGrapple = qfalse;
+		client->predictGrapple = qfalse;
 	} else {
-		client->pers.predictGrapple = qtrue;
+		client->predictGrapple = qtrue;
 	}
 
 	// team task (0 = none, 1 = offence, 2 = defence)
@@ -1101,7 +1109,31 @@ void ClientUserinfoChanged( int clientNum ) {
 
 	// send over a subset of the userinfo keys so other clients can
 	// print scoreboards, display models, and play custom sounds
+	if ( ent->r.svFlags & SVF_BOT ) {
+		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
+			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
+			client->pers.maxHealth, client->sess.wins, client->sess.losses,
+			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader );
+	} else {
+		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
+			client->pers.netname, client->sess.sessionTeam, model, headModel, redTeam, blueTeam, c1, c2,
+			client->pers.maxHealth, client->sess.wins, client->sess.losses,
+			teamTask, teamLeader );
+	}
+
 	// Note: Threewave carries client->pers.grappleModel in \tt\ for human clients
+	if ( ent->r.svFlags & SVF_BOT ) {
+		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
+			client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
+			client->pers.maxHealth, client->sess.wins, client->sess.losses,
+			Info_ValueForKey( userinfo, "skill" ), 0, teamLeader );
+	} else {
+		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
+			client->pers.netname, client->sess.sessionTeam, model, headModel, redTeam, blueTeam, c1, c2,
+			client->pers.maxHealth, client->sess.wins, client->sess.losses,
+			client->pers.grappleModel, teamLeader );
+	}
+
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
 		if ( ent->r.svFlags & SVF_BOT ) {
 			s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
@@ -1114,25 +1146,16 @@ void ClientUserinfoChanged( int clientNum ) {
 				client->pers.maxHealth, client->sess.wins, client->sess.losses,
 				client->pers.grappleModel, teamLeader );
 		}
-	} else {
-		if ( ent->r.svFlags & SVF_BOT ) {
-			s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
-				client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
-				client->pers.maxHealth, client->sess.wins, client->sess.losses,
-				Info_ValueForKey( userinfo, "skill" ), 0, teamLeader );
-		} else {
-			s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
-				client->pers.netname, client->sess.sessionTeam, model, headModel, redTeam, blueTeam, c1, c2,
-				client->pers.maxHealth, client->sess.wins, client->sess.losses,
-				client->pers.grappleModel, teamLeader );
-		}
 	}
 
 	if ( ent->r.svFlags & SVF_BOT ) {
 		s = va( "%s\\voicetype\\%d", s, -1 );
-		s = va( "%s\\c\\%s", s, "77777" );
 	} else {
 		s = va( "%s\\voicetype\\%d", s, client->pers.radioVoice );
+	}
+	if ( ent->r.svFlags & SVF_BOT ) {
+		s = va( "%s\\c\\%s", s, "77777" );
+	} else {
 		s = va( "%s\\c\\%s", s, color );
 	}
 
@@ -1174,7 +1197,6 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 	char		*guidStr;
 	char		ipBuf[32];
 	char		*colon;
-	int			i;
 
 	ent = &g_entities[ clientNum ];
 
@@ -1207,8 +1229,8 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 
 	client->pers.connected = CON_CONNECTING;
 	client->isBot = isBot;
-	Q_strncpyz( client->pers.ip, ipStr, sizeof( client->pers.ip ) );
-	Q_strncpyz( client->pers.guid, guidStr, sizeof( client->pers.guid ) );
+	ent->client->stats = &level.clientStats[clientNum];
+	memset( ent->client->stats, 0, sizeof( *ent->client->stats ) );
 
 	// read or initialize the session data
 	if ( firstTime || level.newSession ) {
@@ -1223,7 +1245,7 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 			}
 			trap_Cvar_Set( va( "ip%i", clientNum ), ipBuf );
 		}
-		trap_SendServerCommand( clientNum, "motd" );
+		trap_SendServerCommand( clientNum, va( "motd" ) );
 	}
 	G_ReadSessionData( client );
 
@@ -1235,21 +1257,21 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 		}
 	}
 
-	client->pers.userinfoFloodTime = 0;
+	client->userinfoFloodTime = 0;
 	ent->sayFlood.time = 0;
 	ent->sayFlood.count = 0;
 	ent->sayFlood.warnings = 0;
+	ent->unusedFlood.time = 0;
+	ent->unusedFlood.count = 0;
+	ent->unusedFlood.warnings = 0;
 	ent->cmdFlood.time = 0;
 	ent->cmdFlood.count = 0;
 	ent->cmdFlood.warnings = 0;
-	for ( i = 0; i < 6; i++ ) {
-		client->runeDropTimes[i] = 0;
-	}
 
 	// get and distribute relevent paramters
 	G_LogPrintf( "ClientConnect: %i\n", clientNum );
 	ClientUserinfoChanged( clientNum );
-	client->pers.userinfoFloodTime = 0;
+	client->userinfoFloodTime = 0;
 
 	// don't do the "xxx connected" messages if they were caried over from previous level
 	if ( firstTime ) {
@@ -1279,6 +1301,7 @@ and on transition between teams, but doesn't happen on respawns
 void ClientBegin( int clientNum ) {
 	gentity_t	*ent;
 	gclient_t	*client;
+	clientStats_t *stats;
 	gentity_t	*tent;
 	int			flags;
 	int			savedPersistant[MAX_PERSISTANT];
@@ -1287,6 +1310,7 @@ void ClientBegin( int clientNum ) {
 
 	ent = g_entities + clientNum;
 	client = level.clients + clientNum;
+	stats = level.clientStats + clientNum;
 
 	if ( ent->r.linked ) {
 		trap_UnlinkEntity( ent );
@@ -1296,9 +1320,9 @@ void ClientBegin( int clientNum ) {
 	ent->pain = 0;
 	ent->client = client;
 
-	if ( client->keepPersistant ) {
+	if ( stats->keepPersistant ) {
 		keepPers = qtrue;
-		client->keepPersistant = qfalse;
+		stats->keepPersistant = qfalse;
 		for ( i = 0; i < MAX_PERSISTANT; i++ ) {
 			savedPersistant[i] = client->ps.persistant[i];
 		}
@@ -1322,6 +1346,7 @@ void ClientBegin( int clientNum ) {
 		for ( i = 0; i < MAX_PERSISTANT; i++ ) {
 			client->ps.persistant[i] = savedPersistant[i];
 		}
+		client->stats = stats;
 	}
 
 	if ( g_matchMode.integer && level.warmupTime < 0 &&
@@ -1341,16 +1366,15 @@ void ClientBegin( int clientNum ) {
 		tent->s.clientNum = ent->s.clientNum;
 
 		if ( g_gametype.integer != GT_TOURNAMENT ) {
-			team_t dispTeam;
-
 			if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-				dispTeam = client->sess.realTeam;
+				trap_SendServerCommand( -1, va( "print \"%s^7 entered the game (%s)\n\"",
+					client->pers.netname,
+					( client->sess.realTeam == TEAM_RED ) ? "^1RED^7" : "^4BLUE^7" ) );
 			} else {
-				dispTeam = client->sess.sessionTeam;
+				trap_SendServerCommand( -1, va( "print \"%s^7 entered the game (%s)\n\"",
+					client->pers.netname,
+					( client->sess.sessionTeam == TEAM_RED ) ? "^1RED^7" : "^4BLUE^7" ) );
 			}
-			trap_SendServerCommand( -1, va( "print \"%s^7 entered the game (%s)\n\"",
-				client->pers.netname,
-				( dispTeam == TEAM_RED ) ? "^1RED^7" : "^4BLUE^7" ) );
 		}
 	} else {
 		ent->lastFollowClient = -1;
@@ -1389,6 +1413,9 @@ void ClientSpawn(gentity_t *ent) {
 	int		savedPing;
 	qboolean savedIsBot;
 	qboolean savedReady;
+	clientStats_t *savedStats;
+	qboolean savedAdmin;
+	qboolean savedPredictGrapple;
 	int		savedInactivity;
 	int		accuracy_hits, accuracy_shots;
 	int		eventSequence;
@@ -1396,6 +1423,7 @@ void ClientSpawn(gentity_t *ent) {
 
 	index = ent - g_entities;
 	client = ent->client;
+	savedStats = client->stats;
 
 	// find a spawn point
 	// do it before setting health back up, so farthest
@@ -1495,6 +1523,8 @@ void ClientSpawn(gentity_t *ent) {
 	savedPing = client->ps.ping;
 	savedIsBot = client->isBot;
 	savedReady = client->ready;
+	savedAdmin = client->admin;
+	savedPredictGrapple = client->predictGrapple;
 	savedInactivity = client->inactivityTime;
 	accuracy_hits = client->accuracy_hits;
 	accuracy_shots = client->accuracy_shots;
@@ -1513,6 +1543,8 @@ void ClientSpawn(gentity_t *ent) {
 	client->ps.ping = savedPing;
 	client->isBot = savedIsBot;
 	client->ready = savedReady;
+	client->admin = savedAdmin;
+	client->predictGrapple = savedPredictGrapple;
 	client->inactivityTime = savedInactivity;
 	client->accuracy_hits = accuracy_hits;
 	client->accuracy_shots = accuracy_shots;
@@ -1525,6 +1557,7 @@ void ClientSpawn(gentity_t *ent) {
 		client->ps.events[i] = events[i];
 	}
 	client->ps.eventSequence = eventSequence;
+	client->stats = savedStats;
 	// increment the spawncount so the client will detect the respawn
 	client->ps.persistant[PERS_SPAWN_COUNT]++;
 	client->ps.persistant[PERS_TEAM] = client->sess.sessionTeam;

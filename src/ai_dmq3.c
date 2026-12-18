@@ -590,7 +590,7 @@ void BotCTFSeekGoals(bot_state_t *bs) {
 		}
 		else {
 			if (bs->owndecision_time < FloatTime()) {
-				int ltgtype = 0;
+				int ltgtype;
 				BotRefuseOrder(bs);
 				if (g_entities[bs->client].client->sess.sessionTeam == TEAM_RED) {
 					if (level.roundNumber % 2 == 1) {
@@ -1404,7 +1404,10 @@ BotTeamGoals
 void BotTeamGoals(bot_state_t *bs, int retreat) {
 
 	if ( retreat ) {
-		if (gametype == GT_CTF || gametype == GT_CTFS) {
+		if (gametype == GT_CTF) {
+			BotCTFRetreatGoals(bs);
+		}
+		if (gametype == GT_CTFS) {
 			BotCTFRetreatGoals(bs);
 		}
 		else if (gametype == GT_1FCTF) {

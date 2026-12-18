@@ -37,6 +37,7 @@ typedef struct {
 
 gentity_t		g_entities[MAX_GENTITIES];
 gclient_t		g_clients[MAX_CLIENTS];
+clientStats_t	g_clientStats[MAX_CLIENTS];
 
 // Highscore working table (reloaded per type 1..3)
 static qboolean	hsIsNew[10];
@@ -439,16 +440,9 @@ G_SetServerData
 =================
 */
 static void G_SetServerData( void ) {
-	char		buf[MAX_STRING_CHARS];
-	vmCvar_t	*gtCvars[5];
+	char		buf[MAX_STRING_CHARS] = "";
+	vmCvar_t	*gtCvars[5] = { &p_gtPortal01, &p_gtPortal02, &p_gtPortal03, &p_gtPortal04, &p_gtPortal05 };
 	int			i;
-
-	buf[0] = '\0';
-	gtCvars[0] = &p_gtPortal01;
-	gtCvars[1] = &p_gtPortal02;
-	gtCvars[2] = &p_gtPortal03;
-	gtCvars[3] = &p_gtPortal04;
-	gtCvars[4] = &p_gtPortal05;
 
 	if ( p_enablePortal.integer ) {
 		strcat( buf, va( "P0%i ", p_enablePortal.integer ) );
@@ -468,7 +462,7 @@ static void G_SetServerData( void ) {
 			}
 		}
 	} else if ( p_enablePortal.integer && !p_gametypeVote.integer ) {
-		if ( p_defaultGametype.integer >= 10 ) {
+		if ( p_enablePortal.integer >= 10 ) {
 			strcat( buf, va( "G%i ", p_defaultGametype.integer ) );
 		} else {
 			strcat( buf, va( "G0%i ", p_defaultGametype.integer ) );
@@ -523,60 +517,57 @@ float G_ClientEfficiency( gclient_t *cl ) {
 		return 0.0f;
 	}
 
-	if ( level.time < cl->pers.efficiencyTime && !level.intermissiontime ) {
-		return cl->pers.efficiency;
+	if ( level.time < cl->stats->efficiencyTime && !level.intermissiontime ) {
+		return cl->stats->efficiency;
 	}
 
 	for ( i = 0; i < WP_NUM_WEAPONS; i++ ) {
 		if ( i == WP_GAUNTLET || i == WP_BFG || i == WP_GRAPPLING_HOOK ) {
 			continue;
 		}
-		if ( cl->pers.weaponShots[i] < 10 ) {
+		if ( cl->stats->weaponShots[i] < 10 ) {
 			continue;
 		}
-		eff += ( (float)cl->pers.weaponHits[i] / (float)cl->pers.weaponShots[i] ) * (float)effWeaponWeights[i];
+		eff += ( (float)cl->stats->weaponHits[i] / (float)cl->stats->weaponShots[i] ) * (float)effWeaponWeights[i];
 	}
 
-	if ( cl->pers.damageGiven + cl->pers.damageTaken >= 1000 ) {
-		term = (int)( 150.0f * ( (float)cl->pers.damageGiven / (float)( cl->pers.damageGiven + cl->pers.damageTaken ) ) );
+	if ( cl->stats->damageGiven + cl->stats->damageTaken >= 1000 ) {
+		term = (int)( 150.0f * ( (float)cl->stats->damageGiven / (float)( cl->stats->damageGiven + cl->stats->damageTaken ) ) );
 		if ( term > 0 ) {
 			eff += (float)term;
 		}
 	}
 
-	if ( cl->pers.frags + cl->pers.deaths >= 5 ) {
-		term = (int)( 50.0f * ( (float)cl->pers.frags / (float)( cl->pers.frags + cl->pers.deaths ) ) );
+	if ( cl->stats->frags + cl->stats->deaths >= 5 ) {
+		term = (int)( 50.0f * ( (float)cl->stats->frags / (float)( cl->stats->frags + cl->stats->deaths ) ) );
 		if ( term > 0 ) {
 			eff += (float)term;
 		}
 	}
 
-	if ( cl->pers.captures >= 1 ) {
-		eff += (float)( ( cl->pers.captures * cl->pers.captures ) * 2 );
+	if ( cl->stats->captures >= 1 ) {
+		eff += (float)( ( cl->stats->captures * cl->stats->captures ) * 2 );
 	}
-	if ( cl->pers.assists >= 1 ) {
-		eff += (float)( cl->pers.assists * 3 );
+	if ( cl->stats->assists >= 1 ) {
+		eff += (float)( cl->stats->assists * 3 );
 	}
-	if ( cl->pers.defends >= 5 ) {
-		eff += (float)cl->pers.defends;
+	if ( cl->stats->defends >= 5 ) {
+		eff += (float)( cl->stats->defends * 1 );
 	}
-	if ( cl->pers.impressiveCount >= 5 ) {
-		eff += (float)cl->pers.impressiveCount;
+	if ( cl->stats->impressiveCount >= 5 ) {
+		eff += (float)( cl->stats->impressiveCount * 1 );
 	}
-	if ( cl->pers.excellentCount >= 5 ) {
-		eff += (float)cl->pers.excellentCount;
+	if ( cl->stats->excellentCount >= 5 ) {
+		eff += (float)( cl->stats->excellentCount * 1 );
 	}
-	if ( cl->pers.gauntletCount >= 1 ) {
-		eff += (float)cl->pers.gauntletCount;
+	if ( cl->stats->gauntletCount >= 1 ) {
+		eff += (float)( cl->stats->gauntletCount * 1 );
 	}
 
-	cl->pers.efficiencyTime = level.time + 1000;
-	cl->pers.efficiency = eff;
+	cl->stats->efficiencyTime = level.time + 1000;
+	cl->stats->efficiency = eff;
 
-	if ( eff >= 0.0f ) {
-		return eff;
-	}
-	return 0.0f;
+	return eff >= 0.0f ? eff : 0.0f;
 }
 
 /*
@@ -594,7 +585,7 @@ static void G_LoadHighscores( int type ) {
 
 	trap_Cvar_VariableStringBuffer( "mapname", mapname, sizeof( mapname ) );
 	len = trap_FS_FOpenFile( va( "topten/g%d_%s.%d.v17.t10", g_gametype.integer, mapname, type ), &f, FS_READ );
-	if ( len < 0 || !f ) {
+	if ( len < 0 ) {
 		for ( i = 0; i < 10; i++ ) {
 			hsIsNew[i] = qfalse;
 			hsScore[i] = 0.0f;
@@ -604,13 +595,12 @@ static void G_LoadHighscores( int type ) {
 		return;
 	}
 
-	if ( len > (int)sizeof( buf ) - 1 ) {
-		trap_FS_FCloseFile( f );
+	if ( len > (int)sizeof( buf ) ) {
 		return;
 	}
 
 	memset( buf, 0, sizeof( buf ) );
-	trap_FS_Read( buf, len, f );
+	trap_FS_Read( buf, sizeof( buf ), f );
 	p = buf;
 	for ( i = 0; i < 30; i++ ) {
 		tab = strstr( p, "\t" );
@@ -730,7 +720,7 @@ void G_UpdateHighscores( int type ) {
 					val = 0.0f;
 				}
 			} else if ( type == 3 ) {
-				val = (float)cl->pers.fastestCap;
+				val = (float)cl->stats->fastestCap;
 			}
 
 			if ( G_InsertHighscore( val, cleanName, dateStr, type ) ) {
@@ -765,10 +755,21 @@ Portal Helpers (fn#4..14, fn#31..39, fn#63..67, fn#76..77, fn#96)
 =================
 */
 qboolean G_PortalCvarHasValue( vmCvar_t *cv ) {
-	if ( !cv || !strlen( cv->string ) ) {
+	if ( strlen( cv->string ) == 0 ) {
 		return qfalse;
 	}
 	return qtrue;
+}
+
+static void G_PortalAddVote( int portalNum, int *votes ) {
+	votes[portalNum - 1]++;
+}
+
+qboolean G_IsDigit( char c ) {
+	if ( c >= '0' && c <= '9' ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 int G_ParsePortalNumber( const char *s ) {
@@ -777,8 +778,8 @@ int G_ParsePortalNumber( const char *s ) {
 	const char *p = s;
 
 	while ( *p ) {
-		if ( *p >= '0' && *p <= '9' ) {
-			while ( *p >= '0' && *p <= '9' ) {
+		if ( G_IsDigit( *p ) ) {
+			while ( G_IsDigit( *p ) ) {
 				*d++ = *p++;
 			}
 			*d = '\0';
@@ -858,45 +859,44 @@ char *G_GametypeName( int gt, char *buf ) {
 	switch ( gt ) {
 	case GT_FFA:
 		strcpy( buf, "Free For All" );
-		break;
+		return buf;
 	case GT_TOURNAMENT:
 		strcpy( buf, "Tournament" );
-		break;
+		return buf;
 	case GT_SINGLE_PLAYER:
 		strcpy( buf, "Single Player" );
-		break;
+		return buf;
 	case GT_TEAM:
 		strcpy( buf, "Team Deathmatch" );
-		break;
+		return buf;
 	case GT_CTF:
 		strcpy( buf, "Capture The Flag" );
-		break;
+		return buf;
 	case GT_1FCTF:
 		strcpy( buf, "One Flag CTF" );
-		break;
+		return buf;
 	case GT_OBELISK:
 		strcpy( buf, "Obelisk" );
-		break;
+		return buf;
 	case GT_HARVESTER:
 		strcpy( buf, "Harvester" );
-		break;
+		return buf;
 	case GT_PORTAL:
 		strcpy( buf, "Threewave Portal" );
-		break;
+		return buf;
 	case GT_CTFS:
 		strcpy( buf, "Threewave CaptureStrike" );
-		break;
+		return buf;
 	case GT_CCTF:
 		strcpy( buf, "Classic CTF" );
-		break;
+		return buf;
 	case GT_ARENA:
 		strcpy( buf, "Threewave Arena" );
-		break;
+		return buf;
 	default:
 		strcpy( buf, "Unknown" );
-		break;
+		return buf;
 	}
-	return buf;
 }
 
 void G_PortalUpdateVote( int portalNum, int delta ) {
@@ -936,9 +936,7 @@ static int *G_PortalCountVotes( void ) {
 		if ( ent->votedPortal > 0 &&
 			ent->client->pers.connected == CON_CONNECTED &&
 			ent->client->sess.sessionTeam != TEAM_SPECTATOR ) {
-			if ( ent->votedPortal >= 1 && ent->votedPortal <= 70 ) {
-				voteCounts[ent->votedPortal - 1]++;
-			}
+			G_PortalAddVote( ent->votedPortal, voteCounts );
 		}
 	}
 	return voteCounts;
@@ -946,24 +944,25 @@ static int *G_PortalCountVotes( void ) {
 
 static int G_PortalPickWinningMap( void ) {
 	int	*counts = G_PortalCountVotes();
-	int	bestIdx = -1;
-	int	bestVotes = -1;
+	int	best[2] = { -1, -1 };
 	int	i;
 
 	for ( i = 0; i < 64; i++ ) {
-		if ( counts[i] > bestVotes ) {
-			bestIdx = i;
-			bestVotes = counts[i];
+		if ( counts[i] > best[1] ) {
+			best[0] = i;
+			best[1] = counts[i];
 		}
-		if ( counts[i] == bestVotes ) {
+		if ( counts[i] == best[1] ) {
 			if ( ( (int)( 10.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % 2 ) != 0 ) {
-				bestIdx = i;
-				bestVotes = counts[i];
+				best[0] = i;
+				best[1] = counts[i];
 			}
 		}
 	}
-	return bestIdx + 1;
+	return best[0] + 1;
 }
+
+#define NUM_MINIGAMES 7
 
 static void G_PickPortalMinigame( void ) {
 	int	i;
@@ -972,7 +971,11 @@ static void G_PickPortalMinigame( void ) {
 	int	prev = p_miniGame.integer;
 	int	chosen = p_miniGame.integer;
 
-	for ( i = 0; i < 7; i++ ) {
+	if ( NUM_MINIGAMES < 2 ) {
+		Com_Error( ERR_FATAL, "There needs to be at least two minigames hardcoded." );
+	}
+
+	for ( i = 0; i < NUM_MINIGAMES; i++ ) {
 		if ( level.minigamesEnabled[i] ) {
 			enabledCount++;
 			lastEnabled = i;
@@ -981,19 +984,21 @@ static void G_PickPortalMinigame( void ) {
 
 	if ( enabledCount == 1 ) {
 		chosen = lastEnabled;
-	} else if ( enabledCount > 1 ) {
+	} else {
 		do {
-			chosen = (int)( 10.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % 7;
+			chosen = (int)( 10.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % NUM_MINIGAMES;
 			if ( !level.minigamesEnabled[chosen] ) {
 				continue;
 			}
 			if ( chosen == 3 ) {
-				// extra coin-flip bias used by retail
-				rand();
+				if ( ( (int)( 10.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % 2 ) != 0 ) {
+					continue;
+				}
 			}
 		} while ( chosen == prev || !level.minigamesEnabled[chosen] );
 	}
 
+	prev = chosen;
 	trap_Cvar_Set( "p_miniGame", va( "%i", chosen ) );
 }
 
@@ -1040,8 +1045,7 @@ static void G_ResetDisabledPortalTemp( void ) {
 		trap_Cvar_Set( "p_disableLastPlayedPortals", va( "%d", 64 ) );
 	}
 	for ( i = 0; i < p_disableLastPlayedPortals.integer; i++ ) {
-		Com_sprintf( buf + pos, sizeof( buf ) - pos, "-1," );
-		pos = strlen( buf );
+		pos += Q_sprintf( buf + pos, "-1," );
 	}
 	trap_Cvar_Set( "p_disablePortalTemp", buf );
 }
@@ -1111,33 +1115,16 @@ static void G_RecordPlayedPortal( int portalNum ) {
 	}
 
 	memset( buf, 0, sizeof( buf ) );
-	for ( i = 1; i < p_disableLastPlayedPortals.integer && i < 64; i++ ) {
-		Com_sprintf( buf + pos, sizeof( buf ) - pos, "%d,", vals[i] );
-		pos = strlen( buf );
+	for ( i = 1; i < p_disableLastPlayedPortals.integer; i++ ) {
+		pos += Q_sprintf( buf + pos, "%d,", vals[i] );
 	}
-	Com_sprintf( buf + pos, sizeof( buf ) - pos, "%d,", portalNum );
-	pos = strlen( buf );
+	pos += Q_sprintf( buf + pos, "%d,", portalNum );
 	trap_Cvar_Set( "p_disablePortalTemp", buf );
 }
 
-static qboolean G_IsValidPortalGametype( int baseGt ) {
-	switch ( baseGt ) {
-	case GT_FFA:
-	case GT_TOURNAMENT:
-	case GT_TEAM:
-	case GT_CTF:
-	case GT_1FCTF:
-	case GT_CTFS:
-	case GT_CCTF:
-	case GT_ARENA:
-		return qtrue;
-	default:
-		return qfalse;
-	}
-}
-
 static void G_InitPortalConfigstrings( void ) {
-	int i;
+	int		i;
+	char	buf[1024];
 
 	for ( i = 0; i < MAX_GENTITIES; i++ ) {
 		gentity_t	*ent = &g_entities[i];
@@ -1157,11 +1144,11 @@ static void G_InitPortalConfigstrings( void ) {
 
 		cv = G_FindCvar( ent->target );
 		if ( !cv ) {
-			G_Error( "trigger_button votemap targetname needs to be votemap##->%s.  Consult the portal editing documentation.\n",
-				ent->target );
+			Com_Error( ERR_FATAL, "trigger_button votemap targetname needs to be votemap##->%s.  Consult the portal editing documentation.\n",
+				buf );
 		}
 
-		if ( portalNum >= 1 && portalNum <= 64 ) {
+		if ( portalNum < 65 ) {
 			if ( strlen( cv->string ) > 0 ) {
 				const char *info;
 				char *longname;
@@ -1182,15 +1169,25 @@ static void G_InitPortalConfigstrings( void ) {
 				trap_SetConfigstring( CS_PORTALS + portalNum - 1,
 					va( "\\e\\%i\\m\\%s\\a\\%i\\v\\0", i, cv->string, ent->s.generic1 ) );
 			}
-		} else if ( portalNum >= 65 && portalNum <= 69 ) {
+		} else {
 			if ( strlen( cv->string ) > 0 ) {
 				int gt = atoi( cv->string );
-				if ( G_IsValidPortalGametype( gt & 255 ) ) {
+				switch ( gt & 255 ) {
+				case GT_FFA:
+				case GT_TOURNAMENT:
+				case GT_TEAM:
+				case GT_CTF:
+				case GT_1FCTF:
+				case GT_CTFS:
+				case GT_CCTF:
+				case GT_ARENA:
 					trap_SetConfigstring( CS_PORTALS + portalNum - 1,
 						va( "\\e\\%i\\g\\%i\\a\\%i\\v\\0", i, gt, ent->s.generic1 ) );
-				} else {
+					break;
+				default:
 					trap_SetConfigstring( CS_PORTALS + portalNum - 1,
 						va( "\\e\\%i\\g\\-1\\a\\0\\v\\0", i ) );
+					break;
 				}
 			} else {
 				trap_SetConfigstring( CS_PORTALS + portalNum - 1,
@@ -1198,6 +1195,115 @@ static void G_InitPortalConfigstrings( void ) {
 			}
 		}
 	}
+}
+
+void G_SendSplitConfigstring( int cs, const char *str, int numParts ) {
+	int			i;
+	char		buf[1024];
+	int			isLast = 0;
+	int			len = strlen( str );
+	const char	*p = str;
+
+	if ( len < numParts ) {
+		G_Printf( "Warning: Sending all of configstring %i in one part because of it's size\n", cs );
+		trap_SetConfigstring( cs, str );
+		for ( i = cs + 1; i < cs + numParts; i++ ) {
+			trap_SetConfigstring( i, "" );
+		}
+		return;
+	}
+
+	for ( i = cs; i < cs + numParts; i++ ) {
+		if ( i == cs + numParts - 1 ) {
+			isLast = 1;
+		}
+		if ( isLast ) {
+			strcpy( buf, p );
+		} else {
+			strncpy( buf, p, len / numParts );
+		}
+		p += len / numParts;
+		if ( !isLast ) {
+			buf[len / numParts] = '\0';
+		}
+		trap_SetConfigstring( i, buf );
+		memset( buf, 0, sizeof( buf ) );
+	}
+}
+
+void G_RemapPortalMapShaders( void ) {
+	int		i;
+	char	mapName[1024];
+	char	shader[1024];
+	char	img[1024];
+	int		firstIdx = G_FindFirstPortalCvarIndex();
+
+	for ( i = 0; i < 64; i++ ) {
+		strcpy( mapName, gameCvarTable[firstIdx + i].vmCvar->string );
+		if ( !mapName ) {
+			G_Printf( "Invalid map description in cvar %s.  Please read the ThreeWave docs.\n",
+				gameCvarTable[firstIdx + i].cvarName );
+		}
+		if ( !strlen( mapName ) ) {
+			if ( i + 1 > 9 ) {
+				Com_sprintf( shader, sizeof( shader ), "textures/q3start/pm%i", i + 1 );
+			} else {
+				Com_sprintf( shader, sizeof( shader ), "textures/q3start/pm0%i", i + 1 );
+			}
+			AddRemap( shader, "textures/q3start/x.tga", level.time * 0.001f );
+		} else {
+			if ( level.portalDisabled[i] ) {
+				Com_sprintf( img, sizeof( img ), "levelshots/%s_disabled.tga", mapName );
+			} else {
+				Com_sprintf( img, sizeof( img ), "levelshots/%s.tga", mapName );
+			}
+			if ( i + 1 > 9 ) {
+				Com_sprintf( shader, sizeof( shader ), "textures/q3start/pm%i", i + 1 );
+			} else {
+				Com_sprintf( shader, sizeof( shader ), "textures/q3start/pm0%i", i + 1 );
+			}
+			AddRemap( shader, img, level.time * 0.001f );
+		}
+	}
+}
+
+void G_RemapPortalGametypeShaders( void ) {
+	int			i;
+	vmCvar_t	*gtCvars[5] = { &p_gtPortal01, &p_gtPortal02, &p_gtPortal03, &p_gtPortal04, &p_gtPortal05 };
+	int			bad = 0;
+	char		oldShader[50];
+	char		newShader[50];
+
+	for ( i = 0; i < 5; i++ ) {
+		switch ( gtCvars[i]->integer ) {
+		case GT_SINGLE_PLAYER:
+		case GT_OBELISK:
+		case GT_HARVESTER:
+		case GT_PORTAL:
+			G_Printf( "^3WARNING: Gametype %i is unusable with the p_gtPortal cvars until the portal works with Team Arena\n",
+				gtCvars[i]->integer );
+			bad = 1;
+			break;
+		default:
+			break;
+		}
+		if ( gtCvars[i]->integer == -1 || bad == 1 ) {
+			Com_sprintf( newShader, sizeof( newShader ), "textures/q3start/gvx.tga" );
+		} else {
+			Com_sprintf( newShader, sizeof( newShader ), "textures/q3start/gt%i.tga", gtCvars[i]->integer );
+		}
+		Com_sprintf( oldShader, sizeof( oldShader ), "textures/q3start/gv%i.tga", i + 1 );
+		AddRemap( oldShader, newShader, level.time * 0.001f );
+		bad = 0;
+	}
+}
+
+char *G_GetCvarString( const char *name ) {
+	char buf[1024];
+
+	memset( buf, 0, sizeof( buf ) );
+	trap_Cvar_VariableStringBuffer( name, buf, sizeof( buf ) );
+	return va( "%s", buf );
 }
 
 int G_CountConnectedClients( qboolean includeBots ) {
@@ -1220,14 +1326,12 @@ int G_CountConnectedClients( qboolean includeBots ) {
 }
 
 static int G_PortalPickWinningGametype( void ) {
-	int			votes[5];
+	int			votes[5] = { 0, 0, 0, 0, 0 };
 	int			gtList[5];
 	int			totalVotes = 0;
-	int			bestIdx = -1;
-	int			bestVotes = -1;
+	int			best[2] = { -1, -1 };
 	int			i;
 
-	memset( votes, 0, sizeof( votes ) );
 	for ( i = 0; i < g_maxclients.integer; i++ ) {
 		gentity_t *ent = &g_entities[i];
 		if ( ent->votedGametype >= 65 && ent->votedGametype <= 69 &&
@@ -1244,31 +1348,34 @@ static int G_PortalPickWinningGametype( void ) {
 	}
 
 	for ( i = 0; i < 5; i++ ) {
-		if ( votes[i] > bestVotes ) {
-			bestIdx = i;
-			bestVotes = votes[i];
+		if ( votes[i] > best[1] ) {
+			best[0] = i;
+			best[1] = votes[i];
 		}
-		if ( votes[i] == bestVotes ) {
+		if ( votes[i] == best[1] ) {
 			if ( ( (int)( 10.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % 2 ) != 0 ) {
-				bestIdx = i;
-				bestVotes = votes[i];
+				best[0] = i;
+				best[1] = votes[i];
 			}
 		}
 	}
 
 	if ( level.portalCustomGametypes ) {
-		for ( i = 0; i < 5; i++ ) {
-			gtList[i] = level.portalGametypes[i];
-		}
+		gtList[0] = level.portalGametypes[0];
+		gtList[1] = level.portalGametypes[1];
+		gtList[2] = level.portalGametypes[2];
+		gtList[3] = level.portalGametypes[3];
+		gtList[4] = level.portalGametypes[4];
 	} else {
-		gtList[0] = p_gtPortal01.integer;
-		gtList[1] = p_gtPortal02.integer;
-		gtList[2] = p_gtPortal03.integer;
-		gtList[3] = p_gtPortal04.integer;
-		gtList[4] = p_gtPortal05.integer;
+		vmCvar_t *gtCvars[5] = { &p_gtPortal01, &p_gtPortal02, &p_gtPortal03, &p_gtPortal04, &p_gtPortal05 };
+		gtList[0] = gtCvars[0]->integer;
+		gtList[1] = gtCvars[1]->integer;
+		gtList[2] = gtCvars[2]->integer;
+		gtList[3] = gtCvars[3]->integer;
+		gtList[4] = gtCvars[4]->integer;
 	}
 
-	return gtList[bestIdx];
+	return gtList[best[0]];
 }
 
 static void G_PortalFinishGametypeVote( void ) {
@@ -1285,30 +1392,34 @@ static void G_PortalFinishGametypeVote( void ) {
 }
 
 static void G_PortalActivateGametypePortals( qboolean custom ) {
-	vmCvar_t	*gtCvars[5];
+	vmCvar_t	*gtCvars[5] = { &p_gtPortal01, &p_gtPortal02, &p_gtPortal03, &p_gtPortal04, &p_gtPortal05 };
 	int			i;
 
-	gtCvars[0] = &p_gtPortal01;
-	gtCvars[1] = &p_gtPortal02;
-	gtCvars[2] = &p_gtPortal03;
-	gtCvars[3] = &p_gtPortal04;
-	gtCvars[4] = &p_gtPortal05;
-
-	for ( i = 0; i < 5; i++ ) {
-		int gt = custom ? level.portalGametypes[i] : gtCvars[i]->integer;
-		gentity_t *ent = level.gtPortalEnts[i];
-
-		if ( !ent ) {
-			continue;
+	if ( !custom ) {
+		for ( i = 0; i < 5; i++ ) {
+			gentity_t *ent = level.gtPortalEnts[i];
+			if ( gtCvars[i]->integer != -1 ) {
+				ent->s.generic1 = i + 64;
+				ent->touch = func_portal_touch;
+				ent->r.contents = CONTENTS_TRIGGER;
+			} else {
+				ent->s.generic1 = 0;
+				ent->touch = 0;
+				ent->r.contents = CONTENTS_SOLID;
+			}
 		}
-		if ( gt != -1 ) {
-			ent->s.generic1 = i + 64;
-			ent->touch = func_portal_touch;
-			ent->r.contents = CONTENTS_TRIGGER;
-		} else {
-			ent->s.generic1 = 0;
-			ent->touch = 0;
-			ent->r.contents = CONTENTS_SOLID;
+	} else {
+		for ( i = 0; i < 5; i++ ) {
+			gentity_t *ent = level.gtPortalEnts[i];
+			if ( level.portalGametypes[i] != -1 ) {
+				ent->s.generic1 = i + 64;
+				ent->touch = func_portal_touch;
+				ent->r.contents = CONTENTS_TRIGGER;
+			} else {
+				ent->s.generic1 = 0;
+				ent->touch = 0;
+				ent->r.contents = CONTENTS_SOLID;
+			}
 		}
 	}
 }
@@ -1345,24 +1456,31 @@ static void G_PortalSetupMapGametypes( int portalNum ) {
 	}
 
 	for ( i = 0; i < 5; i++ ) {
-		const char *eVal;
-		const char *aVal;
-
 		trap_GetConfigstring( CS_PORTALS + 64 + i, cs, sizeof( cs ) );
-		eVal = Info_ValueForKey( cs, "e" );
-		if ( G_IsValidPortalGametype( level.portalGametypes[i] & 255 ) ) {
-			aVal = Info_ValueForKey( cs, "a" );
-			(void)aVal;
+		switch ( level.portalGametypes[i] & 255 ) {
+		case GT_FFA:
+		case GT_TOURNAMENT:
+		case GT_TEAM:
+		case GT_CTF:
+		case GT_1FCTF:
+		case GT_CTFS:
+		case GT_CCTF:
+		case GT_ARENA:
 			trap_SetConfigstring( CS_PORTALS + 64 + i,
-				va( "\\e\\%s\\g\\%i\\a\\%i\\v\\0", eVal, level.portalGametypes[i], 1 ) );
-		} else {
+				va( "\\e\\%s\\g\\%i\\a\\%i\\v\\0",
+					Info_ValueForKey( cs, "e" ),
+					level.portalGametypes[i],
+					Info_ValueForKey( cs, "a" ) ) );
+			break;
+		default:
 			trap_SetConfigstring( CS_PORTALS + 64 + i,
-				va( "\\e\\%s\\g\\0\\a\\0\\v\\0", eVal ) );
+				va( "\\e\\%s\\g\\0\\a\\0\\v\\0", Info_ValueForKey( cs, "e" ) ) );
+			break;
 		}
 	}
 
 	level.portalCustomGametypes = qtrue;
-	G_PortalActivateGametypePortals( qtrue );
+	G_PortalActivateGametypePortals( level.portalCustomGametypes );
 }
 
 static void G_PortalStartGametypeVote( void ) {
@@ -1375,11 +1493,14 @@ static void G_PortalStartGametypeVote( void ) {
 		if ( ent->client->pers.connected != CON_CONNECTED ) {
 			continue;
 		}
-		moved++;
-		memset( ent->client->ps.powerups, 0, sizeof( ent->client->ps.powerups ) );
-		dest = G_PickTarget( "g_gametypeVote" );
-		if ( dest ) {
-			TeleportPlayer( ent, dest->s.origin, dest->s.angles );
+		{
+			char target[16] = "g_gametypeVote";
+			moved++;
+			memset( ent->client->ps.powerups, 0, sizeof( ent->client->ps.powerups ) );
+			dest = G_PickTarget( target );
+			if ( dest ) {
+				TeleportPlayer( ent, dest->s.origin, dest->s.angles );
+			}
 		}
 		ent->inMinigame = 2;
 		ent->client->ps.weapon = WP_GAUNTLET;
@@ -1408,13 +1529,13 @@ static void G_PortalCountdown( void ) {
 		level.portalVoteElapsedSec = ( level.time / 1000 ) - level.portalVoteStartSec;
 	}
 
-	voteSecs = p_voteSeconds.integer < 20 ? 20 : p_voteSeconds.integer;
-	if ( voteSecs < level.portalVoteElapsedSec ) {
+	if ( ( p_voteSeconds.integer < 20 ? 20 : p_voteSeconds.integer ) < level.portalVoteElapsedSec ) {
 		level.portalVoteComplete = qtrue;
 	}
 	if ( level.portalVoteElapsedSec == -1 ) {
 		return;
 	}
+	voteSecs = p_voteSeconds.integer < 20 ? 20 : p_voteSeconds.integer;
 	if ( level.portalVoteElapsedSec == 0 ) {
 		level.portalVoteElapsedSec = 1;
 	}
@@ -1478,15 +1599,10 @@ void G_PortalExecEpisode( const char *episodeName ) {
 	}
 }
 
-void G_InitPortal( void ) {
-	G_PickPortalMinigame();
-	G_InitPortalConfigstrings();
-}
-
 void G_DescribeServer( void ) {
 	char	hostname[256];
 	char	*p;
-	int		gt;
+	char	*newName;
 
 	trap_Cvar_VariableStringBuffer( "sv_hostname", hostname, sizeof( hostname ) );
 	p = hostname;
@@ -1502,25 +1618,44 @@ void G_DescribeServer( void ) {
 
 	if ( p_enablePortal.integer ) {
 		if ( p_gametypeVote.integer ) {
-			trap_Cvar_Set( "sv_hostname", va( "[PORT] %s", p ) );
-			return;
+			newName = va( "[PORT] %s", p );
+			trap_Cvar_Set( "sv_hostname", newName );
+		} else if ( p_defaultGametype.integer == GT_CTF ) {
+			newName = va( "[VCTF] %s", p );
+			trap_Cvar_Set( "sv_hostname", newName );
+		} else if ( p_defaultGametype.integer == GT_CTFS ) {
+			newName = va( "[CTFS] %s", p );
+			trap_Cvar_Set( "sv_hostname", newName );
+		} else if ( p_defaultGametype.integer == GT_ARENA ) {
+			newName = va( "[ARNA] %s", p );
+			trap_Cvar_Set( "sv_hostname", newName );
+		} else if ( p_defaultGametype.integer == GT_CCTF ) {
+			if ( g_instagib.integer ) {
+				newName = va( "[INST] %s", p );
+				trap_Cvar_Set( "sv_hostname", newName );
+			} else {
+				newName = va( "[CCTF] %s", p );
+				trap_Cvar_Set( "sv_hostname", newName );
+			}
 		}
-		gt = p_defaultGametype.integer;
 	} else {
-		gt = g_gametype.integer;
-	}
-
-	if ( gt == GT_CTF ) {
-		trap_Cvar_Set( "sv_hostname", va( "[VCTF] %s", p ) );
-	} else if ( gt == GT_CTFS ) {
-		trap_Cvar_Set( "sv_hostname", va( "[CTFS] %s", p ) );
-	} else if ( gt == GT_ARENA ) {
-		trap_Cvar_Set( "sv_hostname", va( "[ARNA] %s", p ) );
-	} else if ( gt == GT_CCTF ) {
-		if ( g_instagib.integer ) {
-			trap_Cvar_Set( "sv_hostname", va( "[INST] %s", p ) );
-		} else {
-			trap_Cvar_Set( "sv_hostname", va( "[CCTF] %s", p ) );
+		if ( g_gametype.integer == GT_CTF ) {
+			newName = va( "[VCTF] %s", p );
+			trap_Cvar_Set( "sv_hostname", newName );
+		} else if ( g_gametype.integer == GT_CTFS ) {
+			newName = va( "[CTFS] %s", p );
+			trap_Cvar_Set( "sv_hostname", newName );
+		} else if ( g_gametype.integer == GT_ARENA ) {
+			newName = va( "[ARNA] %s", p );
+			trap_Cvar_Set( "sv_hostname", newName );
+		} else if ( g_gametype.integer == GT_CCTF ) {
+			if ( g_instagib.integer ) {
+				newName = va( "[INST] %s", p );
+				trap_Cvar_Set( "sv_hostname", newName );
+			} else {
+				newName = va( "[CCTF] %s", p );
+				trap_Cvar_Set( "sv_hostname", newName );
+			}
 		}
 	}
 }
@@ -1542,10 +1677,7 @@ void G_RespawnMissingRune( powerup_t pw ) {
 	gitem_t *item;
 
 	item = BG_FindItemForPowerup( pw );
-	if ( !item ) {
-		return;
-	}
-	G_Printf( "Missing %s! respawning it\n", item->pickup_name );
+	Com_Printf( "Missing %s! respawning it\n", item->pickup_name );
 	SpawnNewRune( NULL, item );
 }
 
@@ -1555,23 +1687,23 @@ void G_RespawnMissingFlag( powerup_t pw ) {
 	int			team;
 
 	item = BG_FindItemForPowerup( pw );
-	if ( !item ) {
-		return;
-	}
-	G_Printf( "Missing %s! respawning it\n", item->pickup_name );
+	Com_Printf( "Missing %s! respawning it\n", item->pickup_name );
 
 	ent = G_Spawn();
-	if ( pw == PW_REDFLAG ) {
+	switch ( pw ) {
+	case PW_REDFLAG:
 		team = TEAM_RED;
 		ent->classname = "team_CTF_redflag";
-	} else if ( pw == PW_BLUEFLAG ) {
+		break;
+	case PW_BLUEFLAG:
 		team = TEAM_BLUE;
 		ent->classname = "team_CTF_blueflag";
-	} else if ( pw == PW_NEUTRALFLAG ) {
+		break;
+	case PW_NEUTRALFLAG:
 		team = TEAM_FREE;
 		ent->classname = "team_CTF_neutralflag";
-	} else {
-		G_FreeEntity( ent );
+		break;
+	default:
 		return;
 	}
 
@@ -1594,21 +1726,12 @@ void G_SpawnBonusQuad( team_t team ) {
 	} else if ( team == TEAM_BLUE ) {
 		flagClass = "team_CTF_blueflag";
 		level.bonusQuadBlue = ent;
-	} else {
-		G_FreeEntity( ent );
-		return;
 	}
 
 	item = BG_FindItemForPowerup( PW_QUAD );
 	flag = G_Find( NULL, FOFS(classname), flagClass );
 	if ( !flag ) {
-		G_Printf( "Couldn't find flag to spawn bonus quad!\n" );
-		G_FreeEntity( ent );
-		if ( team == TEAM_RED ) {
-			level.bonusQuadRed = NULL;
-		} else {
-			level.bonusQuadBlue = NULL;
-		}
+		Com_Printf( "Couldn't find flag to spawn bonus quad!\n" );
 		return;
 	}
 
@@ -1633,28 +1756,63 @@ void G_ActivateBonusQuad( int team ) {
 }
 
 static void G_TrackMissingItems( gentity_t *ent ) {
-	int k;
-
 	if ( ent->client ) {
-		for ( k = 0; k < 6; k++ ) {
-			if ( ent->client->ps.powerups[PW_STRENGTH + k] > 0 ) {
-				level.lastSeenRune[k] = level.time;
-			}
+		if ( ent->client->ps.powerups[PW_STRENGTH] > 0 ) {
+			level.lastSeenRune[0] = level.time;
 		}
-		for ( k = 0; k < 3; k++ ) {
-			if ( ent->client->ps.powerups[PW_REDFLAG + k] > 0 ) {
-				level.lastSeenFlag[k] = level.time;
-			}
+		if ( ent->client->ps.powerups[PW_HASTE_RUNE] > 0 ) {
+			level.lastSeenRune[1] = level.time;
+		}
+		if ( ent->client->ps.powerups[PW_REGEN_RUNE] > 0 ) {
+			level.lastSeenRune[2] = level.time;
+		}
+		if ( ent->client->ps.powerups[PW_RESISTANCE] > 0 ) {
+			level.lastSeenRune[3] = level.time;
+		}
+		if ( ent->client->ps.powerups[PW_VAMPIRE] > 0 ) {
+			level.lastSeenRune[4] = level.time;
+		}
+		if ( ent->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) {
+			level.lastSeenRune[5] = level.time;
+		}
+		if ( ent->client->ps.powerups[PW_REDFLAG] > 0 ) {
+			level.lastSeenFlag[0] = level.time;
+		}
+		if ( ent->client->ps.powerups[PW_BLUEFLAG] > 0 ) {
+			level.lastSeenFlag[1] = level.time;
+		}
+		if ( ent->client->ps.powerups[PW_NEUTRALFLAG] > 0 ) {
+			level.lastSeenFlag[2] = level.time;
 		}
 	} else if ( ent->item ) {
 		if ( ent->item->giType == IT_POWERUP ) {
-			if ( ent->item->giTag >= PW_STRENGTH && ent->item->giTag <= PW_GRAPPLE_RUNE &&
-				 ent->nextthink - level.time <= 60000 && ent->think == FinishSpawningRune ) {
-				level.lastSeenRune[ent->item->giTag - PW_STRENGTH] = level.time;
+			if ( ent->item->giTag == PW_STRENGTH && ent->nextthink - level.time <= 60000 && ent->think == FinishSpawningRune ) {
+				level.lastSeenRune[0] = level.time;
+			}
+			if ( ent->item->giTag == PW_HASTE_RUNE && ent->nextthink - level.time <= 60000 && ent->think == FinishSpawningRune ) {
+				level.lastSeenRune[1] = level.time;
+			}
+			if ( ent->item->giTag == PW_REGEN_RUNE && ent->nextthink - level.time <= 60000 && ent->think == FinishSpawningRune ) {
+				level.lastSeenRune[2] = level.time;
+			}
+			if ( ent->item->giTag == PW_RESISTANCE && ent->nextthink - level.time <= 60000 && ent->think == FinishSpawningRune ) {
+				level.lastSeenRune[3] = level.time;
+			}
+			if ( ent->item->giTag == PW_VAMPIRE && ent->nextthink - level.time <= 60000 && ent->think == FinishSpawningRune ) {
+				level.lastSeenRune[4] = level.time;
+			}
+			if ( ent->item->giTag == PW_GRAPPLE_RUNE && ent->nextthink - level.time <= 60000 && ent->think == FinishSpawningRune ) {
+				level.lastSeenRune[5] = level.time;
 			}
 		} else if ( ent->item->giType == IT_TEAM ) {
-			if ( ent->item->giTag >= PW_REDFLAG && ent->item->giTag <= PW_NEUTRALFLAG ) {
-				level.lastSeenFlag[ent->item->giTag - PW_REDFLAG] = level.time;
+			if ( ent->item->giTag == PW_REDFLAG ) {
+				level.lastSeenFlag[0] = level.time;
+			}
+			if ( ent->item->giTag == PW_BLUEFLAG ) {
+				level.lastSeenFlag[1] = level.time;
+			}
+			if ( ent->item->giTag == PW_NEUTRALFLAG ) {
+				level.lastSeenFlag[2] = level.time;
 			}
 		}
 	}
@@ -1697,9 +1855,7 @@ void G_LoadArenaConfig( void ) {
 
 	while ( *p ) {
 		if ( *p != '\0' && *p != '\n' && *p != '\r' ) {
-			if ( linePos < (int)sizeof( line ) - 1 ) {
-				line[linePos++] = *p;
-			}
+			line[linePos++] = *p;
 			p++;
 			continue;
 		}
@@ -1713,28 +1869,23 @@ void G_LoadArenaConfig( void ) {
 			while ( *s == '\t' || *s == ' ' ) {
 				s++;
 			}
-			if ( *s >= '0' && *s <= '9' ) {
+			if ( G_IsDigit( *s ) ) {
 				int arenaNum = atoi( s );
-				if ( level.arenaConfig.numArenas < MAX_ARENA_ENTRIES ) {
-					curIdx = level.arenaConfig.numArenas++;
-					level.arenaConfig.arenas[curIdx].number = arenaNum;
-					while ( *s && *s != '/' ) {
-						s++;
-					}
-					if ( *s == '/' ) {
-						s += 2;
-						Q_strncpyz( level.arenaConfig.arenas[curIdx].name, s,
-							sizeof( level.arenaConfig.arenas[curIdx].name ) );
-					}
+				curIdx = level.arenaConfig.numArenas++;
+				level.arenaConfig.arenas[curIdx].number = arenaNum;
+				while ( *s != '/' ) {
+					s++;
+				}
+				if ( *s == '/' ) {
+					s += 2;
+					strcpy( level.arenaConfig.arenas[curIdx].name, s );
 				}
 			} else if ( strstr( s, "pickup" ) || strstr( s, "clanarena" ) ) {
-				int sel;
 				level.arenaConfig.arenas[curIdx].valid = qtrue;
-				sel = trap_Cvar_VariableIntegerValue( "arenaselected" );
-				if ( !sel ) {
+				if ( !trap_Cvar_VariableIntegerValue( "arenaselected" ) ) {
 					level.selectedArena = curIdx;
 				} else {
-					level.selectedArena = sel - 1;
+					level.selectedArena = trap_Cvar_VariableIntegerValue( "arenaselected" ) - 1;
 					if ( !level.warmupTime ) {
 						trap_SendConsoleCommand( EXEC_APPEND, "set arenaselected 0;" );
 					}
@@ -1884,27 +2035,53 @@ void G_RegisterCvars( void ) {
 }
 
 static int G_CheckServerInfoCvars( void ) {
-	vmCvar_t	*cvars[12];
-	int			i;
-
-	cvars[0] = &g_gametype;
-	cvars[1] = &g_dmflags;
-	cvars[2] = &g_fraglimit;
-	cvars[3] = &g_capturelimit;
-	cvars[4] = &g_pointlimit;
-	cvars[5] = &g_timelimit;
-	cvars[6] = &g_maxclients;
-	cvars[7] = &g_minNudge;
-	cvars[8] = &g_maxNudge;
-	cvars[9] = &g_minPackets;
-	cvars[10] = &g_maxPackets;
-	cvars[11] = &g_roundlimit;
-
-	for ( i = 0; i < 12; i++ ) {
-		if ( cvars[i]->modificationCount != level.serverInfoLastMod[i] ) {
-			level.serverInfoLastMod[i] = cvars[i]->modificationCount;
-			return i + 1;
-		}
+	if ( g_gametype.modificationCount != level.serverInfoLastMod[0] ) {
+		level.serverInfoLastMod[0] = g_gametype.modificationCount;
+		return 1;
+	}
+	if ( g_dmflags.modificationCount != level.serverInfoLastMod[1] ) {
+		level.serverInfoLastMod[1] = g_dmflags.modificationCount;
+		return 2;
+	}
+	if ( g_fraglimit.modificationCount != level.serverInfoLastMod[2] ) {
+		level.serverInfoLastMod[2] = g_fraglimit.modificationCount;
+		return 3;
+	}
+	if ( g_capturelimit.modificationCount != level.serverInfoLastMod[3] ) {
+		level.serverInfoLastMod[3] = g_capturelimit.modificationCount;
+		return 4;
+	}
+	if ( g_pointlimit.modificationCount != level.serverInfoLastMod[4] ) {
+		level.serverInfoLastMod[4] = g_pointlimit.modificationCount;
+		return 5;
+	}
+	if ( g_timelimit.modificationCount != level.serverInfoLastMod[5] ) {
+		level.serverInfoLastMod[5] = g_timelimit.modificationCount;
+		return 6;
+	}
+	if ( g_maxclients.modificationCount != level.serverInfoLastMod[6] ) {
+		level.serverInfoLastMod[6] = g_maxclients.modificationCount;
+		return 7;
+	}
+	if ( g_minNudge.modificationCount != level.serverInfoLastMod[7] ) {
+		level.serverInfoLastMod[7] = g_minNudge.modificationCount;
+		return 8;
+	}
+	if ( g_maxNudge.modificationCount != level.serverInfoLastMod[8] ) {
+		level.serverInfoLastMod[8] = g_maxNudge.modificationCount;
+		return 9;
+	}
+	if ( g_minPackets.modificationCount != level.serverInfoLastMod[9] ) {
+		level.serverInfoLastMod[9] = g_minPackets.modificationCount;
+		return 10;
+	}
+	if ( g_maxPackets.modificationCount != level.serverInfoLastMod[10] ) {
+		level.serverInfoLastMod[10] = g_maxPackets.modificationCount;
+		return 11;
+	}
+	if ( g_roundlimit.modificationCount != level.serverInfoLastMod[11] ) {
+		level.serverInfoLastMod[11] = g_roundlimit.modificationCount;
+		return 12;
 	}
 	return 0;
 }
@@ -1956,18 +2133,18 @@ static char *G_TeamPlayersString( int team ) {
 	memset( buf, 0, sizeof( buf ) );
 	for ( i = 0; i < level.maxclients; i++ ) {
 		gentity_t *ent = &g_entities[i];
-		int clTeam;
 
 		if ( !ent->client || ent->client->pers.connected != CON_CONNECTED ) {
 			continue;
 		}
 		if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-			clTeam = ent->client->sess.realTeam;
+			if ( ent->client->sess.realTeam == team ) {
+				Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ), "%i ", i );
+			}
 		} else {
-			clTeam = ent->client->sess.sessionTeam;
-		}
-		if ( clTeam == team ) {
-			Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ), "%i ", i );
+			if ( ent->client->sess.sessionTeam == team ) {
+				Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ), "%i ", i );
+			}
 		}
 	}
 	return va( "%s", buf );
@@ -2112,9 +2289,13 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	memset( g_clients, 0, MAX_CLIENTS * sizeof(g_clients[0]) );
 	level.clients = g_clients;
 
+	memset( g_clientStats, 0, MAX_CLIENTS * sizeof(g_clientStats[0]) );
+	level.clientStats = g_clientStats;
+
 	// set client fields on player ents
 	for ( i=0 ; i<level.maxclients ; i++ ) {
 		g_entities[i].client = level.clients + i;
+		g_entities[i].client->lastMessageTime = 0;
 		if ( g_gametype.integer == GT_PORTAL ) {
 			g_entities[i].inMinigame = 0;
 			g_entities[i].votedGametype = -1;
@@ -2194,12 +2375,15 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 		trap_Cvar_Set( "g_weaponRespawn", "5" );
 	}
 	if ( g_gametype.integer == GT_PORTAL ) {
-		G_InitPortal();
+		G_PickPortalMinigame();
+		G_InitPortalConfigstrings();
 	}
 	level.portalVoteState = 0;
 
 	if ( !level.warmupTime && g_gametype.integer != GT_PORTAL ) {
 		trap_SendServerCommand( -1, "print \"Match has begun!\n\"" );
+	}
+	if ( !level.warmupTime && g_gametype.integer != GT_PORTAL ) {
 		trap_SendServerCommand( -1, "record \"1\"" );
 	}
 
@@ -2945,10 +3129,26 @@ void ExitLevel (void) {
 			trap_Cvar_Set( "g_gametype", gtBuf );
 		} else {
 			Com_sprintf( gtBuf, sizeof( gtBuf ), "%i", level.portalVoteGametype & 255 );
-			trap_Cvar_Set( "g_lithium", ( level.portalVoteGametype & 256 ) ? "1" : "0" );
-			trap_Cvar_Set( "g_offhandGrapple", ( level.portalVoteGametype & 512 ) ? "1" : "0" );
-			trap_Cvar_Set( "g_instagib", ( level.portalVoteGametype & 1024 ) ? "1" : "0" );
-			trap_Cvar_Set( "g_runes", ( level.portalVoteGametype & 2048 ) ? "0" : "1" );
+			if ( level.portalVoteGametype & 256 ) {
+				trap_Cvar_Set( "g_lithium", "1" );
+			} else {
+				trap_Cvar_Set( "g_lithium", "0" );
+			}
+			if ( level.portalVoteGametype & 512 ) {
+				trap_Cvar_Set( "g_offhandGrapple", "1" );
+			} else {
+				trap_Cvar_Set( "g_offhandGrapple", "0" );
+			}
+			if ( level.portalVoteGametype & 1024 ) {
+				trap_Cvar_Set( "g_instagib", "1" );
+			} else {
+				trap_Cvar_Set( "g_instagib", "0" );
+			}
+			if ( level.portalVoteGametype & 2048 ) {
+				trap_Cvar_Set( "g_runes", "0" );
+			} else {
+				trap_Cvar_Set( "g_runes", "1" );
+			}
 			trap_Cvar_Set( "g_gametype", gtBuf );
 		}
 
@@ -3168,6 +3368,10 @@ void CheckIntermissionExit( void ) {
 	int			i;
 	gclient_t	*cl;
 	int			readyMask;
+	static qboolean sentStats = qfalse;
+	static qboolean sentShot = qfalse;
+	static qboolean sentRec = qfalse;
+	static qboolean sentHighscores = qfalse;
 
 	if ( g_gametype.integer == GT_SINGLE_PLAYER ) {
 		return;
@@ -3211,23 +3415,23 @@ void CheckIntermissionExit( void ) {
 	}
 
 	// 1s into intermission: send individual stats to each client
-	if ( level.time > level.intermissiontime + 1000 && g_gametype.integer != GT_PORTAL && !level.intermissionSentStats ) {
+	if ( level.time > level.intermissiontime + 1000 && g_gametype.integer != GT_PORTAL && !sentStats ) {
 		for ( i = 0; i < level.maxclients; i++ ) {
 			G_SendStatsTable( &g_entities[i], qfalse );
 		}
-		level.intermissionSentStats = qtrue;
+		sentStats = qtrue;
 	}
 
 	// 2s into intermission: trigger client auto-screenshot
-	if ( level.time > level.intermissiontime + 2000 && g_gametype.integer != GT_PORTAL && !level.intermissionSentShot ) {
+	if ( level.time > level.intermissiontime + 2000 && g_gametype.integer != GT_PORTAL && !sentShot ) {
 		trap_SendServerCommand( -1, "screenshot \"0\"" );
-		level.intermissionSentShot = qtrue;
+		sentShot = qtrue;
 	}
 
 	// 20s into intermission: stop client auto-record
-	if ( level.time > level.intermissiontime + 20000 && g_gametype.integer != GT_PORTAL && !level.intermissionSentRec ) {
+	if ( level.time > level.intermissiontime + 20000 && g_gametype.integer != GT_PORTAL && !sentRec ) {
 		trap_SendServerCommand( -1, "record \"0\"" );
-		level.intermissionSentRec = qtrue;
+		sentRec = qtrue;
 	}
 
 	if ( g_matchMode.integer ) {
@@ -3265,10 +3469,13 @@ void CheckIntermissionExit( void ) {
 		if ( g_gametype.integer > GT_TEAM && g_gametype.integer != GT_PORTAL && g_gametype.integer != GT_ARENA ) {
 			G_UpdateHighscores( 3 );
 		}
-		if ( level.time > level.intermissiontime + 15000 && !level.intermissionSentHighscores ) {
-			level.intermissionSentHighscores = qtrue;
+		if ( level.time > level.intermissiontime + 15000 && !sentHighscores ) {
+			sentHighscores = qtrue;
 			trap_SetConfigstring( CS_INTERMISSION, "2" );
 		}
+	}
+
+	if ( g_highscores.integer && g_gametype.integer != GT_PORTAL && g_gametype.integer != GT_TOURNAMENT ) {
 		if ( level.time < level.intermissiontime + 25000 ) {
 			return;
 		}
@@ -3333,6 +3540,26 @@ qboolean ScoreIsTied( void ) {
 	return a == b;
 }
 
+qboolean CTFS_ScoreIsTied( void ) {
+	int		a, b;
+
+	if ( level.numPlayingClients < 2 ) {
+		return qfalse;
+	}
+	if ( ( level.roundNumber % 2 ) != 0 ) {
+		return qtrue;
+	}
+
+	if ( g_gametype.integer >= GT_TEAM ) {
+		return level.teamScores[TEAM_RED] == level.teamScores[TEAM_BLUE];
+	}
+
+	a = level.clients[level.sortedClients[0]].ps.persistant[PERS_SCORE];
+	b = level.clients[level.sortedClients[1]].ps.persistant[PERS_SCORE];
+
+	return a == b;
+}
+
 /*
 =================
 CheckExitRules
@@ -3376,8 +3603,14 @@ void CheckExitRules( void ) {
 	}
 
 	if ( level.intermissionQueued ) {
-		int delay = ( g_gametype.integer == GT_PORTAL ) ? 0 : INTERMISSION_DELAY_TIME;
-		if ( level.time - level.intermissionQueued >= delay ) {
+		if ( g_gametype.integer == GT_PORTAL ) {
+			if ( level.time - level.intermissionQueued >= 0 ) {
+				level.intermissionQueued = 0;
+				BeginIntermission();
+			}
+			return;
+		}
+		if ( level.time - level.intermissionQueued >= INTERMISSION_DELAY_TIME ) {
 			level.intermissionQueued = 0;
 			BeginIntermission();
 		}
@@ -3425,7 +3658,6 @@ void CheckExitRules( void ) {
 
 	if ( g_gametype.integer == GT_PORTAL && level.portalVoteComplete ) {
 		int		winPortal;
-		int		firstIdx;
 		char	mapBuf[MAX_TOKEN_CHARS];
 
 		if ( p_gametypeVote.integer ) {
@@ -3434,11 +3666,10 @@ void CheckExitRules( void ) {
 				G_PortalStartGametypeVote();
 				winPortal = G_PortalPickWinningMap();
 				G_PortalSetupMapGametypes( winPortal );
-				firstIdx = G_FindFirstPortalCvarIndex();
 
 				if ( p_enablePortal.integer == 2 ) {
 					int ep = 4;
-					const char *cname = gameCvarTable[firstIdx + winPortal - 1].cvarName;
+					const char *cname = gameCvarTable[G_FindFirstPortalCvarIndex() + winPortal - 1].cvarName;
 					if ( !strcmp( cname, "p_portalMap01" ) ) ep = 1;
 					else if ( !strcmp( cname, "p_portalMap09" ) ) ep = 2;
 					else if ( !strcmp( cname, "p_portalMap17" ) ) ep = 3;
@@ -3449,36 +3680,35 @@ void CheckExitRules( void ) {
 					}
 					trap_SendServerCommand( -1, va( "displaychampion episode%i", ep ) );
 					trap_SendServerCommand( -1, va( "print \"^3Episode %i^7 has won the election!\n\"", ep ) );
-					Q_strncpyz( level.portalVoteMap, va( "Episode %i", ep ), sizeof( level.portalVoteMap ) );
+					strcpy( level.portalVoteMap, va( "Episode %i", ep ) );
 				} else {
 					G_RecordPlayedPortal( winPortal );
-					G_SplitString( gameCvarTable[firstIdx + winPortal - 1].vmCvar->string, mapBuf, 0, ';' );
+					G_SplitString( gameCvarTable[G_FindFirstPortalCvarIndex() + winPortal - 1].vmCvar->string, mapBuf, 0, ';' );
 					trap_SendServerCommand( -1, va( "displaychampion %s", mapBuf ) );
 					trap_SendServerCommand( -1, va( "cp \"%s has won the election!\"", mapBuf ) );
-					Q_strncpyz( level.portalVoteMap, mapBuf, sizeof( level.portalVoteMap ) );
+					strcpy( level.portalVoteMap, mapBuf );
 				}
 			}
 		} else {
 			winPortal = G_PortalPickWinningMap();
-			firstIdx = G_FindFirstPortalCvarIndex();
 
 			if ( p_enablePortal.integer == 2 ) {
 				int ep = 4;
-				const char *cname = gameCvarTable[firstIdx + winPortal - 1].cvarName;
+				const char *cname = gameCvarTable[G_FindFirstPortalCvarIndex() + winPortal - 1].cvarName;
 				if ( !strcmp( cname, "p_portalMap01" ) ) ep = 1;
 				else if ( !strcmp( cname, "p_portalMap09" ) ) ep = 2;
 				else if ( !strcmp( cname, "p_portalMap17" ) ) ep = 3;
 				else if ( !strcmp( cname, "p_portalMap25" ) ) ep = 4;
 
 				trap_SendServerCommand( -1, va( "print \"^3Episode %i^7 has won the election!\"", ep ) );
-				Q_strncpyz( level.portalVoteMap, va( "Episode %i", ep ), sizeof( level.portalVoteMap ) );
+				strcpy( level.portalVoteMap, va( "Episode %i", ep ) );
 				trap_SendServerCommand( -1, "print \"Episode voting complete.\n\"" );
 				LogExit( "Map voting complete." );
 			} else {
 				G_RecordPlayedPortal( winPortal );
-				G_SplitString( gameCvarTable[firstIdx + winPortal - 1].vmCvar->string, mapBuf, 0, ';' );
+				G_SplitString( gameCvarTable[G_FindFirstPortalCvarIndex() + winPortal - 1].vmCvar->string, mapBuf, 0, ';' );
 				trap_SendServerCommand( -1, va( "print \"%s%s%s has won the election!\n\"", "^3", mapBuf, "^7" ) );
-				Q_strncpyz( level.portalVoteMap, mapBuf, sizeof( level.portalVoteMap ) );
+				strcpy( level.portalVoteMap, mapBuf );
 				trap_SendServerCommand( -1, "print \"Map voting complete.\n\"" );
 				LogExit( "Map voting complete." );
 			}
@@ -3506,6 +3736,9 @@ void CheckExitRules( void ) {
 		if ( allVoted && votedCount > 0 ) {
 			G_PortalFinishGametypeVote();
 		}
+	}
+
+	if ( g_gametype.integer == GT_PORTAL ) {
 		if ( level.portalVoteState == 2 && level.portalGtVoteStartTime &&
 			( level.time / 1000 ) >= ( level.portalGtVoteStartTime / 1000 ) + 20 ) {
 			G_PortalFinishGametypeVote();
@@ -3713,12 +3946,13 @@ static void CheckCTFS( void ) {
 				hasHuman = qtrue;
 			}
 		}
-		trap_Cvar_VariableStringBuffer( "timescale", tsBuf, sizeof( tsBuf ) );
 		if ( !hasHuman && hasBot ) {
+			trap_Cvar_VariableStringBuffer( "timescale", tsBuf, 6 );
 			if ( atof( tsBuf ) != 2.5f ) {
 				trap_Cvar_Set( "timescale", "2.5" );
 			}
 		} else {
+			trap_Cvar_VariableStringBuffer( "timescale", tsBuf, 6 );
 			if ( atof( tsBuf ) != 1.0f ) {
 				trap_Cvar_Set( "timescale", "1.0" );
 			}
@@ -3825,7 +4059,7 @@ static void CheckCTFS( void ) {
 		}
 
 		for ( i = 0; i < MAX_GENTITIES; i++ ) {
-			if ( g_entities[i].inuse && g_entities[i].s.eType == ET_MISSILE ) {
+			if ( g_entities[i].s.eType == ET_MISSILE ) {
 				G_FreeEntity( &g_entities[i] );
 			}
 		}
@@ -3859,7 +4093,7 @@ static void CheckCTFS( void ) {
 				level.roundFlagCaptured = qfalse;
 				level.roundFlagWasCaptured = qtrue;
 				level.roundEndWaitTime = level.time;
-				trap_SendServerCommand( -1, "cp \"Flag captured!\nOffensive team wins!\"" );
+				trap_SendServerCommand( -1, va( "cp \"Flag captured!\nOffensive team wins!\"" ) );
 				level.roundBonusPending = qtrue;
 				level.roundWinner = offTeam;
 			}
@@ -3917,7 +4151,7 @@ static void CheckCTFS( void ) {
 	if ( level.time > level.roundStartTime + g_ctfsRoundTimeLimit.integer * 1000 ) {
 		level.roundEnding = qtrue;
 		level.roundEndWaitTime = level.time;
-		trap_SendServerCommand( -1, "cp \"Round timelimit hit!\nDefensive team wins!\"" );
+		trap_SendServerCommand( -1, va( "cp \"Round timelimit hit!\nDefensive team wins!\"" ) );
 		level.roundBonusPending = qtrue;
 		level.roundWinner = defTeam;
 		for ( i = 0; i < level.maxclients; i++ ) {
@@ -3935,12 +4169,16 @@ static void CheckCTFS( void ) {
 		level.roundFlagWasCaptured = qtrue;
 		level.roundEnding = qtrue;
 		level.roundEndWaitTime = level.time;
-		trap_SendServerCommand( -1, "cp \"Flag captured!\nOffensive team wins!\"" );
+		trap_SendServerCommand( -1, va( "cp \"Flag captured!\nOffensive team wins!\"" ) );
 		level.roundBonusPending = qtrue;
 		level.roundWinner = offTeam;
 	}
 
-	if ( Team_AliveCount( offTeam ) == 0 || Team_AliveCount( defTeam ) == 0 ) {
+	if ( Team_AliveCount( offTeam ) == 0 ) {
+		level.roundEnding = qtrue;
+		level.roundEndWaitTime = level.time + 2000;
+	}
+	if ( Team_AliveCount( defTeam ) == 0 ) {
 		level.roundEnding = qtrue;
 		level.roundEndWaitTime = level.time + 2000;
 	}
@@ -4053,7 +4291,7 @@ static void CheckArena( void ) {
 		}
 
 		for ( i = 0; i < MAX_GENTITIES; i++ ) {
-			if ( g_entities[i].inuse && g_entities[i].s.eType == ET_MISSILE ) {
+			if ( g_entities[i].s.eType == ET_MISSILE ) {
 				G_FreeEntity( &g_entities[i] );
 			}
 		}
@@ -4639,15 +4877,32 @@ end = trap_Milliseconds();
 
 	if ( g_gametype.integer == GT_CCTF || g_gametype.integer == GT_CTF ||
 		 g_gametype.integer == GT_1FCTF || level.isLithium ) {
-		for ( i = 0; i < 6; i++ ) {
-			if ( level.lastSeenRune[i] && level.time > level.lastSeenRune[i] + 60000 ) {
-				G_RespawnMissingRune( (powerup_t)( PW_STRENGTH + i ) );
-			}
+		if ( level.lastSeenRune[0] && level.time > level.lastSeenRune[0] + 60000 ) {
+			G_RespawnMissingRune( PW_STRENGTH );
 		}
-		for ( i = 0; i < 3; i++ ) {
-			if ( level.lastSeenFlag[i] && level.time > level.lastSeenFlag[i] + 5000 ) {
-				G_RespawnMissingFlag( (powerup_t)( PW_REDFLAG + i ) );
-			}
+		if ( level.lastSeenRune[1] && level.time > level.lastSeenRune[1] + 60000 ) {
+			G_RespawnMissingRune( PW_HASTE_RUNE );
+		}
+		if ( level.lastSeenRune[2] && level.time > level.lastSeenRune[2] + 60000 ) {
+			G_RespawnMissingRune( PW_REGEN_RUNE );
+		}
+		if ( level.lastSeenRune[3] && level.time > level.lastSeenRune[3] + 60000 ) {
+			G_RespawnMissingRune( PW_RESISTANCE );
+		}
+		if ( level.lastSeenRune[4] && level.time > level.lastSeenRune[4] + 60000 ) {
+			G_RespawnMissingRune( PW_VAMPIRE );
+		}
+		if ( level.lastSeenRune[5] && level.time > level.lastSeenRune[5] + 60000 ) {
+			G_RespawnMissingRune( PW_GRAPPLE_RUNE );
+		}
+		if ( level.lastSeenFlag[0] && level.time > level.lastSeenFlag[0] + 5000 ) {
+			G_RespawnMissingFlag( PW_REDFLAG );
+		}
+		if ( level.lastSeenFlag[1] && level.time > level.lastSeenFlag[1] + 5000 ) {
+			G_RespawnMissingFlag( PW_BLUEFLAG );
+		}
+		if ( level.lastSeenFlag[2] && level.time > level.lastSeenFlag[2] + 5000 ) {
+			G_RespawnMissingFlag( PW_NEUTRALFLAG );
 		}
 	}
 
@@ -4718,9 +4973,11 @@ end = trap_Milliseconds();
 	// gametype-specific state machines
 	if ( g_gametype.integer == GT_CTFS ) {
 		CheckCTFS();
-	} else if ( g_gametype.integer == GT_ARENA ) {
+	}
+	if ( g_gametype.integer == GT_ARENA ) {
 		CheckArena();
-	} else if ( g_gametype.integer == GT_PORTAL ) {
+	}
+	if ( g_gametype.integer == GT_PORTAL ) {
 		G_PortalCountdown();
 	}
 

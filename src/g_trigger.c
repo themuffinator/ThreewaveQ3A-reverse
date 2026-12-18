@@ -289,17 +289,18 @@ int G_PickRandomPortal( void ) {
 	char		mapBuf[MAX_TOKEN_CHARS];
 	vmCvar_t	*cv;
 
-	for ( i = 1; i <= 64; i++ ) {
+	for ( i = 1; i < 65; i++ ) {
 		if ( i < 10 ) {
 			Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap0%i", i );
 		} else {
 			Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap%i", i );
 		}
 		cv = G_FindCvar( cvarName );
-		if ( cv && G_PortalCvarHasValue( cv ) ) {
+		if ( G_PortalCvarHasValue( cv ) ) {
 			G_SplitString( cv->string, mapBuf, 0, ';' );
 			if ( strlen( mapBuf ) >= 1 && !level.portalDisabled[i] ) {
-				validPortals[numValid++] = i;
+				validPortals[numValid] = i;
+				numValid++;
 			}
 		}
 	}
@@ -308,7 +309,8 @@ int G_PickRandomPortal( void ) {
 		G_Error( "No portals have been defined.  The serveradmin MUST set at least one p_portalMap variable.  See ThreeWave documentation for more details." );
 	}
 
-	return validPortals[ (int)( 100.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % numValid ];
+	i = (int)( 100.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % numValid;
+	return validPortals[i];
 }
 
 void trigger_teleporter_touch (gentity_t *self, gentity_t *other, trace_t *trace ) {
@@ -441,33 +443,36 @@ void hurt_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 		int i;
 		int bestIdx = -1;
 		float bestDist = 99999999.0f;
-		gentity_t *bestDoor = NULL;
+		gentity_t *bestDoor;
 
 		for ( i = MAX_CLIENTS; i < level.num_entities; i++ ) {
 			gentity_t *ent = &g_entities[i];
 			vec3_t center, playerPos;
 			float dist;
 
-			if ( ent->moverState == MOVER_POS1 || !ent->classname || strcmp( ent->classname, "func_door" ) ) {
-				continue;
-			}
-			VectorSubtract( ent->r.absmax, ent->r.absmin, center );
-			VectorScale( center, 0.5f, center );
-			VectorAdd( center, ent->r.absmin, center );
-			center[2] = 0;
+			if ( ent->moverState != MOVER_POS1 ) {
+				if ( !strcmp( ent->classname, "func_door" ) ) {
+					VectorSubtract( ent->r.absmax, ent->r.absmin, center );
+					VectorScale( center, 0.5f, center );
+					VectorAdd( center, ent->r.absmin, center );
+					center[2] = 0;
 
-			VectorCopy( other->r.currentOrigin, playerPos );
-			playerPos[2] = 0;
+					VectorCopy( other->r.currentOrigin, playerPos );
+					playerPos[2] = 0;
 
-			dist = Distance( playerPos, center );
-			if ( dist < 60.0f && dist < bestDist ) {
-				bestIdx = i;
-				bestDist = dist;
+					dist = Distance( playerPos, center );
+					if ( dist < 60.0f && dist < bestDist ) {
+						bestIdx = i;
+						bestDist = dist;
+					}
+				}
 			}
 		}
 
 		if ( bestIdx >= 0 ) {
 			bestDoor = &g_entities[bestIdx];
+		} else {
+			bestDoor = NULL;
 		}
 		if ( bestDoor && bestDoor->activator ) {
 			G_Damage( other, self, bestDoor->activator, NULL, NULL, self->damage, dflags, MOD_LAVADOOM );
@@ -479,7 +484,7 @@ void hurt_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 
 	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
 		if ( other->client &&
-			( other->client->ps.powerups[PW_REDFLAG] > 0 || other->client->ps.powerups[PW_BLUEFLAG] > 0 ) ) {
+			( other->client->ps.powerups[PW_REGEN_RUNE] > 0 || other->client->ps.powerups[PW_RESISTANCE] > 0 ) ) {
 			G_Damage( other, self, self, NULL, NULL, self->damage * 2, dflags, MOD_TRIGGER_HURT );
 			return;
 		}
