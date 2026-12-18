@@ -315,6 +315,7 @@ void CG_DrawCoachHead( float x, float y, float w, float h, int scoreIndex, vec3_
 	} else if ( cg.scores[scoreIndex].coachTeam == TEAM_BLUE ) {
 		ci = &cgs.media.orbbBlueClient;
 	} else {
+		ci = NULL;
 		return;
 	}
 
@@ -3687,6 +3688,15 @@ static void CG_DrawTeamVote( void ) {
 
 /*
 =================
+CG_DrawScoreboard
+=================
+*/
+static qboolean CG_DrawScoreboard( void ) {
+	return CG_DrawNewScoreboard();
+}
+
+/*
+=================
 CG_DrawIntermission
 =================
 */
@@ -3696,15 +3706,12 @@ static void CG_DrawIntermission( void ) {
 		return;
 	}
 	cg.scoreFadeTime = cg.time;
-	if ( cg.intermissionStarted == 1 ) {
+	if ( cg.intermissionStarted == 1 )
 		cg.scoreBoardShowing = CG_DrawScoreboard();
-	}
-	if ( cg.intermissionStarted == 2 ) {
+	if ( cg.intermissionStarted == 2 )
 		cg.scoreBoardShowing = CG_DrawHighscores();
-	}
-	if ( cg.intermissionStarted == 3 ) {
+	if ( cg.intermissionStarted == 3 )
 		cg.scoreBoardShowing = CG_DrawScoreboard();
-	}
 }
 
 /*

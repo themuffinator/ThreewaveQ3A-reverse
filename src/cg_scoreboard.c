@@ -58,12 +58,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 static qboolean localClient; // true if local client has been displayed
 
-#define CG_DrawCornerFrames( x, y, w, h ) do { \
+#define CG_DrawCornerFrames( x, y, w, h ) \
 	CG_DrawPic( (float)( (x) - 3 ), (float)( (y) - 3 ), 32.0f, 32.0f, cgs.media.motdShaders[0] ); \
 	CG_DrawPic( (float)( (x) + (w) - 29 ), (float)( (y) - 3 ), 32.0f, 32.0f, cgs.media.motdShaders[1] ); \
 	CG_DrawPic( (float)( (x) - 3 ), (float)( (y) + (h) - 29 ), 32.0f, 32.0f, cgs.media.motdShaders[2] ); \
-	CG_DrawPic( (float)( (x) + (w) - 29 ), (float)( (y) + (h) - 29 ), 32.0f, 32.0f, cgs.media.motdShaders[3] ); \
-} while ( 0 )
+	CG_DrawPic( (float)( (x) + (w) - 29 ), (float)( (y) + (h) - 29 ), 32.0f, 32.0f, cgs.media.motdShaders[3] )
 
 /*
 =================
@@ -228,7 +227,7 @@ static int CG_TeamScoreboard( int y, team_t team, float fade, int maxClients, in
 		ci = &cgs.clientinfo[score->client];
 
 		if ( cgs.gametype == GT_PORTAL ) {
-			if ( team == TEAM_FREE ) {
+			if ( team == TEAM_FREE && ( ci->team != TEAM_RED || TEAM_BLUE ) ) {
 				continue;
 			}
 		} else if ( team != ci->team ) {
@@ -520,16 +519,21 @@ CG_ColorForPing (fn#279)
 =================
 */
 static float *CG_ColorForPing( int ping ) {
+	float *color;
+
 	if ( ping < 75 && ping >= 0 ) {
-		return colorGreen;
+		color = colorGreen;
+	} else if ( ping < 150 ) {
+		color = colorYellow;
+	} else if ( ping < 250 ) {
+		color = colorOrange;
+	} else if ( ping < 999 ) {
+		color = colorRed;
+	} else {
+		color = colorRed;
 	}
-	if ( ping < 150 ) {
-		return colorYellow;
-	}
-	if ( ping < 250 ) {
-		return colorOrange;
-	}
-	return colorRed;
+
+	return color;
 }
 
 /*
@@ -584,11 +588,14 @@ static void CG_DrawClientScoreNew( team_t team, int row, int scoreIndex, qboolea
 
 		if ( team == TEAM_RED ) {
 			hcolor[0] = 0.7f; hcolor[1] = 0.0f; hcolor[2] = 0.0f;
-		} else if ( team == TEAM_BLUE ) {
+		}
+		if ( team == TEAM_BLUE ) {
 			hcolor[0] = 0.0f; hcolor[1] = 0.0f; hcolor[2] = 0.7f;
-		} else if ( team == TEAM_FREE ) {
+		}
+		if ( team == TEAM_FREE ) {
 			hcolor[0] = 0.0f; hcolor[1] = 0.7f; hcolor[2] = 0.0f;
-		} else {
+		}
+		if ( team == TEAM_SPECTATOR ) {
 			hcolor[0] = 0.3f; hcolor[1] = 0.3f; hcolor[2] = 0.3f;
 		}
 		hcolor[3] = 0.5f;
@@ -603,7 +610,11 @@ static void CG_DrawClientScoreNew( team_t team, int row, int scoreIndex, qboolea
 	// Draw left status / head icon
 	if ( team != TEAM_SPECTATOR ) {
 		if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && ci->joinedMidRound && !cg.intermissionStarted ) {
-			vec4_t deadBg = { 0.05f, 0.05f, 0.05f, 0.5f };
+			vec4_t deadBg;
+			deadBg[0] = 0.05f;
+			deadBg[1] = 0.05f;
+			deadBg[2] = 0.05f;
+			deadBg[3] = 0.5f;
 			CG_FillRect( (float)x, (float)y, 310.0f, 16.0f, deadBg );
 		}
 
@@ -654,12 +665,14 @@ static void CG_DrawClientScoreNew( team_t team, int row, int scoreIndex, qboolea
 	nameBuf[39] = '\0';
 	trimIdx = 38;
 	if ( team != TEAM_SPECTATOR || ( score->coachTeam != 0 && !coachInSpec ) ) {
-		while ( CG_DrawStrlen( nameBuf ) > 16 && trimIdx >= 0 ) {
-			nameBuf[trimIdx--] = '\0';
+		while ( CG_DrawStrlen( nameBuf ) > 16 ) {
+			nameBuf[trimIdx] = '\0';
+			trimIdx--;
 		}
 	} else {
-		while ( CG_DrawStrlen( nameBuf ) > 15 && trimIdx >= 0 ) {
-			nameBuf[trimIdx--] = '\0';
+		while ( CG_DrawStrlen( nameBuf ) > 15 ) {
+			nameBuf[trimIdx] = '\0';
+			trimIdx--;
 		}
 	}
 
@@ -677,33 +690,36 @@ static void CG_DrawClientScoreNew( team_t team, int row, int scoreIndex, qboolea
 	}
 
 	if ( score->ping != -1 ) {
-		vec4_t idBg = { 0.1f, 0.1f, 0.1f, 0.5f };
+		vec4_t idBg;
+		int boxX, boxW;
 
-		if ( team != TEAM_SPECTATOR ) {
+		if ( team != TEAM_SPECTATOR )
 			CG_DrawSizedString( x + 25, y, va( "%3i", score->score ), 14, colorWhite );
-		}
+
+		idBg[0] = 0.1f;
+		idBg[1] = 0.1f;
+		idBg[2] = 0.1f;
+		idBg[3] = 0.5f;
 
 		// Client number overlay in bottom-right of head icon
 		if ( score->client != cg.snap->ps.clientNum ) {
-			int boxX, boxW;
 			if ( score->client > 9 ) {
 				boxW = 17;
-				boxX = x + 9;
+				boxX = x + 1 + 8;
 			} else {
 				boxW = 10;
-				boxX = x + 16;
+				boxX = x + 1 + 15;
 			}
 			CG_FillRect( (float)boxX, (float)( y + 9 ), (float)boxW, 9.0f, idBg );
 		}
-		CG_DrawTinyString( x + 9, y + 10, va( "%2i", score->client ), colorWhite );
+		CG_DrawTinyString( x + 1 + 8, y + 10, va( "%2i", score->client ), colorWhite );
 
 		// Ping and efficiency
 		CG_DrawTinyString( x + 64, y, va( "%3i", score->ping ), pingColor );
-		if ( score->efficiency > 0.0f ) {
+		if ( score->efficiency > 0.0f )
 			CG_DrawTinyString( x + 64, y + 7, va( "%3.0f", score->efficiency ), colorMdGrey );
-		} else {
+		else
 			CG_DrawTinyString( x + 64, y + 7, "---", colorMdGrey );
-		}
 
 		// Damage given (x100) and time
 		if ( team != TEAM_SPECTATOR ) {
@@ -711,13 +727,17 @@ static void CG_DrawClientScoreNew( team_t team, int row, int scoreIndex, qboolea
 			CG_DrawTinyString( x + 93, y + 7, va( "%3i", score->time ), colorYellow );
 		}
 	} else {
-		CG_DrawTinyString( x + 30, y + 3, "Connecting", colorGreen );
+		CG_DrawTinyString( x + 25 + 5, y + 3, "Connecting", colorGreen );
 	}
 
 	CG_DrawSizedString( x + 125, y, nameBuf, 14, colorWhite );
 
 	if ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) && ci->joinedMidRound && !cg.intermissionStarted ) {
-		vec4_t deadDim = { 0.05f, 0.05f, 0.05f, 0.2f };
+		vec4_t deadDim;
+		deadDim[0] = 0.05f;
+		deadDim[1] = 0.05f;
+		deadDim[2] = 0.05f;
+		deadDim[3] = 0.2f;
 		CG_FillRect( (float)x, (float)y, 310.0f, 16.0f, deadDim );
 	}
 }
@@ -728,13 +748,14 @@ CG_TeamScoreboardNew (fn#281)
 =================
 */
 static void CG_TeamScoreboardNew( void ) {
-	int		i;
 	score_t	*score;
+	int		i;
 	score_t	*localScore;
+	int		redCount, redLimit;
+	int		blueCount, specCount;
+	int		blueLimit;
 	int		localIdx;
-	int		redLimit, blueLimit;
 	qboolean localDrawn;
-	int		redCount, blueCount, specCount;
 
 	localScore = NULL;
 	localIdx = 0;
@@ -752,7 +773,7 @@ static void CG_TeamScoreboardNew( void ) {
 		}
 		if ( score->client == cg.snap->ps.clientNum ) {
 			localIdx = i;
-			localScore = score;
+			localScore = &cg.scores[i];
 			break;
 		}
 	}
@@ -778,13 +799,17 @@ static void CG_TeamScoreboardNew( void ) {
 		}
 
 		if ( score == localScore ) {
-			if ( score->team == TEAM_RED && redCount < redLimit ) {
-				redLimit = 12;
-				localDrawn = qtrue;
+			if ( score->team == TEAM_RED ) {
+				if ( redCount < redLimit ) {
+					redLimit = 12;
+					localDrawn = qtrue;
+				}
 			}
-			if ( score->team == TEAM_BLUE && blueCount < blueLimit ) {
-				blueLimit = 12;
-				localDrawn = qtrue;
+			if ( score->team == TEAM_BLUE ) {
+				if ( blueCount < blueLimit ) {
+					blueLimit = 12;
+					localDrawn = qtrue;
+				}
 			}
 		}
 
@@ -861,12 +886,15 @@ static void CG_FFAScoreboardNew( void ) {
 		}
 		if ( score->client == cg.snap->ps.clientNum ) {
 			localIdx = i;
-			localScore = score;
+			localScore = &cg.scores[i];
 			break;
 		}
 	}
 
-	if ( !localScore || localScore->client < 0 || localScore->client > MAX_CLIENTS ) {
+	if ( !localScore ) {
+		return;
+	}
+	if ( localScore->client < 0 || localScore->client > MAX_CLIENTS ) {
 		return;
 	}
 
@@ -879,7 +907,10 @@ static void CG_FFAScoreboardNew( void ) {
 
 	for ( i = 0; i < cg.numScores && i < MAX_CLIENTS; i++ ) {
 		score = &cg.scores[i];
-		if ( !score || score->client < 0 || score->client > MAX_CLIENTS ) {
+		if ( !score ) {
+			continue;
+		}
+		if ( score->client < 0 || score->client > MAX_CLIENTS ) {
 			continue;
 		}
 
@@ -896,7 +927,7 @@ static void CG_FFAScoreboardNew( void ) {
 			}
 			freeCount++;
 		} else if ( score->team == TEAM_SPECTATOR ) {
-			CG_DrawClientScoreNew( TEAM_SPECTATOR, specCount, i, qfalse );
+			CG_DrawClientScoreNew( score->team, specCount, i, qfalse );
 			specCount++;
 		}
 	}
@@ -908,17 +939,17 @@ static void CG_FFAScoreboardNew( void ) {
 
 /*
 =================
-CG_DrawScoreboard (fn#283)
+CG_DrawNewScoreboard (fn#283)
 
 Draw the Threewave scoreboard
 =================
 */
-qboolean CG_DrawScoreboard( void ) {
+qboolean CG_DrawNewScoreboard( void ) {
 	int		gt;
-	float	fade;
 	float	*fadeColor;
+	float	fade;
 	char	*s;
-	int		x, y, w, h;
+	int		x, y, w;
 
 	gt = cgs.gametype;
 
@@ -981,6 +1012,8 @@ qboolean CG_DrawScoreboard( void ) {
 	localClient = qfalse;
 
 	if ( gt >= GT_TEAM && gt != GT_PORTAL ) {
+		int x, y, w, h;
+
 		// Red team panel
 		x = 5;
 		y = 60;
@@ -1020,6 +1053,8 @@ qboolean CG_DrawScoreboard( void ) {
 			CG_DrawPic( 6.0f, 430.0f, 24.0f, 24.0f, cgs.media.teamCoachingShaders[cg.coaching] );
 		}
 	} else {
+		int x, y, w, h;
+
 		// FFA / Tourney / Portal panel
 		x = 165;
 		y = 60;
@@ -1032,6 +1067,7 @@ qboolean CG_DrawScoreboard( void ) {
 
 		CG_FFAScoreboardNew();
 
+		x = 165;
 		CG_DrawCornerFrames( x, y, w, h );
 		CG_DrawStatsTable();
 	}
@@ -1050,11 +1086,18 @@ CG_DrawHighscores (fn#284)
 */
 qboolean CG_DrawHighscores( void ) {
 	int		i, j;
-	int		x, nameX, dateX, y, topY, stepY, w, h;
+	int		y, x, nameX, stepY, dateX;
 	vec4_t	bgColor;
-	const char *prefix;
+	int		topY, w, h;
 
-	x = nameX = dateX = y = topY = stepY = w = h = 0;
+	x = 0;
+	nameX = 0;
+	dateX = 0;
+	y = 0;
+	topY = 0;
+	stepY = 0;
+	w = 0;
+	h = 0;
 
 	for ( i = 0; i < 3; i++ ) {
 		if ( i == 2 && ( cgs.gametype <= GT_TEAM || cgs.gametype == GT_PORTAL || cgs.gametype == GT_ARENA ) ) {
@@ -1062,7 +1105,10 @@ qboolean CG_DrawHighscores( void ) {
 		}
 
 		if ( i == 0 ) {
-			bgColor[0] = 0.4f; bgColor[1] = 0.0f; bgColor[2] = 0.0f; bgColor[3] = 0.25f;
+			bgColor[0] = g_color_table[9][0];
+			bgColor[1] = g_color_table[9][1];
+			bgColor[2] = g_color_table[9][2];
+			bgColor[3] = 0.25f;
 			y = 105;
 			topY = 100;
 			stepY = 15;
@@ -1071,8 +1117,12 @@ qboolean CG_DrawHighscores( void ) {
 			dateX = x + 230;
 			w = 300;
 			h = 12 * stepY;
-		} else if ( i == 1 ) {
-			bgColor[0] = 0.1f; bgColor[1] = 0.4f; bgColor[2] = 0.05f; bgColor[3] = 0.25f;
+		}
+		if ( i == 1 ) {
+			bgColor[0] = g_color_table[10][0];
+			bgColor[1] = g_color_table[10][1];
+			bgColor[2] = g_color_table[10][2];
+			bgColor[3] = 0.25f;
 			y = 105;
 			topY = 100;
 			stepY = 15;
@@ -1081,8 +1131,12 @@ qboolean CG_DrawHighscores( void ) {
 			dateX = x + 230;
 			w = 300;
 			h = 12 * stepY;
-		} else {
-			bgColor[0] = 0.0f; bgColor[1] = 0.1f; bgColor[2] = 0.4f; bgColor[3] = 0.25f;
+		}
+		if ( i == 2 ) {
+			bgColor[0] = g_color_table[12][0];
+			bgColor[1] = g_color_table[12][1];
+			bgColor[2] = g_color_table[12][2];
+			bgColor[3] = 0.25f;
 			y = 325;
 			topY = 320;
 			stepY = 15;
@@ -1099,11 +1153,13 @@ qboolean CG_DrawHighscores( void ) {
 			CG_DrawSizedString( x + 10, y + 3, " Score", 9, colorRed );
 			CG_DrawSizedString( nameX, y + 3, "Name", 9, colorRed );
 			CG_DrawSizedString( dateX, y + 3, "Date", 9, colorRed );
-		} else if ( i == 1 ) {
+		}
+		if ( i == 1 ) {
 			CG_DrawSizedString( x + 10, y + 3, "Skill", 9, colorGreen );
 			CG_DrawSizedString( nameX, y + 3, "Name", 9, colorGreen );
 			CG_DrawSizedString( dateX, y + 3, "Date", 9, colorGreen );
-		} else {
+		}
+		if ( i == 2 ) {
 			CG_DrawSizedString( x + 10, y + 3, "Fast.Cap", 9, colorBlue );
 			CG_DrawSizedString( nameX, y + 3, "Name", 9, colorBlue );
 			CG_DrawSizedString( dateX, y + 3, "Date", 9, colorBlue );
@@ -1116,22 +1172,20 @@ qboolean CG_DrawHighscores( void ) {
 				continue;
 			}
 
-			prefix = cgs.highscoreNew[i][j] ? "^3" : "^7";
-
 			if ( cgs.highscoreScore[i][j] != 0.0f ) {
-				if ( i == 0 ) {
-					CG_DrawString( x + 7, y, va( "%s%6i", prefix, (int)cgs.highscoreScore[i][j] ), 6, 10, colorWhite );
-				} else if ( i == 1 ) {
-					CG_DrawString( x + 7, y, va( "%s%3.2f", prefix, cgs.highscoreScore[i][j] / 100.0f ), 6, 10, colorWhite );
-				} else if ( i == 2 ) {
-					CG_DrawString( x + 7, y, va( "%s%4.2fs", prefix, cgs.highscoreScore[i][j] / 100.0f ), 6, 10, colorWhite );
-				}
+				if ( i == 0 )
+					CG_DrawString( x + 7, y, va( "%s%6i", cgs.highscoreNew[i][j] ? "^3" : "^7", (int)cgs.highscoreScore[i][j] ), 6, 10, colorWhite );
+				if ( i == 1 )
+					CG_DrawString( x + 7, y, va( "%s%3.2f", cgs.highscoreNew[i][j] ? "^3" : "^7", cgs.highscoreScore[i][j] / 100.0f ), 6, 10, colorWhite );
+				if ( i == 2 )
+					if ( cgs.highscoreScore[i][j] != 0.0f )
+						CG_DrawString( x + 7, y, va( "%s%4.2fs", cgs.highscoreNew[i][j] ? "^3" : "^7", cgs.highscoreScore[i][j] / 100.0f ), 6, 10, colorWhite );
 			}
 
-			CG_DrawString( nameX, y, va( "%s%s", prefix, cgs.highscoreName[i][j] ), 6, 10, colorWhite );
+			CG_DrawString( nameX, y, va( "%s%s", cgs.highscoreNew[i][j] ? "^3" : "^7", cgs.highscoreName[i][j] ), 6, 10, colorWhite );
 
 			if ( strcmp( cgs.highscoreDate[i][j], "YYYY/MM/DD" ) != 0 ) {
-				CG_DrawString( dateX, y, va( "%s%s", prefix, cgs.highscoreDate[i][j] ), 6, 10, colorWhite );
+				CG_DrawString( dateX, y, va( "%s%s", cgs.highscoreNew[i][j] ? "^3" : "^7", cgs.highscoreDate[i][j] ), 6, 10, colorWhite );
 			}
 
 			y += stepY;
@@ -1149,15 +1203,23 @@ CG_DrawMotd (fn#285)
 =================
 */
 void CG_DrawMotd( void ) {
-	const char	*motd;
 	const char	*p;
+	int			maxRawLen;
 	int			i;
-	int			visLen, rawLen, maxVisLen, maxRawLen, numLines;
-	int			maxLines, pad;
-	int			boxX, boxY, boxW, boxH;
-	int			curY, lineIdx;
+	int			visLen;
+	const char	*motd;
+	int			pad;
+	int			lineIdx;
+	int			curY;
+	int			boxX;
+	int			rawLen;
+	int			maxVisLen;
+	int			maxLines;
+	int			numLines;
+	int			boxY;
+	int			boxW;
+	int			boxH;
 	vec4_t		bgColor;
-	char		lineBuf[1024];
 
 	maxVisLen = 0;
 	numLines = 0;
@@ -1203,14 +1265,16 @@ void CG_DrawMotd( void ) {
 		numLines = 15;
 	}
 
-	boxH = numLines * 12 + pad * 2;
-	boxW = maxVisLen * 7 + pad * 2;
+	boxH = numLines * 12;
+	boxH += pad * 2;
+	boxW = maxVisLen * 7;
+	boxW += pad * 2;
 	boxX = 320 - boxW / 2;
 	boxY = 240 - boxH / 2;
 
-	bgColor[0] = 0.15f;
-	bgColor[1] = 1.0f / 1.5f;
-	bgColor[2] = 0.15f;
+	bgColor[0] = colorGreen[0] + 0.15f;
+	bgColor[1] = colorGreen[1] / 1.5f;
+	bgColor[2] = colorGreen[2] + 0.15f;
 	bgColor[3] = 0.5f;
 
 	CG_FillRect( (float)boxX, (float)boxY, (float)boxW, (float)boxH, bgColor );
@@ -1220,6 +1284,8 @@ void CG_DrawMotd( void ) {
 	p = motd;
 	while ( lineIdx < maxLines ) {
 		int c;
+		char lineBuf[1024];
+
 		for ( c = 0; c < maxRawLen; c++ ) {
 			if ( p[c] == '\0' || p[c] == '\n' ) {
 				break;
@@ -1250,11 +1316,9 @@ void CG_DrawMotd( void ) {
 
 	CG_DrawCornerFrames( boxX, boxY, boxW, boxH );
 
-	if ( cg.time > cg.motdStartTime ) {
-		const char *hint = "View the scoreboard to remove this message";
-		int hintX = 320 - ( (int)strlen( hint ) * 7 ) / 2;
-		CG_DrawString( hintX, 400, hint, 7, 10, colorWhite );
-	}
+	if ( cg.time > cg.motdStartTime )
+		CG_DrawString( 320 - ( strlen( "View the scoreboard to remove this message" ) * 7 ) / 2, 400,
+			va( "View the scoreboard to remove this message" ), 7, 10, colorWhite );
 
 	if ( ( cg.snap->ps.eFlags & EF_FIRING ) && cg.time > cg.motdStartTime ) {
 		cg.motdStartTime = 0;
@@ -1268,20 +1332,15 @@ CG_DrawStatsTable (fn#286)
 */
 void CG_DrawStatsTable( void ) {
 	scoreStats_t	*st;
-	clientInfo_t	*ci;
-	int				boxX, boxY, boxW, boxH;
-	int				x, y;
-	int				textW;
-	int				i, col;
+	int				i;
+	int				y, x, textW, col;
+	int				boxY, boxX;
 	vec4_t			bgColor;
-	float			ratio, pct;
-	char			*str;
+	int				boxW, boxH;
+	clientInfo_t	*ci;
 
 	col = 0;
 	st = &cgs.scoreStats;
-	if ( st->clientNum < 0 || st->clientNum >= MAX_CLIENTS ) {
-		return;
-	}
 	ci = &cgs.clientinfo[st->clientNum];
 
 	boxX = 130;
@@ -1307,55 +1366,45 @@ void CG_DrawStatsTable( void ) {
 	// Column 1: Frags/Deaths ratio, Impressive, Excellent, Gauntlet
 	y += 15;
 	CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, cgs.media.medalFrags );
-	ratio = ( st->deaths == 0 ) ? ( 2.0f * (float)st->kills ) : ( (float)st->kills / (float)st->deaths );
-	str = va( "%.1f", ratio );
-	textW = strlen( str ) * 8;
-	CG_DrawString( x + 44 - textW / 2, y, str, 8, 10, colorWhite );
-	str = va( "(%i/%i)", st->kills, st->deaths );
-	textW = strlen( str ) * 7;
-	CG_DrawString( x + 44 - textW / 2, y + 11, str, 7, 8, colorMdGrey );
+	textW = strlen( va( "%.1f", ( st->deaths == 0 ) ? ( 2.0f * (float)st->kills ) : ( (float)st->kills / (float)st->deaths ) ) ) * 8;
+	CG_DrawString( x + 44 - textW / 2, y, va( "%.1f", ( st->deaths == 0 ) ? ( 2.0f * (float)st->kills ) : ( (float)st->kills / (float)st->deaths ) ), 8, 10, colorWhite );
+	textW = strlen( va( "(%i/%i)", st->kills, st->deaths ) ) * 7;
+	CG_DrawString( x + 44 - textW / 2, y + 11, va( "(%i/%i)", st->kills, st->deaths ), 7, 8, colorMdGrey );
 
 	y += 18;
 	CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, cgs.media.medalImpressive );
-	str = va( "%i", st->impressive );
-	textW = strlen( str ) * 10;
-	CG_DrawString( x + 44 - textW / 2, y + 4, str, 10, 12, colorWhite );
+	textW = strlen( va( "%i", st->impressive ) ) * 10;
+	CG_DrawString( x + 44 - textW / 2, y + 4, va( "%i", st->impressive ), 10, 12, colorWhite );
 
 	y += 18;
 	CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, cgs.media.medalExcellent );
-	str = va( "%i", st->excellent );
-	textW = strlen( str ) * 10;
-	CG_DrawString( x + 44 - textW / 2, y + 4, str, 10, 12, colorWhite );
+	textW = strlen( va( "%i", st->excellent ) ) * 10;
+	CG_DrawString( x + 44 - textW / 2, y + 4, va( "%i", st->excellent ), 10, 12, colorWhite );
 
 	y += 18;
 	CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, cgs.media.medalGauntlet );
-	str = va( "%i", st->gauntlet );
-	textW = strlen( str ) * 10;
-	CG_DrawString( x + 44 - textW / 2, y + 4, str, 10, 12, colorWhite );
+	textW = strlen( va( "%i", st->gauntlet ) ) * 10;
+	CG_DrawString( x + 44 - textW / 2, y + 4, va( "%i", st->gauntlet ), 10, 12, colorWhite );
 
 	// Column 2: Captures/Pickups %, Defends, Assists
 	x += 80;
-	y = boxY + 5 + 15;
+	y = boxY + 5;
+	y += 15;
 	CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, cgs.media.medalCapture );
-	pct = ( st->flagPickups == 0 ) ? 0.0f : ( 100.0f * (float)st->captures / (float)st->flagPickups );
-	str = va( "%.1f%%", pct );
-	textW = strlen( str ) * 8 - 8;
-	CG_DrawString( x + 44 - textW / 2, y, str, 8, 10, colorWhite );
-	str = va( "(%i/%i)", st->captures, st->flagPickups );
-	textW = strlen( str ) * 7;
-	CG_DrawString( x + 44 - textW / 2, y + 11, str, 7, 8, colorMdGrey );
+	textW = strlen( va( "%.1f%%", ( st->flagPickups == 0 ) ? 0.0f : ( 100.0f * (float)st->captures / (float)st->flagPickups ) ) ) * 8 - 8;
+	CG_DrawString( x + 44 - textW / 2, y, va( "%.1f%%", ( st->flagPickups == 0 ) ? 0.0f : ( 100.0f * (float)st->captures / (float)st->flagPickups ) ), 8, 10, colorWhite );
+	textW = strlen( va( "(%i/%i)", st->captures, st->flagPickups ) ) * 7;
+	CG_DrawString( x + 44 - textW / 2, y + 11, va( "(%i/%i)", st->captures, st->flagPickups ), 7, 8, colorMdGrey );
 
 	y += 18;
 	CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, cgs.media.medalDefend );
-	str = va( "%i", st->defends );
-	textW = strlen( str ) * 10;
-	CG_DrawString( x + 44 - textW / 2, y + 4, str, 10, 12, colorWhite );
+	textW = strlen( va( "%i", st->defends ) ) * 10;
+	CG_DrawString( x + 44 - textW / 2, y + 4, va( "%i", st->defends ), 10, 12, colorWhite );
 
 	y += 18;
 	CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, cgs.media.medalAssist );
-	str = va( "%i", st->assists );
-	textW = strlen( str ) * 10;
-	CG_DrawString( x + 44 - textW / 2, y + 4, str, 10, 12, colorWhite );
+	textW = strlen( va( "%i", st->assists ) ) * 10;
+	CG_DrawString( x + 44 - textW / 2, y + 4, va( "%i", st->assists ), 10, 12, colorWhite );
 
 	// Columns 3 & 4: Per-weapon accuracy (2 columns of 4-5 rows)
 	x += 100;
@@ -1367,13 +1416,10 @@ void CG_DrawStatsTable( void ) {
 			qhandle_t icon = cg_weapons[i].ammoIcon;
 
 			CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, icon );
-			pct = 100.0f * (float)hits / (float)shots;
-			str = va( "%.1f%%", pct );
-			textW = strlen( str ) * 8 - 8;
-			CG_DrawString( x + 44 - textW / 2, y, str, 8, 9, colorWhite );
-			str = va( "(%i/%i)", hits, shots );
-			textW = strlen( str ) * 7;
-			CG_DrawString( x + 44 - textW / 2, y + 10, str, 7, 8, colorMdGrey );
+			textW = strlen( va( "%.1f%%", 100.0f * (float)hits / (float)shots ) ) * 8 - 8;
+			CG_DrawString( x + 44 - textW / 2, y, va( "%.1f%%", 100.0f * (float)hits / (float)shots ), 8, 9, colorWhite );
+			textW = strlen( va( "(%i/%i)", hits, shots ) ) * 7;
+			CG_DrawString( x + 44 - textW / 2, y + 10, va( "(%i/%i)", hits, shots ), 7, 8, colorMdGrey );
 
 			if ( col == 1 ) {
 				col = 0;

@@ -1746,7 +1746,7 @@ void CG_ParsePortalInfo( int portalIndex );
 void CG_InitPortalRemaps( void );
 void CG_RemapPortalShader( int portalIndex );
 const char *BG_ConfigStringName( int index );
-qboolean CG_DrawScoreboard( void );
+qboolean CG_DrawNewScoreboard( void );
 qboolean CG_DrawHighscores( void );
 void CG_DrawStatsTable( void );
 void CG_DrawMotd( void );
