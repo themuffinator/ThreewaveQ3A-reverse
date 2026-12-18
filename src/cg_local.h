@@ -599,12 +599,6 @@ typedef struct {
 	int			ctfsRoundEndTime;
 	int			ctfsRoundDuration;
 
-	qboolean	radioMenuActive;
-	int			radioMenuPage;
-	int			radioMenuSub;
-	int			radioMenuTime;
-	int			radioMenuKey;
-
 	qboolean	showStats;
 	int			portalChampionTime;
 	char		portalChampion[MAX_STRING_CHARS];
@@ -684,6 +678,8 @@ typedef struct {
 	int			attackerTime;
 	int			voiceTime;
 
+	int			radioMenuPage;
+	int			radioMenuTime;
 	qboolean	radioIgnore[MAX_CLIENTS];
 
 	// reward medals
@@ -1559,8 +1555,6 @@ float CG_GetValue(int ownerDraw);
 qboolean CG_OwnerDrawVisible(int flags);
 void CG_RunMenuScript(char **args);
 void CG_ShowResponseHead();
-void CG_ExecuteEventCommand( const char *eventName );
-void CG_ExecuteEventItemCommand( const char *eventName, const char *itemName );
 void CG_SetPrintString(int type, const char *p);
 void CG_InitTeamChat();
 void CG_GetTeamColor(vec4_t *color);
@@ -1758,7 +1752,6 @@ qboolean CG_DrawHighscores( void );
 void CG_DrawStatsTable( void );
 void CG_DrawMotd( void );
 void CG_DrawRadioMenu( int page );
-void CG_RadioMenuToggle( void );
 void CG_DrawFieldSize( int x, int y, int width, int value, int charWidth, int charHeight );
 void CG_DrawCoachHead( float x, float y, float w, float h, int scoreIndex, vec3_t headAngles );
 qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName );

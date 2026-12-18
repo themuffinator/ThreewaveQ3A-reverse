@@ -3915,287 +3915,268 @@ THREEWAVE RADIO MENU
 typedef struct {
 	int			num;
 	const char	*label;
+	const char	*cmd;
 	qboolean	isSubmenu;
 	int			nextPage;
-	const char	*cmd;
 } radioMenuItem_t;
 
 typedef struct {
 	int				count;
-	const char		*title;
-	radioMenuItem_t	items[6];
+	radioMenuItem_t	*items;
 } radioMenuPage_t;
 
-static radioMenuPage_t s_radioMenus[28] = {
-	/* 1: Radio */
-	{ 6, "Radio", {
-		{ 1, "State...",       qtrue,  2,  "" },
-		{ 2, "Command...",     qtrue,  8,  "" },
-		{ 3, "Acknowledge...", qtrue,  12, "" },
-		{ 4, "Request...",     qtrue,  17, "" },
-		{ 5, "General...",     qtrue,  20, "" },
-		{ 6, "Taunts...",      qtrue,  25, "" }
-	} },
-	/* 2: State */
-	{ 5, "State", {
-		{ 1, "Incoming...",       qtrue,  3, "" },
-		{ 2, "Base/Area...",      qtrue,  4, "" },
-		{ 3, "Flag carrier...",   qtrue,  5, "" },
-		{ 4, "Item available...", qtrue,  6, "" },
-		{ 5, "Drop...",           qtrue,  7, "" },
-		{ 0, "",                  qfalse, 0, "" }
-	} },
-	/* 3: Incoming */
-	{ 4, "Incoming", {
-		{ 1, "Incoming", qfalse, 0, "vsay_team incoming;\n" },
-		{ 2, "...high",  qfalse, 0, "vsay_team incominghigh;\n" },
-		{ 3, "...low",   qfalse, 0, "vsay_team incominglow;\n" },
-		{ 4, "...quad",  qfalse, 0, "vsay_team incomingquad;\n" },
-		{ 0, "",         qfalse, 0, "" },
-		{ 0, "",         qfalse, 0, "" }
-	} },
-	/* 4: Base/Area */
-	{ 5, "Base/Area", {
-		{ 1, "Base secure",       qfalse, 0, "vsay_team basesecure;\n" },
-		{ 2, "Base overrun",      qfalse, 0, "vsay_team baseoverrun;\n" },
-		{ 3, "Area secure",       qfalse, 0, "vsay_team areasecure;\n" },
-		{ 4, "Area overrun",      qfalse, 0, "vsay_team areaoverrun;\n" },
-		{ 5, "Enemy base secure", qfalse, 0, "vsay_team enemybaseclear;\n" },
-		{ 0, "",                  qfalse, 0, "" }
-	} },
-	/* 5: Flag carrier */
-	{ 4, "Flag carrier", {
-		{ 1, "...is here",      qfalse, 0, "vsay_team flagcarrierhere;\n" },
-		{ 2, "...leaving high", qfalse, 0, "vsay_team flagcarrierhigh;\n" },
-		{ 3, "...leaving low",  qfalse, 0, "vsay_team flagcarrierlow;\n" },
-		{ 4, "I have the flag", qfalse, 0, "vsay_team ihaveflag;\n" },
-		{ 0, "",                qfalse, 0, "" },
-		{ 0, "",                qfalse, 0, "" }
-	} },
-	/* 6: Item available */
-	{ 5, "Item available", {
-		{ 1, "...tech",         qfalse, 0, "vsay_team techavailable;\n" },
-		{ 2, "...armor",        qfalse, 0, "vsay_team armoravailable;\n" },
-		{ 3, "...mega",         qfalse, 0, "vsay_team megaavailable;\n" },
-		{ 4, "...item",         qfalse, 0, "vsay_team itemavailable;\n" },
-		{ 5, "I have the quad", qfalse, 0, "vsay_team gotquad;\n" },
-		{ 0, "",                qfalse, 0, "" }
-	} },
-	/* 7: Drop (retail sets count=4, using item[4].label "...flag" as title) */
-	{ 4, "...flag", {
-		{ 1, "...rune",   qfalse, 0, "vsay_team droprune;\n" },
-		{ 2, "...armor",  qfalse, 0, "vsay_team droparmor;\n" },
-		{ 3, "...ammo",   qfalse, 0, "vsay_team dropammo;\n" },
-		{ 4, "...weapon", qfalse, 0, "vsay_team dropweapon;\n" },
-		{ 5, "...flag",   qfalse, 0, "vsay_team dropflag;\n" },
-		{ 0, "",          qfalse, 0, "" }
-	} },
-	/* 8: Command */
-	{ 4, "Command", {
-		{ 1, "Attack",      qfalse, 0,  "vsay_team attacknow;\n" },
-		{ 2, "Defend...",   qtrue,  9,  "" },
-		{ 3, "Position...", qtrue,  10, "" },
-		{ 4, "Misc...",     qtrue,  11, "" },
-		{ 0, "",            qfalse, 0,  "" },
-		{ 0, "",            qfalse, 0,  "" }
-	} },
-	/* 9: Defend */
-	{ 4, "Defend", {
-		{ 1, "...base",         qfalse, 0, "vsay_team defendbase;\n" },
-		{ 2, "...flag",         qfalse, 0, "vsay_team defendflag;\n" },
-		{ 3, "...flag carrier", qfalse, 0, "vsay_team defendcarrier;\n" },
-		{ 4, "Cover me",        qfalse, 0, "vsay_team coverme;\n" },
-		{ 0, "",                qfalse, 0, "" },
-		{ 0, "",                qfalse, 0, "" }
-	} },
-	/* 10: Position */
-	{ 5, "Position", {
-		{ 1, "Follow me", qfalse, 0, "vsay_team followme;\n" },
-		{ 2, "Stay here", qfalse, 0, "vsay_team camp;\n" },
-		{ 3, "Take over", qfalse, 0, "vsay_team takeoverhere;\n" },
-		{ 4, "Fallback",  qfalse, 0, "vsay_team fallback;\n" },
-		{ 5, "Stand by",  qfalse, 0, "vsay_team standby;\n" },
-		{ 0, "",          qfalse, 0, "" }
-	} },
-	/* 11: Misc */
-	{ 3, "Misc", {
-		{ 1, "Get the flag",    qfalse, 0, "vsay_team getflag;\n" },
-		{ 2, "Return our flag", qfalse, 0, "vsay_team returnflag;\n" },
-		{ 3, "Cancel",          qfalse, 0, "vsay_team cancelorder;\n" },
-		{ 0, "",                qfalse, 0, "" },
-		{ 0, "",                qfalse, 0, "" },
-		{ 0, "",                qfalse, 0, "" }
-	} },
-	/* 12: Acknowledge */
-	{ 4, "Acknowledge", {
-		{ 1, "Quick...",   qtrue,  13, "" },
-		{ 2, "Offense...", qtrue,  14, "" },
-		{ 3, "Defense...", qtrue,  15, "" },
-		{ 4, "Misc...",    qtrue,  16, "" },
-		{ 0, "",           qfalse, 0,  "" },
-		{ 0, "",           qfalse, 0,  "" }
-	} },
-	/* 13: Quick */
-	{ 3, "Quick", {
-		{ 1, "Affirmative", qfalse, 0, "vsay_team affirmative;\n" },
-		{ 2, "Negative",    qfalse, 0, "vsay_team negative;\n" },
-		{ 3, "Ready",       qfalse, 0, "vsay_team ready;\n" },
-		{ 0, "",            qfalse, 0, "" },
-		{ 0, "",            qfalse, 0, "" },
-		{ 0, "",            qfalse, 0, "" }
-	} },
-	/* 14: Offense */
-	{ 4, "Offense", {
-		{ 1, "On offense",       qfalse, 0, "vsay_team onoffense;\n" },
-		{ 2, "Attacking now",    qfalse, 0, "vsay_team attackingnow;\n" },
-		{ 3, "Going after flag", qfalse, 0, "vsay_team gettingflag;\n" },
-		{ 4, "Awaiting quad",    qfalse, 0, "vsay_team awaitingquad;\n" },
-		{ 0, "",                 qfalse, 0, "" },
-		{ 0, "",                 qfalse, 0, "" }
-	} },
-	/* 15: Defense */
-	{ 4, "Defense", {
-		{ 1, "On defense",         qfalse, 0, "vsay_team ondefense;\n" },
-		{ 2, "Guarding flag",      qfalse, 0, "vsay_team guardingflag;\n" },
-		{ 3, "Guarding perimeter", qfalse, 0, "vsay_team guardingperimeter;\n" },
-		{ 4, "Guarding middle",    qfalse, 0, "vsay_team guardingmiddle;\n" },
-		{ 0, "",                   qfalse, 0, "" },
-		{ 0, "",                   qfalse, 0, "" }
-	} },
-	/* 16: Misc */
-	{ 4, "Misc", {
-		{ 1, "Rearming",         qfalse, 0, "vsay_team rearming;\n" },
-		{ 2, "Out of position",  qfalse, 0, "vsay_team outofposition;\n" },
-		{ 3, "Holding position", qfalse, 0, "vsay_team holdingposition;\n" },
-		{ 4, "Awaiting orders",  qfalse, 0, "vsay_team awaitingorders;\n" },
-		{ 0, "",                 qfalse, 0, "" },
-		{ 0, "",                 qfalse, 0, "" }
-	} },
-	/* 17: Request */
-	{ 3, "Request", {
-		{ 1, "Help...",        qtrue,  18, "" },
-		{ 2, "Item...",        qtrue,  19, "" },
-		{ 3, "...base status", qfalse, 0,  "vsay_team needbasestatus;\n" },
-		{ 0, "",               qfalse, 0,  "" },
-		{ 0, "",               qfalse, 0,  "" },
-		{ 0, "",               qfalse, 0,  "" }
-	} },
-	/* 18: Help */
-	{ 3, "Help", {
-		{ 1, "...on offense", qfalse, 0, "vsay_team needoffensehelp;\n" },
-		{ 2, "...on defense", qfalse, 0, "vsay_team needdefhelp;\n" },
-		{ 3, "Need backup",   qfalse, 0, "vsay_team needbackup;\n" },
-		{ 0, "",              qfalse, 0, "" },
-		{ 0, "",              qfalse, 0, "" },
-		{ 0, "",              qfalse, 0, "" }
-	} },
-	/* 19: Item */
-	{ 3, "Item", {
-		{ 1, "...ammo",    qfalse, 0, "vsay_team needammo;\n" },
-		{ 2, "...armor",   qfalse, 0, "vsay_team needarmor;\n" },
-		{ 3, "...weapons", qfalse, 0, "vsay_team needweapons;\n" },
-		{ 0, "",           qfalse, 0, "" },
-		{ 0, "",           qfalse, 0, "" },
-		{ 0, "",           qfalse, 0, "" }
-	} },
-	/* 20: General */
-	{ 4, "General", {
-		{ 1, "Quick...",    qtrue,  21, "" },
-		{ 2, "Team...",     qtrue,  22, "" },
-		{ 3, "Friendly...", qtrue,  23, "" },
-		{ 4, "Angry...",    qtrue,  24, "" },
-		{ 0, "",            qfalse, 0,  "" },
-		{ 0, "",            qfalse, 0,  "" }
-	} },
-	/* 21: Quick */
-	{ 5, "Quick", {
-		{ 1, "Yes",      qfalse, 0, "vsay yes;\n" },
-		{ 2, "No",       qfalse, 0, "vsay no;\n" },
-		{ 3, "Ouch",     qfalse, 0, "vsay ouch;\n" },
-		{ 4, "Oops",     qfalse, 0, "vsay oops;\n" },
-		{ 5, "Kickass!", qfalse, 0, "vsay kickass;\n" },
-		{ 0, "",         qfalse, 0, "" }
-	} },
-	/* 22: Team */
-	{ 2, "Team", {
-		{ 1, "Let's kick ass", qfalse, 0, "vsay_team letskickass;\n" },
-		{ 2, "Good job",       qfalse, 0, "vsay_team goodjob;\n" },
-		{ 0, "",               qfalse, 0, "" },
-		{ 0, "",               qfalse, 0, "" },
-		{ 0, "",               qfalse, 0, "" },
-		{ 0, "",               qfalse, 0, "" }
-	} },
-	/* 23: Friendly */
-	{ 5, "Friendly", {
-		{ 1, "Nice shot", qfalse, 0, "vsay niceshot;\n" },
-		{ 2, "Good game", qfalse, 0, "vsay goodgame;\n" },
-		{ 3, "Thanks",    qfalse, 0, "vsay thankyou;\n" },
-		{ 4, "Sorry",     qfalse, 0, "vsay sorry;\n" },
-		{ 5, "Bye",       qfalse, 0, "vsay bye;\n" },
-		{ 0, "",          qfalse, 0, "" }
-	} },
-	/* 24: Angry */
-	{ 3, "Quick", {
-		{ 1, "Nooo!",        qfalse, 0, "vsay noooo;\n" },
-		{ 2, "Damn!",        qfalse, 0, "vsay damn;\n" },
-		{ 3, "Teams uneven!", qfalse, 0, "vsay teamsuneven;\n" },
-		{ 0, "",             qfalse, 0, "" },
-		{ 0, "",             qfalse, 0, "" },
-		{ 0, "",             qfalse, 0, "" }
-	} },
-	/* 25: Taunts */
-	{ 5, "Taunts", {
-		{ 1, "YEAH!",      qfalse, 0,  "vsay yeah" },
-		{ 2, "Hahaha!",    qfalse, 0,  "vsay haha" },
-		{ 3, "Insult...",  qtrue,  26, "" },
-		{ 4, "Fragged...", qtrue,  27, "" },
-		{ 5, "Owned...",   qtrue,  28, "" },
-		{ 0, "",           qfalse, 0,  "" }
-	} },
-	/* 26: Insult */
-	{ 2, "Taunts", {
-		{ 1, "You suck!",      qfalse, 0, "vsay yousuck;\n" },
-		{ 2, "Rocket magnet!", qfalse, 0, "vsay rocketmagnet;\n" },
-		{ 0, "",               qfalse, 0, "" },
-		{ 0, "",               qfalse, 0, "" },
-		{ 0, "",               qfalse, 0, "" },
-		{ 0, "",               qfalse, 0, "" }
-	} },
-	/* 27: Fragged */
-	{ 3, "Fragged", {
-		{ 1, "Nice try",        qfalse, 0, "vsay nicetry;\n" },
-		{ 2, "Try that again!", qfalse, 0, "vsay trythatagain;\n" },
-		{ 3, "And stay out!",   qfalse, 0, "vsay andstayout;\n" },
-		{ 0, "",                qfalse, 0, "" },
-		{ 0, "",                qfalse, 0, "" },
-		{ 0, "",                qfalse, 0, "" }
-	} },
-	/* 28: Owned */
-	{ 3, "Owned", {
-		{ 1, "I KICK your ass!", qfalse, 0, "vsay ikickyourass;\n" },
-		{ 2, "All your base...", qfalse, 0, "vsay allyourbase;\n" },
-		{ 3, "Thats our flag",   qfalse, 0, "vsay thatsourflag;\n" },
-		{ 0, "",                 qfalse, 0, "" },
-		{ 0, "",                 qfalse, 0, "" },
-		{ 0, "",                 qfalse, 0, "" }
-	} }
+static radioMenuItem_t s_radioMenu1[] = {
+	{ 1, "State...",       NULL, qtrue,  2 },
+	{ 2, "Command...",     NULL, qtrue,  8 },
+	{ 3, "Acknowledge...", NULL, qtrue,  12 },
+	{ 4, "Request...",     NULL, qtrue,  17 },
+	{ 5, "General...",     NULL, qtrue,  20 },
+	{ 6, "Taunts...",      NULL, qtrue,  25 },
+	{ 0, "Radio",          NULL, qtrue,  2 }
 };
 
-/*
-=================
-CG_RadioMenuToggle
-=================
-*/
-void CG_RadioMenuToggle( void ) {
-	if ( cg.radioMenuPage > 0 ) {
-		cg.radioMenuPage = 0;
-		cg.radioMenuKey = 0;
-	} else {
-		cg.radioMenuPage = 1;
-		cg.radioMenuTime = cg.time;
-		cg.radioMenuKey = 0;
-	}
-}
+static radioMenuItem_t s_radioMenu2[] = {
+	{ 1, "Incoming...",       NULL, qtrue,  3 },
+	{ 2, "Base/Area...",      NULL, qtrue,  4 },
+	{ 3, "Flag carrier...",   NULL, qtrue,  5 },
+	{ 4, "Item available...", NULL, qtrue,  6 },
+	{ 5, "Drop...",           NULL, qtrue,  7 },
+	{ 0, "State",             NULL, qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu3[] = {
+	{ 1, "Incoming", "vsay_team incoming;\n",     qfalse, 0 },
+	{ 2, "...high",  "vsay_team incominghigh;\n", qfalse, 0 },
+	{ 3, "...low",   "vsay_team incominglow;\n",  qfalse, 0 },
+	{ 4, "...quad",  "vsay_team incomingquad;\n", qfalse, 0 },
+	{ 0, "Incoming", NULL,                        qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu4[] = {
+	{ 1, "Base secure",       "vsay_team basesecure;\n",     qfalse, 0 },
+	{ 2, "Base overrun",      "vsay_team baseoverrun;\n",    qfalse, 0 },
+	{ 3, "Area secure",       "vsay_team areasecure;\n",     qfalse, 0 },
+	{ 4, "Area overrun",      "vsay_team areaoverrun;\n",    qfalse, 0 },
+	{ 5, "Enemy base secure", "vsay_team enemybaseclear;\n", qfalse, 0 },
+	{ 0, "Base/Area",         NULL,                          qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu5[] = {
+	{ 1, "...is here",      "vsay_team flagcarrierhere;\n", qfalse, 0 },
+	{ 2, "...leaving high", "vsay_team flagcarrierhigh;\n", qfalse, 0 },
+	{ 3, "...leaving low",  "vsay_team flagcarrierlow;\n",  qfalse, 0 },
+	{ 4, "I have the flag", "vsay_team ihaveflag;\n",       qfalse, 0 },
+	{ 0, "Flag carrier",    NULL,                           qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu6[] = {
+	{ 1, "...tech",         "vsay_team techavailable;\n",  qfalse, 0 },
+	{ 2, "...armor",        "vsay_team armoravailable;\n", qfalse, 0 },
+	{ 3, "...mega",         "vsay_team megaavailable;\n",  qfalse, 0 },
+	{ 4, "...item",         "vsay_team itemavailable;\n",  qfalse, 0 },
+	{ 5, "I have the quad", "vsay_team gotquad;\n",        qfalse, 0 },
+	{ 0, "Item available",  NULL,                          qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu7[] = {
+	{ 1, "...rune",   "vsay_team droprune;\n",   qfalse, 0 },
+	{ 2, "...armor",  "vsay_team droparmor;\n",  qfalse, 0 },
+	{ 3, "...ammo",   "vsay_team dropammo;\n",   qfalse, 0 },
+	{ 4, "...weapon", "vsay_team dropweapon;\n", qfalse, 0 },
+	{ 5, "...flag",   "vsay_team dropflag;\n",   qfalse, 0 },
+	{ 0, "Drop",      NULL,                      qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu8[] = {
+	{ 1, "Attack",      "vsay_team attacknow;\n", qfalse, 0 },
+	{ 2, "Defend...",   NULL,                     qtrue,  9 },
+	{ 3, "Position...", NULL,                     qtrue,  10 },
+	{ 4, "Misc...",     NULL,                     qtrue,  11 },
+	{ 0, "Command",     NULL,                     qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu9[] = {
+	{ 1, "...base",         "vsay_team defendbase;\n",    qfalse, 0 },
+	{ 2, "...flag",         "vsay_team defendflag;\n",    qfalse, 0 },
+	{ 3, "...flag carrier", "vsay_team defendcarrier;\n", qfalse, 0 },
+	{ 4, "Cover me",        "vsay_team coverme;\n",       qfalse, 0 },
+	{ 0, "Defend",          NULL,                         qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu10[] = {
+	{ 1, "Follow me", "vsay_team followme;\n",     qfalse, 0 },
+	{ 2, "Stay here", "vsay_team camp;\n",         qfalse, 0 },
+	{ 3, "Take over", "vsay_team takeoverhere;\n", qfalse, 0 },
+	{ 4, "Fallback",  "vsay_team fallback;\n",     qfalse, 0 },
+	{ 5, "Stand by",  "vsay_team standby;\n",      qfalse, 0 },
+	{ 0, "Position",  NULL,                        qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu11[] = {
+	{ 1, "Get the flag",    "vsay_team getflag;\n",     qfalse, 0 },
+	{ 2, "Return our flag", "vsay_team returnflag;\n",  qfalse, 0 },
+	{ 3, "Cancel",          "vsay_team cancelorder;\n", qfalse, 0 },
+	{ 0, "Misc",            NULL,                       qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu12[] = {
+	{ 1, "Quick...",   NULL, qtrue,  13 },
+	{ 2, "Offense...", NULL, qtrue,  14 },
+	{ 3, "Defense...", NULL, qtrue,  15 },
+	{ 4, "Misc...",    NULL, qtrue,  16 },
+	{ 0, "Acknowledge", NULL, qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu13[] = {
+	{ 1, "Affirmative", "vsay_team affirmative;\n", qfalse, 0 },
+	{ 2, "Negative",    "vsay_team negative;\n",    qfalse, 0 },
+	{ 3, "Ready",       "vsay_team ready;\n",       qfalse, 0 },
+	{ 0, "Quick",       NULL,                       qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu14[] = {
+	{ 1, "On offense",       "vsay_team onoffense;\n",    qfalse, 0 },
+	{ 2, "Attacking now",    "vsay_team attackingnow;\n", qfalse, 0 },
+	{ 3, "Going after flag", "vsay_team gettingflag;\n",  qfalse, 0 },
+	{ 4, "Awaiting quad",    "vsay_team awaitingquad;\n", qfalse, 0 },
+	{ 0, "Offense",          NULL,                        qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu15[] = {
+	{ 1, "On defense",         "vsay_team ondefense;\n",       qfalse, 0 },
+	{ 2, "Guarding flag",      "vsay_team guardingflag;\n",    qfalse, 0 },
+	{ 3, "Guarding perimeter", "vsay_team guardingperimeter;\n", qfalse, 0 },
+	{ 4, "Guarding middle",    "vsay_team guardingmiddle;\n",  qfalse, 0 },
+	{ 0, "Defense",            NULL,                           qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu16[] = {
+	{ 1, "Rearming",         "vsay_team rearming;\n",        qfalse, 0 },
+	{ 2, "Out of position",  "vsay_team outofposition;\n",   qfalse, 0 },
+	{ 3, "Holding position", "vsay_team holdingposition;\n", qfalse, 0 },
+	{ 4, "Awaiting orders",  "vsay_team awaitingorders;\n",  qfalse, 0 },
+	{ 0, "Misc",             NULL,                           qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu17[] = {
+	{ 1, "Help...",        NULL,                        qtrue,  18 },
+	{ 2, "Item...",        NULL,                        qtrue,  19 },
+	{ 3, "...base status", "vsay_team needbasestatus;\n", qfalse, 0 },
+	{ 0, "Request",        NULL,                        qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu18[] = {
+	{ 1, "...on offense", "vsay_team needoffensehelp;\n", qfalse, 0 },
+	{ 2, "...on defense", "vsay_team needdefhelp;\n",     qfalse, 0 },
+	{ 3, "Need backup",   "vsay_team needbackup;\n",      qfalse, 0 },
+	{ 0, "Help",          NULL,                           qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu19[] = {
+	{ 1, "...ammo",    "vsay_team needammo;\n",    qfalse, 0 },
+	{ 2, "...armor",   "vsay_team needarmor;\n",   qfalse, 0 },
+	{ 3, "...weapons", "vsay_team needweapons;\n", qfalse, 0 },
+	{ 0, "Item",       NULL,                       qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu20[] = {
+	{ 1, "Quick...",    NULL, qtrue,  21 },
+	{ 2, "Team...",     NULL, qtrue,  22 },
+	{ 3, "Friendly...", NULL, qtrue,  23 },
+	{ 4, "Angry...",    NULL, qtrue,  24 },
+	{ 0, "General",     NULL, qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu21[] = {
+	{ 1, "Yes",      "vsay yes;\n",     qfalse, 0 },
+	{ 2, "No",       "vsay no;\n",      qfalse, 0 },
+	{ 3, "Ouch",     "vsay ouch;\n",    qfalse, 0 },
+	{ 4, "Oops",     "vsay oops;\n",    qfalse, 0 },
+	{ 5, "Kickass!", "vsay kickass;\n", qfalse, 0 },
+	{ 0, "Quick",    NULL,              qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu22[] = {
+	{ 1, "Let's kick ass", "vsay_team letskickass;\n", qfalse, 0 },
+	{ 2, "Good job",       "vsay_team goodjob;\n",     qfalse, 0 },
+	{ 0, "Team",           NULL,                       qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu23[] = {
+	{ 1, "Nice shot", "vsay niceshot;\n", qfalse, 0 },
+	{ 2, "Good game", "vsay goodgame;\n", qfalse, 0 },
+	{ 3, "Thanks",    "vsay thankyou;\n", qfalse, 0 },
+	{ 4, "Sorry",     "vsay sorry;\n",    qfalse, 0 },
+	{ 5, "Bye",       "vsay bye;\n",      qfalse, 0 },
+	{ 0, "Friendly",  NULL,               qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu24[] = {
+	{ 1, "Nooo!",         "vsay noooo;\n",       qfalse, 0 },
+	{ 2, "Damn!",         "vsay damn;\n",        qfalse, 0 },
+	{ 3, "Teams uneven!", "vsay teamsuneven;\n", qfalse, 0 },
+	{ 0, "Quick",         NULL,                  qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu25[] = {
+	{ 1, "YEAH!",      "vsay yeah", qfalse, 0 },
+	{ 2, "Hahaha!",    "vsay haha", qfalse, 0 },
+	{ 3, "Insult...",  NULL,        qtrue,  26 },
+	{ 4, "Fragged...", NULL,        qtrue,  27 },
+	{ 5, "Owned...",   NULL,        qtrue,  28 },
+	{ 0, "Taunts",     NULL,        qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu26[] = {
+	{ 1, "You suck!",      "vsay yousuck;\n",      qfalse, 0 },
+	{ 2, "Rocket magnet!", "vsay rocketmagnet;\n", qfalse, 0 },
+	{ 0, "Taunts",         NULL,                   qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu27[] = {
+	{ 1, "Nice try",        "vsay nicetry;\n",      qfalse, 0 },
+	{ 2, "Try that again!", "vsay trythatagain;\n", qfalse, 0 },
+	{ 3, "And stay out!",   "vsay andstayout;\n",   qfalse, 0 },
+	{ 0, "Fragged",         NULL,                   qfalse, 0 }
+};
+
+static radioMenuItem_t s_radioMenu28[] = {
+	{ 1, "I KICK your ass!", "vsay ikickyourass;\n", qfalse, 0 },
+	{ 2, "All your base...", "vsay allyourbase;\n",  qfalse, 0 },
+	{ 3, "Thats our flag",   "vsay thatsourflag;\n", qfalse, 0 },
+	{ 0, "Owned",            NULL,                   qfalse, 0 }
+};
+
+static radioMenuPage_t s_radioMenus[28] = {
+	{ 6, s_radioMenu1 },
+	{ 5, s_radioMenu2 },
+	{ 4, s_radioMenu3 },
+	{ 5, s_radioMenu4 },
+	{ 4, s_radioMenu5 },
+	{ 5, s_radioMenu6 },
+	{ 4, s_radioMenu7 },	/* retail sets count=4 (uses item[4].label "...flag" as title) */
+	{ 4, s_radioMenu8 },
+	{ 4, s_radioMenu9 },
+	{ 5, s_radioMenu10 },
+	{ 3, s_radioMenu11 },
+	{ 4, s_radioMenu12 },
+	{ 3, s_radioMenu13 },
+	{ 4, s_radioMenu14 },
+	{ 4, s_radioMenu15 },
+	{ 4, s_radioMenu16 },
+	{ 3, s_radioMenu17 },
+	{ 3, s_radioMenu18 },
+	{ 3, s_radioMenu19 },
+	{ 4, s_radioMenu20 },
+	{ 5, s_radioMenu21 },
+	{ 2, s_radioMenu22 },
+	{ 5, s_radioMenu23 },
+	{ 3, s_radioMenu24 },
+	{ 5, s_radioMenu25 },
+	{ 2, s_radioMenu26 },
+	{ 3, s_radioMenu27 },
+	{ 3, s_radioMenu28 }
+};
 
 /*
 =================
@@ -4203,44 +4184,51 @@ CG_DrawRadioMenu
 =================
 */
 void CG_DrawRadioMenu( int page ) {
-	radioMenuPage_t	*menu;
-	vec4_t			bgColor;
-	int				x, y, w, h;
 	int				i;
-	int				elapsed;
+	radioMenuItem_t	*items;
+	int				y;
+	int				x;
+	int				count;
+	int				lineHeight;
+	vec4_t			bgColor;
+	int				w;
+	int				h;
 
-	if ( page < 1 || page > 28 ) {
+	if ( !page ) {
 		return;
 	}
 
-	menu = &s_radioMenus[page - 1];
-	elapsed = cg.time - cg.radioMenuTime;
-	if ( elapsed < 0 ) {
-		elapsed = 0;
-	}
-
-	x = (int)( -320.0f / ( 1.0f + (float)( ( elapsed * 100 ) / 200 ) ) );
+	x = (int)( -320.0f * ( 1.0f / ( ( ( cg.time - cg.radioMenuTime ) * 100 ) / 200 ) ) );
 	y = 200;
 	w = 160;
 	h = 120;
 
-	bgColor[0] = 0.0f;
-	bgColor[1] = 1.0f;
-	bgColor[2] = 1.0f;
+	items = s_radioMenus[page - 1].items;
+	count = s_radioMenus[page - 1].count;
+
+	bgColor[0] = colorCyan[0];
+	bgColor[1] = colorCyan[1];
+	bgColor[2] = colorCyan[2];
 	bgColor[3] = 0.25f;
 
-	CG_FillRect( (float)x, (float)y, (float)w, (float)h, bgColor );
-	CG_DrawString( x + 3, y + 2, menu->title, 10, 14, colorWhite );
+	CG_FillRect( (float)x, 200, 160, 120, bgColor );
+	x += 3;
+	y += 2;
+	lineHeight = 12;
 
-	for ( i = 0; i < menu->count; i++ ) {
-		CG_DrawString( x + 3, y + 22 + i * 12,
-			va( "%d. %s%s", menu->items[i].num, menu->items[i].isSubmenu ? "^3" : "^2", menu->items[i].label ),
+	CG_DrawString( x, y, items[count].label, 10, 14, colorWhite );
+	y += 20;
+
+	for ( i = 0; i < count; i++ ) {
+		CG_DrawString( x, y,
+			va( "%d. %s%s", items[i].num, items[i].isSubmenu ? "^3" : "^2", items[i].label ),
 			6, 10, colorWhite );
+		y += lineHeight;
 	}
 
-	CG_DrawString( x + 3, 306, "^3SPACE BAR ^7to close", 6, 10, colorWhite );
-	CG_DrawPic( (float)( x + 3 + w - 29 ), 197, 32, 32, cgs.media.motdShaders[1] );
-	CG_DrawPic( (float)( x + 3 + w - 29 ), 291, 32, 32, cgs.media.motdShaders[3] );
+	CG_DrawString( x, 306, va( "^3SPACE BAR ^7to close" ), 6, 10, colorWhite );
+	CG_DrawPic( (float)( x + 160 - 29 ), 197, 32, 32, cgs.media.motdShaders[1] );
+	CG_DrawPic( (float)( x + 160 - 29 ), 291, 32, 32, cgs.media.motdShaders[3] );
 }
 
 /*
@@ -4249,49 +4237,60 @@ CG_RadioMenuPoll
 =================
 */
 static void CG_RadioMenuPoll( void ) {
-	static const int kpKeys[6] = {
-		K_KP_END, K_KP_DOWNARROW, K_KP_PGDN,
-		K_KP_LEFTARROW, K_KP_5, K_KP_RIGHTARROW
-	};
-	radioMenuPage_t	*menu;
-	int				i;
-	int				pressed = 0;
+	static int		lastKey = 0;
+	int				menuIndex;
+	radioMenuItem_t	*items;
 
-	if ( cg.radioMenuPage < 1 || cg.radioMenuPage > 28 ) {
-		return;
-	}
+	menuIndex = cg.radioMenuPage - 1;
 
 	if ( trap_Key_IsDown( K_ESCAPE ) || trap_Key_IsDown( K_SPACE ) || trap_Key_IsDown( K_KP_INS ) ) {
-		cg.radioMenuKey = 0;
+		lastKey = 0;
 		cg.radioMenuPage = 0;
 		return;
 	}
 
-	for ( i = 0; i < 6; i++ ) {
-		if ( trap_Key_IsDown( '1' + i ) || trap_Key_IsDown( kpKeys[i] ) ) {
-			pressed = i + 1;
-			break;
+	if ( trap_Key_IsDown( '1' ) || trap_Key_IsDown( K_KP_END ) ) {
+		if ( lastKey == 1 ) {
+			return;
 		}
-	}
-
-	if ( !pressed ) {
-		cg.radioMenuKey = 0;
+		lastKey = 1;
+	} else if ( trap_Key_IsDown( '2' ) || trap_Key_IsDown( K_KP_DOWNARROW ) ) {
+		if ( lastKey == 2 ) {
+			return;
+		}
+		lastKey = 2;
+	} else if ( trap_Key_IsDown( '3' ) || trap_Key_IsDown( K_KP_PGDN ) ) {
+		if ( lastKey == 3 ) {
+			return;
+		}
+		lastKey = 3;
+	} else if ( trap_Key_IsDown( '4' ) || trap_Key_IsDown( K_KP_LEFTARROW ) ) {
+		if ( lastKey == 4 ) {
+			return;
+		}
+		lastKey = 4;
+	} else if ( trap_Key_IsDown( '5' ) || trap_Key_IsDown( K_KP_5 ) ) {
+		if ( lastKey == 5 ) {
+			return;
+		}
+		lastKey = 5;
+	} else if ( trap_Key_IsDown( '6' ) || trap_Key_IsDown( K_KP_RIGHTARROW ) ) {
+		if ( lastKey == 6 ) {
+			return;
+		}
+		lastKey = 6;
+	} else {
+		lastKey = 0;
 		return;
 	}
 
-	if ( pressed == cg.radioMenuKey ) {
-		return;
-	}
-	cg.radioMenuKey = pressed;
-
-	menu = &s_radioMenus[cg.radioMenuPage - 1];
-	if ( pressed <= menu->count ) {
-		radioMenuItem_t *item = &menu->items[pressed - 1];
-		if ( item->isSubmenu ) {
-			cg.radioMenuPage = item->nextPage;
+	if ( lastKey && lastKey <= s_radioMenus[menuIndex].count ) {
+		items = s_radioMenus[menuIndex].items;
+		if ( items[lastKey - 1].isSubmenu ) {
+			cg.radioMenuPage = items[lastKey - 1].nextPage;
 			cg.radioMenuTime = cg.time;
 		} else {
-			trap_SendConsoleCommand( item->cmd );
+			trap_SendConsoleCommand( items[lastKey - 1].cmd );
 			cg.radioMenuPage = 0;
 		}
 	}
@@ -4394,10 +4393,12 @@ static void CG_Draw2D( void ) {
 		CG_DrawVote();
 	}
 
-	if ( !cg.scoreBoardShowing && cg.radioMenuPage > 0 ) {
-		CG_RadioMenuPoll();
-		CG_DrawRadioMenu( cg.radioMenuPage );
-	} else if ( cg.radioMenuPage != 0 ) {
+	if ( !cg.scoreBoardShowing ) {
+		if ( cg.radioMenuPage > 0 ) {
+			CG_RadioMenuPoll();
+			CG_DrawRadioMenu( cg.radioMenuPage );
+		}
+	} else if ( cg.radioMenuPage ) {
 		cg.radioMenuPage = 0;
 	}
 

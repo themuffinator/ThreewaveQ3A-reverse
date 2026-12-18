@@ -254,6 +254,35 @@ static void CG_AutoRecord( qboolean start ) {
 	}
 }
 
+static void CG_ExecuteEventCommand( const char *eventName ) {
+	char buffer[256];
+
+	memset( buffer, 0, sizeof( buffer ) );
+	trap_Cvar_VariableStringBuffer( eventName, buffer, sizeof( buffer ) );
+	if ( strlen( buffer ) > 0 ) {
+		trap_SendConsoleCommand( va( "vstr %s;\n", eventName ) );
+		return;
+	}
+
+	if ( !strcmp( eventName, "event_droprune" ) ) {
+		trap_SendConsoleCommand( "cmd vsay_teamnl droprune \"^7Dropping ^2[^7$e^2]^7 at ^3[^7$l^3]\";\n" );
+	} else if ( !strcmp( eventName, "event_droparmor" ) ) {
+		trap_SendConsoleCommand( "cmd vsay_teamnl droparmor \"^7Dropping ^2[^7$i^2]^7 at ^3[^7$l^3]\";\n" );
+	} else if ( !strcmp( eventName, "event_dropammo" ) ) {
+		trap_SendConsoleCommand( "cmd vsay_teamnl dropammo \"^7Dropping ^2[^7$i^2]^7 at ^3[^7$l^3]\";\n" );
+	} else if ( !strcmp( eventName, "event_dropflag" ) ) {
+		trap_SendConsoleCommand( "cmd vsay_teamnl dropflag \"^7Dropping ^2[^7Flag^2]^7 at ^3[^7$l^3]\";\n" );
+	} else if ( !strcmp( eventName, "event_dropweapon" ) ) {
+		trap_SendConsoleCommand( "cmd vsay_teamnl dropweapon \"^7Dropping ^2[^7$i^2]^7 at ^3[^7$l^3]\";\n" );
+	} else if ( !strcmp( eventName, "event_gotquad" ) ) {
+		trap_SendConsoleCommand( "cmd vsay_teamnl gotquad \"^7Got quad damage ^3[^7$h^3-^7$a^3]^7 at ^3[^7$l^3]\";\n" );
+	} else if ( !strcmp( eventName, "event_gotflag" ) ) {
+		trap_SendConsoleCommand( "cmd vsay_teamnl ihaveflag \"^7Got flag ^3[^7$h^3-^7$a^3]^7 at ^3[^7$l^3]\";\n" );
+	} else if ( !strcmp( eventName, "event_seecarrier" ) ) {
+		trap_SendConsoleCommand( "cmd vsay_teamnl flagcarrierhere \"^7Flag carrier spotted at ^3[^7$l^3]\";\n" );
+	}
+}
+
 void CG_RemapPortalShader( int portalIndex ) {
 	portalInfo_t *p;
 
@@ -1303,11 +1332,12 @@ void CG_VoiceChatLocal( int mode, qboolean voiceOnly, int clientNum, int color, 
 	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
 		clientNum = 0;
 	}
-	ci = &cgs.clientinfo[clientNum];
 
 	if ( cg.radioIgnore[clientNum] ) {
 		return;
 	}
+
+	ci = &cgs.clientinfo[clientNum];
 
 	cgs.currentVoiceClient = clientNum;
 	voiceChatList = CG_VoiceChatListForClient( clientNum );

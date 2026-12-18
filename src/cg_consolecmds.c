@@ -46,6 +46,171 @@ void CG_TargetCommand_f( void ) {
 
 
 
+static void CG_Radio_f( void ) {
+	if ( !cg.radioMenuPage ) {
+		cg.radioMenuPage = 1;
+		cg.radioMenuTime = cg.time;
+	} else {
+		cg.radioMenuPage = 0;
+	}
+}
+
+static void CG_RadioIgnore_f( void ) {
+	char buf[8];
+	int clientNum;
+
+	trap_Args( buf, sizeof( buf ) );
+	clientNum = atoi( buf );
+	if ( clientNum >= 0 && clientNum < cgs.maxclients ) {
+		cg.radioIgnore[clientNum] = qtrue;
+	}
+}
+
+static void CG_RadioUnignore_f( void ) {
+	char buf[8];
+	int clientNum;
+
+	trap_Args( buf, sizeof( buf ) );
+	clientNum = atoi( buf );
+	if ( clientNum >= 0 && clientNum < cgs.maxclients ) {
+		cg.radioIgnore[clientNum] = qfalse;
+	}
+}
+
+static void CG_RadioIgnoreList_f( void ) {
+	int i;
+
+	CG_Printf( "Radio ignore list:\n" );
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		if ( cg.radioIgnore[i] ) {
+			CG_Printf( "(%i) %s\n", i, cgs.clientinfo[i].cleanName );
+		}
+	}
+}
+
+static void CG_RadioUnignoreAll_f( void ) {
+	int i;
+
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		cg.radioIgnore[i] = qfalse;
+	}
+}
+
+static void CG_FireWeapon_f( void ) {
+	int i = 1;
+	int weapon;
+	qboolean fired = qfalse;
+
+	if ( !cg.snap || ( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
+		return;
+	}
+
+	while ( !fired && ( weapon = atoi( CG_Argv( i++ ) ) ) ) {
+		if ( weapon > WP_NONE && weapon < WP_NUM_WEAPONS &&
+			 ( cg.snap->ps.stats[STAT_WEAPONS] & ( 1 << weapon ) ) &&
+			 cg.snap->ps.ammo[weapon] ) {
+			trap_SendConsoleCommand( va( "weapon %i; wait 2; +attack;", weapon ) );
+			fired = qtrue;
+		}
+	}
+}
+
+static void CG_StopFire_f( void ) {
+	trap_SendConsoleCommand( "-attack;" );
+}
+
+static void CG_StartRecording_f( void ) {
+	if ( cgs.recordingDemo ) {
+		return;
+	}
+	cgs.recordingDemo = qtrue;
+	trap_SendConsoleCommand( va( "stoprecord; g_synchronousClients 1; wait; record %s; wait; g_synchronousClients 0;\n", CG_BuildDemoName() ) );
+}
+
+static void CG_StopRecording_f( void ) {
+	trap_SendConsoleCommand( "stoprecord;\n" );
+	cgs.recordingDemo = qfalse;
+}
+
+static void CG_ExecuteEventItemCommand( const char *eventName, const char *itemName ) {
+	char buffer[256];
+
+	memset( buffer, 0, sizeof( buffer ) );
+	trap_Cvar_VariableStringBuffer( eventName, buffer, sizeof( buffer ) );
+	if ( strlen( buffer ) > 0 ) {
+		trap_SendConsoleCommand( va( "vstr %s;\n", eventName ) );
+		return;
+	}
+
+	if ( !strcmp( eventName, "event_megaavail" ) ) {
+		trap_SendConsoleCommand( va( "cmd vsay_teamnl megaavailable \"^2[^7%s^2]^7 available at ^3[^7$l^3]\";\n", itemName ) );
+	}
+	if ( !strcmp( eventName, "event_armoravail" ) ) {
+		trap_SendConsoleCommand( va( "cmd vsay_teamnl armoravailable \"^2[^7%s^2]^7 available at ^3[^7$l^3]\";\n", itemName ) );
+	}
+	if ( !strcmp( eventName, "event_runeavail" ) ) {
+		trap_SendConsoleCommand( va( "cmd vsay_teamnl techavailable \"^2[^7%s^2]^7 available at ^3[^7$l^3]\";\n", itemName ) );
+	}
+	if ( !strcmp( eventName, "event_itemavail" ) ) {
+		trap_SendConsoleCommand( va( "cmd vsay_teamnl itemavailable \"^2[^7%s^2]^7 available at ^3[^7$l^3]\";\n", itemName ) );
+	}
+}
+
+static void CG_ReportItem_f( void ) {
+	gitem_t *item;
+	centity_t *cent;
+	int i;
+	trace_t tr;
+	float dist;
+	float bestDist;
+	centity_t *bestCent;
+
+	bestCent = NULL;
+	bestDist = 1000000.0f;
+
+	for ( i = 0; i < cg.snap->numEntities; i++ ) {
+		cent = &cg_entities[cg.snap->entities[i].number];
+		if ( cent->currentState.eType != ET_ITEM || !cent->currentState.modelindex || ( cent->currentState.eFlags & EF_NODRAW ) ) {
+			continue;
+		}
+		item = &bg_itemlist[cent->currentState.modelindex];
+		if ( ( item->giType == IT_HEALTH && item->quantity > 40 ) ||
+			 ( item->giType == IT_ARMOR && item->quantity > 20 ) ||
+			 item->giType == IT_WEAPON ||
+			 item->giType == IT_AMMO ||
+			 item->giType == IT_HOLDABLE ||
+			 item->giType == IT_POWERUP ) {
+			CG_Trace( &tr, cg.predictedPlayerState.origin, NULL, NULL, cent->lerpOrigin, -1, CONTENTS_SOLID );
+			if ( tr.fraction == 1.0f ) {
+				dist = Distance( cg.predictedPlayerState.origin, cent->lerpOrigin );
+				if ( dist < bestDist ) {
+					bestDist = dist;
+					bestCent = cent;
+				}
+			}
+		}
+	}
+
+	if ( !bestCent ) {
+		return;
+	}
+
+	item = &bg_itemlist[bestCent->currentState.modelindex];
+	if ( !strcmp( item->classname, "item_health_mega" ) ) {
+		CG_ExecuteEventItemCommand( "event_megaavail", item->pickup_name );
+	} else if ( item->giType == IT_ARMOR && item->quantity > 10 ) {
+		CG_ExecuteEventItemCommand( "event_armoravail", item->pickup_name );
+	} else if ( item->giType == IT_POWERUP &&
+				( item->giTag == PW_STRENGTH || item->giTag == PW_HASTE_RUNE ||
+				  item->giTag == PW_REGEN_RUNE || item->giTag == PW_RESISTANCE ||
+				  item->giTag == PW_VAMPIRE || item->giTag == PW_GRAPPLE_RUNE ) ) {
+		CG_ExecuteEventItemCommand( "event_runeavail", item->pickup_name );
+	} else {
+		CG_ExecuteEventItemCommand( "event_itemavail", item->pickup_name );
+	}
+}
+
+
 /*
 =================
 CG_SizeUp_f
@@ -81,216 +246,6 @@ static void CG_Viewpos_f (void) {
 	CG_Printf ("(%i %i %i) : %i\n", (int)cg.refdef.vieworg[0],
 		(int)cg.refdef.vieworg[1], (int)cg.refdef.vieworg[2], 
 		(int)cg.refdefViewAngles[YAW]);
-}
-
-void CG_ExecuteEventCommand( const char *eventName ) {
-	char buffer[256];
-
-	if ( !eventName || !eventName[0] ) {
-		return;
-	}
-
-	memset( buffer, 0, sizeof( buffer ) );
-	trap_Cvar_VariableStringBuffer( eventName, buffer, sizeof( buffer ) );
-	if ( buffer[0] ) {
-		trap_SendConsoleCommand( va( "vstr %s;\n", eventName ) );
-		return;
-	}
-
-	if ( !Q_stricmp( eventName, "event_droprune" ) ) {
-		trap_SendConsoleCommand( "cmd vsay_teamnl droprune \"^7Dropping ^2[^7$e^2]^7 at ^3[^7$l^3]\";\n" );
-	} else if ( !Q_stricmp( eventName, "event_droparmor" ) ) {
-		trap_SendConsoleCommand( "cmd vsay_teamnl droparmor \"^7Dropping ^2[^7$i^2]^7 at ^3[^7$l^3]\";\n" );
-	} else if ( !Q_stricmp( eventName, "event_dropammo" ) ) {
-		trap_SendConsoleCommand( "cmd vsay_teamnl dropammo \"^7Dropping ^2[^7$i^2]^7 at ^3[^7$l^3]\";\n" );
-	} else if ( !Q_stricmp( eventName, "event_dropflag" ) ) {
-		trap_SendConsoleCommand( "cmd vsay_teamnl dropflag \"^7Dropping ^2[^7Flag^2]^7 at ^3[^7$l^3]\";\n" );
-	} else if ( !Q_stricmp( eventName, "event_dropweapon" ) ) {
-		trap_SendConsoleCommand( "cmd vsay_teamnl dropweapon \"^7Dropping ^2[^7$i^2]^7 at ^3[^7$l^3]\";\n" );
-	} else if ( !Q_stricmp( eventName, "event_gotquad" ) ) {
-		trap_SendConsoleCommand( "cmd vsay_teamnl gotquad \"^7Got quad damage ^3[^7$h^3-^7$a^3]^7 at ^3[^7$l^3]\";\n" );
-	} else if ( !Q_stricmp( eventName, "event_gotflag" ) ) {
-		trap_SendConsoleCommand( "cmd vsay_teamnl ihaveflag \"^7Got flag ^3[^7$h^3-^7$a^3]^7 at ^3[^7$l^3]\";\n" );
-	} else if ( !Q_stricmp( eventName, "event_seecarrier" ) ) {
-		trap_SendConsoleCommand( "cmd vsay_teamnl flagcarrierhere \"^7Flag carrier spotted at ^3[^7$l^3]\";\n" );
-	}
-}
-
-void CG_ExecuteEventItemCommand( const char *eventName, const char *itemName ) {
-	char buffer[256];
-
-	if ( !eventName || !eventName[0] ) {
-		return;
-	}
-
-	memset( buffer, 0, sizeof( buffer ) );
-	trap_Cvar_VariableStringBuffer( eventName, buffer, sizeof( buffer ) );
-	if ( buffer[0] ) {
-		trap_SendConsoleCommand( va( "vstr %s;\n", eventName ) );
-		return;
-	}
-
-	if ( !itemName ) {
-		itemName = "";
-	}
-
-	if ( !Q_stricmp( eventName, "event_megaavail" ) ) {
-		trap_SendConsoleCommand( va( "cmd vsay_teamnl megaavailable \"^2[^7%s^2]^7 available at ^3[^7$l^3]\";\n", itemName ) );
-	} else if ( !Q_stricmp( eventName, "event_armoravail" ) ) {
-		trap_SendConsoleCommand( va( "cmd vsay_teamnl armoravailable \"^2[^7%s^2]^7 available at ^3[^7$l^3]\";\n", itemName ) );
-	} else if ( !Q_stricmp( eventName, "event_runeavail" ) ) {
-		trap_SendConsoleCommand( va( "cmd vsay_teamnl techavailable \"^2[^7%s^2]^7 available at ^3[^7$l^3]\";\n", itemName ) );
-	} else if ( !Q_stricmp( eventName, "event_itemavail" ) ) {
-		trap_SendConsoleCommand( va( "cmd vsay_teamnl itemavailable \"^2[^7%s^2]^7 available at ^3[^7$l^3]\";\n", itemName ) );
-	}
-}
-
-static void CG_Radio_f( void ) {
-	CG_RadioMenuToggle();
-}
-
-static void CG_RadioIgnore_f( void ) {
-	char buf[8];
-	int clientNum;
-
-	trap_Args( buf, sizeof( buf ) );
-	clientNum = atoi( buf );
-	if ( clientNum < 0 || clientNum >= cgs.maxclients ) {
-		return;
-	}
-
-	cg.radioIgnore[clientNum] = qtrue;
-}
-
-static void CG_RadioUnignore_f( void ) {
-	char buf[8];
-	int clientNum;
-
-	trap_Args( buf, sizeof( buf ) );
-	clientNum = atoi( buf );
-	if ( clientNum < 0 || clientNum >= cgs.maxclients ) {
-		return;
-	}
-
-	cg.radioIgnore[clientNum] = qfalse;
-}
-
-static void CG_RadioIgnoreList_f( void ) {
-	int i;
-
-	CG_Printf( "Radio ignore list:\n" );
-	for ( i = 0; i < MAX_CLIENTS; i++ ) {
-		if ( cg.radioIgnore[i] ) {
-			CG_Printf( "(%i) %s\n", i, cgs.clientinfo[i].cleanName );
-		}
-	}
-}
-
-static void CG_RadioUnignoreAll_f( void ) {
-	int i;
-
-	for ( i = 0; i < MAX_CLIENTS; i++ ) {
-		cg.radioIgnore[i] = qfalse;
-	}
-}
-
-static void CG_ReportItem_f( void ) {
-	int i;
-	float bestDist = 1000000.0f;
-	gitem_t *bestItem = NULL;
-
-	for ( i = 0; i < cg.snap->numEntities; i++ ) {
-		centity_t *cent = &cg_entities[cg.snap->entities[i].number];
-		entityState_t *es = &cent->currentState;
-		gitem_t *item;
-		trace_t tr;
-		float dist;
-
-		if ( es->eType != ET_ITEM || !es->modelindex || ( es->eFlags & EF_NODRAW ) ) {
-			continue;
-		}
-		item = &bg_itemlist[es->modelindex];
-		if ( !( ( item->giType == IT_HEALTH && item->quantity > 40 ) ||
-				( item->giType == IT_ARMOR && item->quantity > 20 ) ||
-				item->giType == IT_WEAPON ||
-				item->giType == IT_AMMO ||
-				item->giType == IT_HOLDABLE ||
-				item->giType == IT_POWERUP ) ) {
-			continue;
-		}
-
-		CG_Trace( &tr, cg.predictedPlayerState.origin, NULL, NULL, cent->lerpOrigin, -1, CONTENTS_SOLID );
-		if ( tr.fraction != 1.0f ) {
-			continue;
-		}
-
-		dist = Distance( cg.predictedPlayerState.origin, cent->lerpOrigin );
-		if ( dist < bestDist ) {
-			bestDist = dist;
-			bestItem = item;
-		}
-	}
-
-	if ( !bestItem ) {
-		return;
-	}
-
-	if ( !Q_stricmp( bestItem->classname, "item_health_mega" ) ) {
-		CG_ExecuteEventItemCommand( "event_megaavail", bestItem->pickup_name );
-	} else if ( bestItem->giType == IT_ARMOR && bestItem->quantity > 10 ) {
-		CG_ExecuteEventItemCommand( "event_armoravail", bestItem->pickup_name );
-	} else if ( bestItem->giType == IT_POWERUP &&
-				( bestItem->giTag == PW_STRENGTH || bestItem->giTag == PW_RESISTANCE ||
-				  bestItem->giTag == PW_HASTE_RUNE || bestItem->giTag == PW_REGEN_RUNE ||
-				  bestItem->giTag == PW_VAMPIRE || bestItem->giTag == PW_GRAPPLE_RUNE ) ) {
-		CG_ExecuteEventItemCommand( "event_runeavail", bestItem->pickup_name );
-	} else {
-		CG_ExecuteEventItemCommand( "event_itemavail", bestItem->pickup_name );
-	}
-}
-
-static void CG_StartRecording_f( void ) {
-	if ( cgs.recordingDemo ) {
-		return;
-	}
-	cgs.recordingDemo = qtrue;
-	trap_SendConsoleCommand( va( "stoprecord; g_synchronousClients 1; wait; record %s; wait; g_synchronousClients 0;\n", CG_BuildDemoName() ) );
-}
-
-static void CG_StopRecording_f( void ) {
-	trap_SendConsoleCommand( "stoprecord;\n" );
-	cgs.recordingDemo = qfalse;
-}
-
-static void CG_FireWeapon_f( void ) {
-	int i = 1;
-	int weapon;
-	qboolean fired = qfalse;
-
-	if ( !cg.snap ) {
-		return;
-	}
-	if ( cg.snap->ps.pm_flags & PMF_FOLLOW ) {
-		return;
-	}
-
-	while ( !fired && ( weapon = atoi( CG_Argv( i++ ) ) ) ) {
-		if ( weapon <= WP_NONE || weapon >= WP_NUM_WEAPONS ) {
-			continue;
-		}
-		if ( !( cg.snap->ps.stats[STAT_WEAPONS] & ( 1 << weapon ) ) ) {
-			continue;
-		}
-		if ( !cg.snap->ps.ammo[weapon] ) {
-			continue;
-		}
-		trap_SendConsoleCommand( va( "weapon %i; wait 2; +attack;", weapon ) );
-		fired = qtrue;
-	}
-}
-
-static void CG_StopFire_f( void ) {
-	trap_SendConsoleCommand( "-attack;" );
 }
 
 
@@ -676,21 +631,11 @@ static consoleCommand_t	commands[] = {
 	{ "weapprev", CG_PrevWeapon_f },
 	{ "weaplast", CG_LastWeapon_f },
 	{ "weapon", CG_Weapon_f },
-	{ "+fire", CG_FireWeapon_f },
-	{ "-fire", CG_StopFire_f },
 	{ "tell_target", CG_TellTarget_f },
 	{ "tell_attacker", CG_TellAttacker_f },
 	{ "vtell_target", CG_VoiceTellTarget_f },
 	{ "vtell_attacker", CG_VoiceTellAttacker_f },
 	{ "tcmd", CG_TargetCommand_f },
-	{ "radio", CG_Radio_f },
-	{ "radio_ignore", CG_RadioIgnore_f },
-	{ "radio_unignore", CG_RadioUnignore_f },
-	{ "radio_ignorelist", CG_RadioIgnoreList_f },
-	{ "radio_unignoreall", CG_RadioUnignoreAll_f },
-	{ "reportItem", CG_ReportItem_f },
-	{ "startrecording", CG_StartRecording_f },
-	{ "stoprecording", CG_StopRecording_f },
 #ifdef MISSIONPACK
 	{ "loadhud", CG_LoadHud_f },
 	{ "nextTeamMember", CG_NextTeamMember_f },
@@ -719,7 +664,17 @@ static consoleCommand_t	commands[] = {
 #endif
 	{ "startOrbit", CG_StartOrbit_f },
 	//{ "camera", CG_Camera_f },
-	{ "loaddeferred", CG_LoadDeferredPlayers }	
+	{ "loaddeferred", CG_LoadDeferredPlayers },
+	{ "radio", CG_Radio_f },
+	{ "radio_ignore", CG_RadioIgnore_f },
+	{ "radio_unignore", CG_RadioUnignore_f },
+	{ "radio_ignorelist", CG_RadioIgnoreList_f },
+	{ "radio_unignoreall", CG_RadioUnignoreAll_f },
+	{ "+fire", CG_FireWeapon_f },
+	{ "-fire", CG_StopFire_f },
+	{ "startrecording", CG_StartRecording_f },
+	{ "stoprecording", CG_StopRecording_f },
+	{ "reportItem", CG_ReportItem_f }
 };
 
 
