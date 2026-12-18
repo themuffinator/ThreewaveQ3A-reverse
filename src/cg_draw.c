@@ -52,7 +52,7 @@ static void CG_DrawPortalChampion( void ) {
 	gold[2] = 0.0f;
 	gold[3] = 1.0f;
 
-	for ( i = 0; i < 64 && i < MAX_PORTALS; i++ ) {
+	for ( i = 0; i < 64; i++ ) {
 		if ( !strcmp( Q_strupr( portals[i].mapName ), Q_strupr( cg.portalChampion ) ) ) {
 			p = &portals[i];
 			if ( !strcmp( p->longName, "none" ) ) {
@@ -68,7 +68,11 @@ static void CG_DrawPortalChampion( void ) {
 				}
 			}
 
-			plural = ( p->votes == 1 ) ? '\0' : 's';
+			if ( p->votes == 1 ) {
+				plural = '\0';
+			} else {
+				plural = 's';
+			}
 
 			CG_DrawStringExt( 512, 310, title, gold, qfalse, qfalse, 6, 6, 0 );
 			CG_DrawStringExt( 512, 317, va( "Winner with %i vote%c", p->votes, plural ),
@@ -136,65 +140,6 @@ static void CG_DrawField( int x, int y, int width, int value ) {
 
 		CG_DrawPic( x, y, CHAR_WIDTH, CHAR_HEIGHT, cgs.media.numberShaders[frame] );
 		x += CHAR_WIDTH;
-		ptr++;
-		l--;
-	}
-}
-
-/*
-==============
-CG_DrawFieldSize
-==============
-*/
-void CG_DrawFieldSize( int x, int y, int width, int value, int charWidth, int charHeight ) {
-	char	num[16], *ptr;
-	int		l;
-	int		frame;
-
-	if ( width < 1 ) {
-		return;
-	}
-
-	if ( width > 5 ) {
-		width = 5;
-	}
-
-	switch ( width ) {
-	case 1:
-		value = value > 9 ? 9 : value;
-		value = value < 0 ? 0 : value;
-		break;
-	case 2:
-		value = value > 99 ? 99 : value;
-		value = value < -9 ? -9 : value;
-		break;
-	case 3:
-		value = value > 999 ? 999 : value;
-		value = value < -99 ? -99 : value;
-		break;
-	case 4:
-		value = value > 9999 ? 9999 : value;
-		value = value < -999 ? -999 : value;
-		break;
-	}
-
-	Com_sprintf( num, sizeof( num ), "%i", value );
-	l = strlen( num );
-	if ( l > width ) {
-		l = width;
-	}
-	x += 2 + charWidth * ( width - l );
-
-	ptr = num;
-	while ( *ptr && l ) {
-		if ( *ptr == '-' ) {
-			frame = STAT_MINUS;
-		} else {
-			frame = *ptr - '0';
-		}
-
-		CG_DrawPic( x, y, charWidth, charHeight, cgs.media.numberShaders[frame] );
-		x += charWidth;
 		ptr++;
 		l--;
 	}
@@ -629,12 +574,16 @@ static void CG_DrawStatusBar( void ) {
 	if ( value > 0 ) {
 		qhandle_t icon = cgs.media.armorIcon;
 		if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
-			if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_GREEN ) {
+			switch ( ps->stats[STAT_ARMOR_TYPE] ) {
+			case ARMOR_GREEN:
 				icon = cgs.media.greenArmorIcon;
-			} else if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_RED ) {
+				break;
+			case ARMOR_RED:
 				icon = cgs.media.redArmorIcon;
-			} else {
+				break;
+			default:
 				icon = cgs.media.armorIcon;
+				break;
 			}
 		}
 		trap_R_SetColor( colors[0] );
@@ -654,6 +603,12 @@ Retail Threewave flag status widget (carrier name / dropped location + icon)
 ================
 */
 static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
+	qhandle_t	cm;
+	float		len;
+	vec3_t		origin, angles;
+	vec3_t		mins, maxs;
+	qhandle_t	handle;
+
 	if ( cgs.gametype <= GT_TEAM || cgs.gametype == GT_PORTAL || cgs.gametype == GT_ARENA ) {
 		return;
 	}
@@ -667,60 +622,64 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 	if ( cg_oldFlagStatus.integer ) {
 		if ( team == TEAM_RED ) {
 			if ( cgs.redflag == 1 ) {
-				vec4_t bg;
-				clientInfo_t *ci = NULL;
-				int i, len;
-				int bx, by, bw, bh;
+				int				i;
+				clientInfo_t	*ci;
+				int				bx = 0;
+				int				by = 0;
+				int				bw = 0;
+				int				bh = 0;
+				vec4_t			bg;
+				int				len;
 
 				bg[0] = colorLtRed[0];
 				bg[1] = colorLtRed[1];
 				bg[2] = colorLtRed[2];
 				bg[3] = 0.33f;
 
-				if ( cgs.redFlagCarrier >= 0 && cgs.redFlagCarrier < MAX_CLIENTS ) {
-					ci = &cgs.clientinfo[cgs.redFlagCarrier];
-				}
-				if ( !ci || !strlen( ci->name ) ) {
+				ci = &cgs.clientinfo[cgs.redFlagCarrier];
+				if ( !strlen( ci->name ) ) {
 					for ( i = 0; i < cgs.maxclients; i++ ) {
 						ci = &cgs.clientinfo[i];
-						if ( ci->infoValid && ( ci->powerups & ( 1 << PW_REDFLAG ) ) ) {
-							cgs.redFlagCarrier = i;
-							break;
+						if ( ci->infoValid ) {
+							if ( ci->powerups & ( 1 << PW_REDFLAG ) ) {
+								cgs.redFlagCarrier = i;
+								break;
+							}
 						}
-					}
-					if ( cgs.redFlagCarrier >= 0 && cgs.redFlagCarrier < MAX_CLIENTS ) {
-						ci = &cgs.clientinfo[cgs.redFlagCarrier];
 					}
 				}
-				if ( ci ) {
-					len = CG_DrawStrlen( ci->name );
-					if ( len > 0 ) {
-						if ( len > 12 ) {
-							len = 12;
-						}
-						bx = 560 - 6 * len;
-						by = 418;
-						bw = 6 * len + 10;
-						bh = 8;
-						CG_FillRect( bx, by, bw, bh, bg );
-						CG_DrawStringExt( bx + 1, by + 1, ci->name, colorWhite, qfalse, qfalse, 6, 6, 12 );
+				len = CG_DrawStrlen( ci->name );
+				if ( len > 0 ) {
+					if ( len > 12 ) {
+						len = 12;
 					}
+					bx = 560 - 6 * len;
+					by = 418;
+					bw = 6 * len + 10;
+					bh = 8;
+					CG_FillRect( bx, by, bw, bh, bg );
+					CG_DrawStringExt( bx + 1, by + 1, ci->name, colorWhite, qfalse, qfalse, 6, 6, 12 );
 				}
 			}
 			if ( cgs.redflag == 2 ) {
-				const char *loc = CG_ConfigString( CS_LOCATIONS + cgs.redFlagLoc );
-				int len = CG_DrawStrlen( loc );
-				if ( len > 0 && cgs.redFlagLoc != 0 ) {
-					vec4_t bg;
-					int bx = 560 - 6 * len;
-					int by = 418;
-					int bw = 6 * len + 10;
-					int bh = 8;
+				int			bx = 0;
+				int			by = 0;
+				int			bw = 0;
+				int			bh = 0;
+				const char	*loc = CG_ConfigString( CS_LOCATIONS + cgs.redFlagLoc );
+				vec4_t		bg;
+				int			len;
 
-					bg[0] = colorLtRed[0];
-					bg[1] = colorLtRed[1];
-					bg[2] = colorLtRed[2];
-					bg[3] = 0.33f;
+				bg[0] = colorLtRed[0];
+				bg[1] = colorLtRed[1];
+				bg[2] = colorLtRed[2];
+				bg[3] = 0.33f;
+				len = CG_DrawStrlen( loc );
+				if ( len > 0 && cgs.redFlagLoc != 0 ) {
+					bx = 560 - 6 * len;
+					by = 418;
+					bw = 6 * len + 10;
+					bh = 8;
 					CG_FillRect( bx, by, bw, bh, bg );
 					CG_DrawStringExt( bx + 1, by + 1, loc, colorWhite, qfalse, qfalse, 6, 6, 128 );
 				}
@@ -732,60 +691,61 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 			}
 		} else if ( team == TEAM_BLUE ) {
 			if ( cgs.blueflag == 1 ) {
-				vec4_t bg;
-				clientInfo_t *ci = NULL;
-				int i, len;
-				int bx, by, bw, bh;
+				int				i;
+				clientInfo_t	*ci;
+				int				len;
+				vec4_t			bg;
+				int				bx, by, bw, bh;
 
 				bg[0] = colorLtBlue[0];
 				bg[1] = colorLtBlue[1];
 				bg[2] = colorLtBlue[2];
 				bg[3] = 0.33f;
 
-				if ( cgs.blueFlagCarrier >= 0 && cgs.blueFlagCarrier < MAX_CLIENTS ) {
-					ci = &cgs.clientinfo[cgs.blueFlagCarrier];
-				}
-				if ( !ci || !strlen( ci->name ) ) {
+				ci = &cgs.clientinfo[cgs.blueFlagCarrier];
+				if ( !strlen( ci->name ) ) {
 					for ( i = 0; i < cgs.maxclients; i++ ) {
 						ci = &cgs.clientinfo[i];
-						if ( ci->infoValid && ( ci->powerups & ( 1 << PW_BLUEFLAG ) ) ) {
-							cgs.blueFlagCarrier = i;
-							break;
+						if ( ci->infoValid ) {
+							if ( ci->powerups & ( 1 << PW_BLUEFLAG ) ) {
+								cgs.blueFlagCarrier = i;
+								break;
+							}
 						}
 					}
-					if ( cgs.blueFlagCarrier >= 0 && cgs.blueFlagCarrier < MAX_CLIENTS ) {
-						ci = &cgs.clientinfo[cgs.blueFlagCarrier];
-					}
 				}
-				if ( ci ) {
-					len = CG_DrawStrlen( ci->name );
-					if ( len > 12 ) {
-						len = 12;
-					}
-					if ( len > 0 ) {
-						bx = 560 - 6 * len;
-						by = 427;
-						bw = 6 * len + 50;
-						bh = 8;
-						CG_FillRect( bx, by, bw, bh, bg );
-						CG_DrawStringExt( bx + 1, by + 1, ci->name, colorWhite, qfalse, qfalse, 6, 6, 12 );
-					}
+				len = CG_DrawStrlen( ci->name );
+				if ( len > 12 ) {
+					len = 12;
+				}
+				if ( len > 0 ) {
+					bx = 560 - 6 * len;
+					by = 427;
+					bw = 6 * len + 50;
+					bh = 8;
+					CG_FillRect( bx, by, bw, bh, bg );
+					CG_DrawStringExt( bx + 1, by + 1, ci->name, colorWhite, qfalse, qfalse, 6, 6, 12 );
 				}
 			}
 			if ( cgs.blueflag == 2 ) {
-				const char *loc = CG_ConfigString( CS_LOCATIONS + cgs.blueFlagLoc );
-				int len = CG_DrawStrlen( loc );
-				if ( len > 0 && cgs.blueFlagLoc != 0 ) {
-					vec4_t bg;
-					int bx = 560 - 6 * len;
-					int by = 427;
-					int bw = 6 * len + 50;
-					int bh = 8;
+				int			bx = 0;
+				int			by = 0;
+				int			bw = 0;
+				int			bh = 0;
+				const char	*loc = CG_ConfigString( CS_LOCATIONS + cgs.blueFlagLoc );
+				vec4_t		bg;
+				int			len;
 
-					bg[0] = colorLtBlue[0];
-					bg[1] = colorLtBlue[1];
-					bg[2] = colorLtBlue[2];
-					bg[3] = 0.33f;
+				bg[0] = colorLtBlue[0];
+				bg[1] = colorLtBlue[1];
+				bg[2] = colorLtBlue[2];
+				bg[3] = 0.33f;
+				len = CG_DrawStrlen( loc );
+				if ( len > 0 && cgs.blueFlagLoc != 0 ) {
+					bx = 560 - 6 * len;
+					by = 427;
+					bw = 6 * len + 50;
+					bh = 8;
 					CG_FillRect( bx, by, bw, bh, bg );
 					CG_DrawStringExt( bx + 1, by + 1, loc, colorWhite, qfalse, qfalse, 6, 6, 128 );
 				}
@@ -797,74 +757,92 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 			}
 		} else if ( team == TEAM_FREE ) {
 			if ( cgs.flagStatus == 2 || cgs.flagStatus == 3 ) {
-				vec4_t bg;
-				clientInfo_t *ci = NULL;
-				int i, len;
-				int bx = 0, by = 0, bw = 0, bh = 0;
+				int				bx = 0;
+				int				by = 0;
+				int				bw = 0;
+				int				bh = 0;
+				clientInfo_t	*ci;
+				int				i;
+				int				len;
+				vec4_t			bg;
 
-				bg[0] = 1.0f;
-				bg[1] = 1.0f;
-				bg[2] = 1.0f;
+				bg[0] = colorWhite[0];
+				bg[1] = colorWhite[1];
+				bg[2] = colorWhite[2];
 				bg[3] = 0.33f;
 
-				if ( cgs.neutralFlagCarrier >= 0 && cgs.neutralFlagCarrier < MAX_CLIENTS ) {
-					ci = &cgs.clientinfo[cgs.neutralFlagCarrier];
-				}
-				if ( !ci || !strlen( ci->name ) ) {
+				ci = &cgs.clientinfo[cgs.neutralFlagCarrier];
+				if ( !strlen( ci->name ) ) {
 					for ( i = 0; i < cgs.maxclients; i++ ) {
 						ci = &cgs.clientinfo[i];
-						if ( ci->infoValid && ( ci->powerups & ( 1 << PW_NEUTRALFLAG ) ) ) {
-							cgs.neutralFlagCarrier = i;
-							break;
+						if ( ci->infoValid ) {
+							if ( ci->powerups & ( 1 << PW_NEUTRALFLAG ) ) {
+								cgs.neutralFlagCarrier = i;
+								break;
+							}
 						}
-					}
-					if ( cgs.neutralFlagCarrier >= 0 && cgs.neutralFlagCarrier < MAX_CLIENTS ) {
-						ci = &cgs.clientinfo[cgs.neutralFlagCarrier];
 					}
 				}
-				if ( ci ) {
-					len = CG_DrawStrlen( ci->name );
-					if ( len > 12 ) {
-						len = 12;
+				len = CG_DrawStrlen( ci->name );
+				if ( len > 12 ) {
+					len = 12;
+				}
+				if ( len > 0 ) {
+					if ( ci->team == TEAM_RED ) {
+						bx = 560 - 6 * len;
+						by = 418;
+						bw = 6 * len + 10;
+						bh = 8;
 					}
-					if ( len > 0 ) {
-						if ( ci->team == TEAM_RED ) {
-							bx = 560 - 6 * len;
-							by = 418;
-							bw = 6 * len + 10;
-							bh = 8;
-						}
-						if ( ci->team == TEAM_BLUE ) {
-							bx = 560 - 6 * len;
-							by = 427;
-							bw = 6 * len + 50;
-							bh = 8;
-						}
-						CG_FillRect( bx, by, bw, bh, bg );
-						CG_DrawStringExt( bx + 1, by + 1, ci->name, colorYellow, qfalse, qfalse, 6, 6, 12 );
+					if ( ci->team == TEAM_BLUE ) {
+						bx = 560 - 6 * len;
+						by = 427;
+						bw = 6 * len + 50;
+						bh = 8;
 					}
+					CG_FillRect( bx, by, bw, bh, bg );
+					CG_DrawStringExt( bx + 1, by + 1, ci->name, colorYellow, qfalse, qfalse, 6, 6, 12 );
 				}
 			}
 			if ( cgs.flagStatus == 4 ) {
-				const char *loc = CG_ConfigString( CS_LOCATIONS + cgs.redFlagLoc );
-				int len = CG_DrawStrlen( loc );
-				if ( len > 0 && cgs.redFlagLoc != 0 ) {
-					vec4_t bg;
-					int bx = 560 - 6 * len;
-					int by = 427;
-					int bw = 6 * len + 30;
-					int bh = 8;
+				int			bx = 0;
+				int			by = 0;
+				int			bw = 0;
+				int			bh = 0;
+				const char	*loc = CG_ConfigString( CS_LOCATIONS + cgs.redFlagLoc );
+				vec4_t		bg;
+				int			len;
 
-					bg[0] = 1.0f;
-					bg[1] = 1.0f;
-					bg[2] = 1.0f;
-					bg[3] = 0.33f;
+				bg[0] = colorWhite[0];
+				bg[1] = colorWhite[1];
+				bg[2] = colorWhite[2];
+				bg[3] = 0.33f;
+				len = CG_DrawStrlen( loc );
+				if ( len > 0 && cgs.redFlagLoc != 0 ) {
+					bx = 560 - 6 * len;
+					by = 427;
+					bw = 6 * len + 30;
+					bh = 8;
 					CG_FillRect( bx, by, bw, bh, bg );
 					CG_DrawStringExt( bx + 1, by + 1, loc, colorYellow, qfalse, qfalse, 6, 6, 128 );
 				}
 			}
 			if ( cgs.flagStatus != 0 ) {
-				int iconIdx = ( cgs.flagStatus == 2 || cgs.flagStatus == 3 ) ? 1 : 2;
+				int iconIdx;
+				switch ( cgs.flagStatus ) {
+				case 2:
+					iconIdx = 1;
+					break;
+				case 3:
+					iconIdx = 1;
+					break;
+				case 4:
+					iconIdx = 2;
+					break;
+				default:
+					iconIdx = 2;
+					break;
+				}
 				trap_R_SetColor( colorWhite );
 				CG_DrawPic( x - 4, y, w - 6, h - 3, cgs.media.flagIconShaders[iconIdx] );
 				trap_R_SetColor( NULL );
@@ -875,12 +853,9 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 
 	// 3D or 2D classic icon mode when cg_oldFlagStatus == 0
 	if ( cg_draw3dIcons.integer ) {
-		vec3_t	angles, origin, mins, maxs;
-		float	len;
-		qhandle_t handle;
-
 		VectorClear( angles );
-		trap_R_ModelBounds( cgs.media.redFlagModel, mins, maxs );
+		cm = cgs.media.redFlagModel;
+		trap_R_ModelBounds( cm, mins, maxs );
 		origin[2] = -0.5f * ( mins[2] + maxs[2] );
 		origin[1] = 0.5f * ( mins[1] + maxs[1] );
 		len = 0.5f * ( maxs[2] - mins[2] );
@@ -964,6 +939,65 @@ static void CG_DrawThreewaveStatusBarHead( float x ) {
 }
 
 /*
+==============
+CG_DrawFieldSize
+==============
+*/
+void CG_DrawFieldSize( int x, int y, int width, int value, int charWidth, int charHeight ) {
+	char	num[16], *ptr;
+	int		l;
+	int		frame;
+
+	if ( width < 1 ) {
+		return;
+	}
+
+	if ( width > 5 ) {
+		width = 5;
+	}
+
+	switch ( width ) {
+	case 1:
+		value = value > 9 ? 9 : value;
+		value = value < 0 ? 0 : value;
+		break;
+	case 2:
+		value = value > 99 ? 99 : value;
+		value = value < -9 ? -9 : value;
+		break;
+	case 3:
+		value = value > 999 ? 999 : value;
+		value = value < -99 ? -99 : value;
+		break;
+	case 4:
+		value = value > 9999 ? 9999 : value;
+		value = value < -999 ? -999 : value;
+		break;
+	}
+
+	Com_sprintf( num, sizeof( num ), "%i", value );
+	l = strlen( num );
+	if ( l > width ) {
+		l = width;
+	}
+	x += 2 + charWidth * ( width - l );
+
+	ptr = num;
+	while ( *ptr && l ) {
+		if ( *ptr == '-' ) {
+			frame = STAT_MINUS;
+		} else {
+			frame = *ptr - '0';
+		}
+
+		CG_DrawPic( x, y, charWidth, charHeight, cgs.media.numberShaders[frame] );
+		x += charWidth;
+		ptr++;
+		l--;
+	}
+}
+
+/*
 ================
 CG_DrawThreewavePowerups
 
@@ -971,25 +1005,33 @@ Draws Portal coin count or active powerups in the Threewave HUD bar
 ================
 */
 static float CG_DrawThreewavePowerups( void ) {
+	int				hasCoins;
+	int				twoCols;
+	vec3_t			origin;
+	vec3_t			angles;
+	int				color;
+	qhandle_t		h;
+	float			f;
+	float			size;
+	int				x;
+	gitem_t			*item;
+	int				y;
+	float			scale;
+	playerState_t	*ps;
+	int				i;
+	int				t;
+	int				active;
+	int				j;
 	int				sorted[MAX_POWERUPS];
 	int				sortedTime[MAX_POWERUPS];
-	int				i, j, k;
-	int				active;
-	playerState_t	*ps;
-	int				t;
-	gitem_t			*item;
-	int				x, y;
-	int				color;
-	float			size;
-	float			scale;
-	float			f;
-	vec3_t			angles, origin;
+	int				k;
 	static float	colors[2][4] = {
 		{ 0.2f, 1.0f, 0.2f, 1.0f },
 		{ 1.0f, 0.2f, 0.2f, 1.0f }
 	};
 
 	y = 0;
+	hasCoins = 0;
 	VectorClear( angles );
 	origin[0] = 90;
 	origin[1] = 0;
@@ -1004,21 +1046,25 @@ static float CG_DrawThreewavePowerups( void ) {
 	// Portal coin counter
 	if ( ps->stats[STAT_COINS] >= 0 ) {
 		int coinItemNum = 48;	// item_coin_medium
+		hasCoins = 1;
+		item = &bg_itemlist[coinItemNum];
 		x = 125;
 		y = 450;
-		scale = 0.714286f;
+		scale = 25.0f / 35.0f;
 
 		trap_R_SetColor( colorWhite );
 		CG_DrawFieldSize( (int)( x + 35.0f * scale ), y + 2, 4, ps->stats[STAT_COINS],
-			(int)( 21.3333f * scale ), (int)( 32.0f * scale ) );
+			(int)( ( 32.0f / 1.5f ) * scale ), (int)( 32.0f * scale ) );
 		trap_R_SetColor( NULL );
 
 		size = 35.0f * scale;
 		if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
-			CG_DrawPic( (float)x, (float)y, size, size, cg_items[coinItemNum].icon );
+			h = cg_items[coinItemNum].icon;
+			CG_DrawPic( (float)x, (float)y, size, size, h );
 		} else {
+			h = cg_items[coinItemNum].models[0];
 			CG_Draw3DModel( (float)( x - 15 ), (float)( y - 25 ), size + 30.0f, size + 30.0f,
-				cg_items[coinItemNum].models[0], 0, origin, angles, -1 );
+				h, 0, origin, angles, -1 );
 		}
 		return (float)y;
 	}
@@ -1048,67 +1094,76 @@ static float CG_DrawThreewavePowerups( void ) {
 		active++;
 	}
 
-	x = 125;
-	for ( i = 0; i < active; i++ ) {
-		int itemIdx;
+	twoCols = 0;
+	if ( active > 2 ) {
+		twoCols = 1;
+	}
+	if ( !twoCols ) {
+		x = 125;
+	} else {
+		x = 125;
+	}
 
+	for ( i = 0; i < active; i++ ) {
 		item = BG_FindItemForPowerup( sorted[i] );
 		if ( i == 3 ) {
 			x += 30;
 			y = 478;
 		}
-		if ( !item ) {
-			continue;
-		}
+		if ( item ) {
+			int itemIdx;
 
-		switch ( sorted[i] ) {
-		case PW_QUAD:		itemIdx = 31; break;
-		case PW_BATTLESUIT:	itemIdx = 32; break;
-		case PW_HASTE:		itemIdx = 33; break;
-		case PW_INVIS:		itemIdx = 34; break;
-		case PW_REGEN:		itemIdx = 35; break;
-		case PW_FLIGHT:		itemIdx = 36; break;
-		default:			itemIdx = 31; break;
-		}
+			switch ( sorted[i] ) {
+			case PW_QUAD:		itemIdx = 31; break;
+			case PW_BATTLESUIT:	itemIdx = 32; break;
+			case PW_HASTE:		itemIdx = 33; break;
+			case PW_INVIS:		itemIdx = 34; break;
+			case PW_REGEN:		itemIdx = 35; break;
+			case PW_FLIGHT:		itemIdx = 36; break;
+			case PW_SILLYQUAD:	itemIdx = 31; break;
+			default:			itemIdx = 31; break;
+			}
 
-		color = 1;
-		if ( active > 1 ) {
-			int cap = ( active > 3 ) ? 3 : active;
-			y -= 35 / cap;
-			scale = 35.0f / (float)( 35 * cap );
-		} else {
-			y = 450;
-			scale = 0.714286f;
-		}
+			color = 1;
+			if ( active > 1 ) {
+				y -= 35 / ( ( active > 3 ) ? 3 : active );
+				scale = 35.0f / (float)( 35 * ( ( active > 3 ) ? 3 : active ) );
+			} else {
+				y = 450;
+				scale = 25.0f / 35.0f;
+			}
 
-		trap_R_SetColor( colors[color] );
-		CG_DrawFieldSize( (int)( x + 35.0f * scale ), y, 2, sortedTime[i] / 1000,
-			(int)( 21.3333f * scale ), (int)( 32.0f * scale ) );
+			trap_R_SetColor( colors[color] );
+			CG_DrawFieldSize( (int)( x + 35.0f * scale ), y, 2, sortedTime[i] / 1000,
+				(int)( ( 32.0f / 1.5f ) * scale ), (int)( 32.0f * scale ) );
 
-		t = ps->powerups[ sorted[i] ];
-		if ( t - cg.time >= POWERUP_BLINKS * POWERUP_BLINK_TIME ) {
-			trap_R_SetColor( NULL );
-		} else {
-			vec4_t modulate;
-			f = (float)( t - cg.time ) / POWERUP_BLINK_TIME;
-			f -= (int)f;
-			modulate[0] = modulate[1] = modulate[2] = modulate[3] = f;
-			trap_R_SetColor( modulate );
-		}
+			t = ps->powerups[ sorted[i] ];
+			if ( t - cg.time >= POWERUP_BLINKS * POWERUP_BLINK_TIME ) {
+				trap_R_SetColor( NULL );
+			} else {
+				vec4_t modulate;
+				f = (float)( t - cg.time ) / POWERUP_BLINK_TIME;
+				f -= (int)f;
+				modulate[0] = modulate[1] = modulate[2] = modulate[3] = f;
+				trap_R_SetColor( modulate );
+			}
 
-		if ( cg.powerupActive == sorted[i] && cg.time - cg.powerupTime < PULSE_TIME ) {
-			f = 1.0f - ( ( (float)cg.time - cg.powerupTime ) / PULSE_TIME );
-			size = ( 35.0f * scale ) * ( 1.0f + ( PULSE_SCALE - 1.0f ) * f );
-		} else {
-			size = 35.0f * scale;
-		}
+			if ( cg.powerupActive == sorted[i] && cg.time - cg.powerupTime < PULSE_TIME ) {
+				f = 1.0f - ( ( (float)cg.time - cg.powerupTime ) / PULSE_TIME );
+				size = ( 35.0f * scale ) * ( 1.0f + ( PULSE_SCALE - 1.0f ) * f );
+			} else {
+				size = 35.0f * scale;
+			}
 
-		if ( active == 1 ) {
-			CG_Draw3DModel( (float)x, (float)y, size, size,
-				cg_items[itemIdx].models[0], 0, origin, angles, -1 );
-		}
-		if ( ( !cg_draw3dIcons.integer || active > 1 ) && cg_drawIcons.integer ) {
-			CG_DrawPic( (float)x, (float)y, size, size, cg_items[itemIdx].icon );
+			if ( active == 1 ) {
+				h = cg_items[itemIdx].models[0];
+				CG_Draw3DModel( (float)x, (float)y, size, size,
+					h, 0, origin, angles, -1 );
+			}
+			if ( ( !cg_draw3dIcons.integer || active > 1 ) && cg_drawIcons.integer ) {
+				h = cg_items[itemIdx].icon;
+				CG_DrawPic( (float)x, (float)y, size, size, h );
+			}
 		}
 	}
 
@@ -1124,12 +1179,11 @@ CG_DrawThreewaveStatusBar
 static void CG_DrawThreewaveStatusBar( void ) {
 	int				color;
 	centity_t		*cent;
-	playerState_t	*ps;
-	int				value;
+	const char		*s;
 	vec3_t			angles;
 	vec3_t			origin;
-	const char		*s;
-	int				threeDigits;
+	int				value;
+	playerState_t	*ps;
 	static float	colors[4][4] = {
 		{ 1.0f, 0.69f, 0.0f, 1.0f },	// normal
 		{ 1.0f, 0.2f, 0.2f, 1.0f },		// low health
@@ -1152,7 +1206,11 @@ static void CG_DrawThreewaveStatusBar( void ) {
 
 	// Follow hint bar
 	if ( cg.snap->ps.pm_flags & PMF_FOLLOW ) {
-		vec4_t hintColor = { 1.0f, 1.0f, 1.0f, 0.65f };
+		vec4_t hintColor;
+		hintColor[0] = 1.0f;
+		hintColor[1] = 1.0f;
+		hintColor[2] = 1.0f;
+		hintColor[3] = 0.65f;
 		if ( ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) ||
 			( cg.matchMode && cgs.clientinfo[cg.clientNum].coachTeam ) ) &&
 			cgs.clientinfo[cg.clientNum].team != TEAM_SPECTATOR ) {
@@ -1267,9 +1325,8 @@ static void CG_DrawThreewaveStatusBar( void ) {
 
 	// CTFS offense/defense medal icon at (160, 444)
 	if ( cgs.gametype == GT_CTFS ) {
-		int pteam = cgs.clientinfo[ps->clientNum].team;
-		if ( ( pteam == TEAM_RED && ( cg.ctfsRound % 2 ) == 0 ) ||
-			 ( pteam == TEAM_BLUE && ( cg.ctfsRound % 2 ) == 1 ) ) {
+		if ( ( cgs.clientinfo[ps->clientNum].team == TEAM_RED && ( cg.ctfsRound % 2 ) == 0 ) ||
+			 ( cgs.clientinfo[ps->clientNum].team == TEAM_BLUE && ( cg.ctfsRound % 2 ) == 1 ) ) {
 			CG_DrawPic( 160, 444, 32, 32, cgs.media.medalDefend );
 		} else {
 			CG_DrawPic( 160, 444, 32, 32, cgs.media.medalCapture );
@@ -1330,12 +1387,16 @@ static void CG_DrawThreewaveStatusBar( void ) {
 		if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
 			qhandle_t icon = cgs.media.armorIcon;
 			if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
-				if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_GREEN ) {
+				switch ( ps->stats[STAT_ARMOR_TYPE] ) {
+				case ARMOR_GREEN:
 					icon = cgs.media.greenArmorIcon;
-				} else if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_RED ) {
+					break;
+				case ARMOR_RED:
 					icon = cgs.media.redArmorIcon;
-				} else {
+					break;
+				default:
 					icon = cgs.media.armorIcon;
+					break;
 				}
 			}
 			CG_DrawPic( 335, 445, 35, 35, icon );
@@ -1372,23 +1433,19 @@ static void CG_DrawThreewaveStatusBar( void ) {
 
 	// Right-side score boxes
 	if ( cgs.gametype == GT_CTFS ) {
-		if ( cgs.pointlimit > 0 ) {
-			int pl = ( cgs.pointlimit > 99 ) ? 99 : cgs.pointlimit;
-			CG_DrawSmallString( 545, 462, va( "^3%2i", pl ), 1.0f );
-		}
+		if ( cgs.pointlimit > 0 )
+			CG_DrawSmallString( 545, 462, va( "^3%2i", ( cgs.pointlimit > 99 ) ? 99 : cgs.pointlimit ), 1.0f );
 
 		// Blue score box
 		s = va( "%2i", cgs.scores2 );
 		if ( cgs.blueflag == 0 || cg_oldFlagStatus.integer ) {
-			if ( ( cg.ctfsRound % 2 ) == 0 ) {
+			if ( ( cg.ctfsRound % 2 ) == 0 )
 				CG_DrawFlagStatus( 611, 417, 30, 25, TEAM_FREE );
-			} else {
+			else
 				CG_DrawFlagStatus( 611, 417, 30, 25, TEAM_BLUE );
-			}
 		}
-		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_BLUE ) {
+		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_BLUE )
 			CG_DrawPic( 599, 440, 40, 40, cgs.media.teamSelectShader );
-		}
 		if ( ( cg.ctfsRound % 2 ) == 0 ) {
 			trap_R_SetColor( colorLtBlue );
 			CG_DrawPic( 599, 440, 40, 40, cgs.media.fistBlueShader );
@@ -1404,15 +1461,13 @@ static void CG_DrawThreewaveStatusBar( void ) {
 		// Red score box
 		s = va( "%2i", cgs.scores1 );
 		if ( cgs.redflag == 0 || cg_oldFlagStatus.integer ) {
-			if ( ( cg.ctfsRound % 2 ) == 1 ) {
+			if ( ( cg.ctfsRound % 2 ) == 1 )
 				CG_DrawFlagStatus( 572, 417, 30, 25, TEAM_FREE );
-			} else {
+			else
 				CG_DrawFlagStatus( 572, 417, 30, 25, TEAM_RED );
-			}
 		}
-		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_RED ) {
+		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_RED )
 			CG_DrawPic( 560, 440, 40, 40, cgs.media.teamSelectShader );
-		}
 		if ( ( cg.ctfsRound % 2 ) == 1 ) {
 			trap_R_SetColor( colorLtRed );
 			CG_DrawPic( 560, 440, 40, 40, cgs.media.fistRedShader );
@@ -1426,52 +1481,42 @@ static void CG_DrawThreewaveStatusBar( void ) {
 			CG_DrawBigString( 564, 462, s, 1.0f );
 			return;
 		}
-	}
-
+	} else {
 	// Non-CTFS limit display
-	threeDigits = 0;
+	int threeDigits = 0;
 	if ( cgs.gametype > GT_TEAM && cgs.gametype != GT_PORTAL && cgs.gametype != GT_ARENA ) {
 		if ( cgs.capturelimit > 0 ) {
-			int cl = ( cgs.capturelimit > 99 ) ? 99 : cgs.capturelimit;
-			CG_DrawSmallString( 545, 462, va( "^3%2i", cl ), 1.0f );
+			CG_DrawSmallString( 545, 462, va( "^3%2i", ( cgs.capturelimit > 99 ) ? 99 : cgs.capturelimit ), 1.0f );
 		}
 	} else if ( cgs.gametype == GT_ARENA ) {
 		if ( cgs.roundlimit > 0 ) {
-			int rl = ( cgs.roundlimit > 99 ) ? 99 : cgs.roundlimit;
-			CG_DrawSmallString( 545, 462, va( "^3%2i", rl ), 1.0f );
+			CG_DrawSmallString( 545, 462, va( "^3%2i", ( cgs.roundlimit > 99 ) ? 99 : cgs.roundlimit ), 1.0f );
 		}
 	} else if ( cgs.fraglimit > 0 && cgs.gametype != GT_PORTAL ) {
-		int fl = ( cgs.fraglimit > 999 ) ? 999 : cgs.fraglimit;
-		CG_DrawSmallString( 537, 462, va( "^3%3i", fl ), 1.0f );
+		CG_DrawSmallString( 537, 462, va( "^3%3i", ( cgs.fraglimit > 999 ) ? 999 : cgs.fraglimit ), 1.0f );
 	}
 
 	// Second / Blue score box
 	if ( cgs.scores2 >= 100 ) {
 		threeDigits = 1;
 		s = va( "%3i", cgs.scores2 );
-	} else {
+	} else
 		s = va( "%2i", cgs.scores2 );
-	}
 
 	if ( cgs.gametype == GT_1FCTF && cgs.flagStatus != 0 ) {
-		if ( cgs.flagStatus == 2 ) {
+		if ( cgs.flagStatus == 2 )
 			CG_DrawFlagStatus( 572, 417, 30, 25, TEAM_FREE );
-		}
-		if ( cgs.flagStatus == 3 ) {
+		if ( cgs.flagStatus == 3 )
 			CG_DrawFlagStatus( 611, 417, 30, 25, TEAM_FREE );
-		}
-		if ( cgs.flagStatus == 4 ) {
+		if ( cgs.flagStatus == 4 )
 			CG_DrawFlagStatus( 592, 417, 30, 25, TEAM_FREE );
-		}
 	}
 
 	if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
-		if ( ( cgs.blueflag == 0 || cg_oldFlagStatus.integer ) && cgs.gametype != GT_TEAM ) {
+		if ( ( cgs.blueflag == 0 || cg_oldFlagStatus.integer ) && cgs.gametype != GT_TEAM )
 			CG_DrawFlagStatus( 611, 417, 30, 25, TEAM_BLUE );
-		}
-		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_BLUE ) {
+		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_BLUE )
 			CG_DrawPic( 599, 440, 40, 40, cgs.media.teamSelectShader );
-		}
 		trap_R_SetColor( colorLtBlue );
 		CG_DrawPic( 599, 440, 40, 40, cgs.media.teamBlueFlagShader );
 		trap_R_SetColor( NULL );
@@ -1482,18 +1527,16 @@ static void CG_DrawThreewaveStatusBar( void ) {
 			if ( cg.snap->ps.persistant[PERS_SCORE] >= 100 ) {
 				threeDigits = 1;
 				s = va( "%3i", cg.snap->ps.persistant[PERS_SCORE] );
-			} else {
+			} else
 				s = va( "%2i", cg.snap->ps.persistant[PERS_SCORE] );
-			}
 		}
 		CG_DrawPic( 599, 440, 40, 40, cgs.media.secondPlaceShader );
 	}
 	if ( cgs.scores2 != SCORE_NOT_PRESENT ) {
-		if ( threeDigits ) {
+		if ( threeDigits )
 			CG_DrawSmallString( 606, 465, s, 1.0f );
-		} else {
+		else
 			CG_DrawBigString( 603, 462, s, 1.0f );
-		}
 	}
 
 	// First / Red score box
@@ -1501,33 +1544,29 @@ static void CG_DrawThreewaveStatusBar( void ) {
 	if ( cgs.scores1 >= 100 ) {
 		threeDigits = 1;
 		s = va( "%3i", cgs.scores1 );
-	} else {
+	} else
 		s = va( "%2i", cgs.scores1 );
-	}
 
 	if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
-		if ( ( cgs.redflag == 0 || cg_oldFlagStatus.integer ) && cgs.gametype != GT_TEAM ) {
+		if ( ( cgs.redflag == 0 || cg_oldFlagStatus.integer ) && cgs.gametype != GT_TEAM )
 			CG_DrawFlagStatus( 572, 417, 30, 25, TEAM_RED );
-		}
-		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_RED ) {
+		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_RED )
 			CG_DrawPic( 560, 440, 40, 40, cgs.media.teamSelectShader );
-		}
 		trap_R_SetColor( colorLtRed );
 		CG_DrawPic( 560, 440, 40, 40, cgs.media.teamRedFlagShader );
 		trap_R_SetColor( NULL );
 	} else {
 		if ( cg.snap->ps.persistant[PERS_SCORE] == cgs.scores1 &&
-			cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR ) {
+			cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR )
 			CG_DrawPic( 560, 440, 40, 40, cgs.media.teamSelectShader );
-		}
 		CG_DrawPic( 560, 440, 40, 40, cgs.media.firstPlaceShader );
 	}
 	if ( cgs.scores1 != SCORE_NOT_PRESENT ) {
-		if ( threeDigits ) {
+		if ( threeDigits )
 			CG_DrawSmallString( 567, 465, s, 1.0f );
-		} else {
+		else
 			CG_DrawBigString( 564, 462, s, 1.0f );
-		}
+	}
 	}
 }
 
@@ -1714,12 +1753,12 @@ static float CG_DrawPing( float y ) {
 	if ( cg_threewaveStatusBar.integer ) {
 		w = CG_DrawStrlen( s ) * SMALLCHAR_WIDTH;
 		CG_DrawSmallString( 635 - w, y + 2, s, 1.0f );
+		return y + BIGCHAR_HEIGHT + 4;
 	} else {
 		w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH;
 		CG_DrawBigString( 635 - w, y + 2, s, 1.0f );
+		return y + BIGCHAR_HEIGHT + 4;
 	}
-
-	return y + BIGCHAR_HEIGHT + 4;
 }
 
 /*
@@ -1735,12 +1774,12 @@ static float CG_DrawSpeed( float y ) {
 	if ( cg_threewaveStatusBar.integer ) {
 		w = CG_DrawStrlen( s ) * SMALLCHAR_WIDTH;
 		CG_DrawSmallString( 635 - w, y + 2, s, 1.0f );
+		return y + BIGCHAR_HEIGHT + 4;
 	} else {
 		w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH;
 		CG_DrawBigString( 635 - w, y + 2, s, 1.0f );
+		return y + BIGCHAR_HEIGHT + 4;
 	}
-
-	return y + BIGCHAR_HEIGHT + 4;
 }
 
 /*
@@ -1763,21 +1802,20 @@ static float CG_DrawTimer( float y ) {
 	seconds -= tens * 10;
 	tenths = ( msec / 100 ) % 10;
 
-	if ( cgs.timelimit != 0 && cg.time > cgs.levelStartTime + cgs.timelimit * 60000 - 60000 ) {
+	if ( cg.time > ( cgs.timelimit * 60000 ) - 60000 + cgs.levelStartTime && cgs.timelimit != 0 )
 		s = va( "%i:%i%i.%i", mins, tens, seconds, tenths );
-	} else {
+	else
 		s = va( "%i:%i%i", mins, tens, seconds );
-	}
 
 	if ( cg_threewaveStatusBar.integer ) {
 		w = CG_DrawStrlen( s ) * SMALLCHAR_WIDTH;
 		CG_DrawSmallString( 635 - w, y + 2, s, 1.0F );
+		return y + BIGCHAR_HEIGHT + 4;
 	} else {
 		w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH;
 		CG_DrawBigString( 635 - w, y + 2, s, 1.0F );
+		return y + BIGCHAR_HEIGHT + 4;
 	}
-
-	return y + BIGCHAR_HEIGHT + 4;
 }
 
 /*
@@ -1789,22 +1827,21 @@ static float CG_DrawRealTime( float y ) {
 	qtime_t	qt;
 	char	*s;
 	int		w;
-	int		hour;
 
 	trap_RealTime( &qt );
-	hour = ( qt.tm_hour > 12 ) ? ( qt.tm_hour - 12 ) : qt.tm_hour;
-	s = va( "%2d:%s%d%s", hour, ( qt.tm_min < 10 ) ? "0" : "", qt.tm_min,
+	s = va( "%2d:%s%d%s", ( qt.tm_hour > 12 ) ? ( qt.tm_hour - 12 ) : qt.tm_hour,
+		( qt.tm_min < 10 ) ? "0" : "", qt.tm_min,
 		( qt.tm_hour >= 12 ) ? "pm" : "am" );
 
 	if ( cg_threewaveStatusBar.integer ) {
 		w = CG_DrawStrlen( s ) * SMALLCHAR_WIDTH;
 		CG_DrawSmallString( 635 - w, y + 2, s, 1.0f );
+		return y + BIGCHAR_HEIGHT + 4;
 	} else {
 		w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH;
 		CG_DrawBigString( 635 - w, y + 2, s, 1.0f );
+		return y + BIGCHAR_HEIGHT + 4;
 	}
-
-	return y + BIGCHAR_HEIGHT + 4;
 }
 
 /*
@@ -1815,9 +1852,6 @@ CG_DrawCTFSPrepBanner
 static void CG_DrawCTFSPrepBanner( void ) {
 	const char	*prefix;
 	const char	*msg;
-	const char	*half;
-	int			secsLeft;
-	int			team;
 
 	switch ( cg.ctfsLastRoundInfo ) {
 	case 0:
@@ -1851,31 +1885,27 @@ static void CG_DrawCTFSPrepBanner( void ) {
 		break;
 	}
 
-	secsLeft = ( cg.ctfsCountdownEnd - cg.time ) / 1000 + 1;
-
 	if ( cgs.gametype == GT_CTFS ) {
-		half = ( cg.ctfsRound % 2 ) ? "bottom" : "top";
-		team = cgs.clientinfo[cg.snap->ps.clientNum].team;
 		if ( ( cg.ctfsRound % 2 ) == 0 ) {
-			if ( team == TEAM_RED ) {
+			if ( cgs.clientinfo[cg.snap->ps.clientNum].team == TEAM_RED ) {
 				msg = va( "%sPrepare to fight ^3%s ^7of round ^1%i\n^7Starts in ^3%i\n\nYour team is ^3defense,\ndefend your flag",
-					prefix, half, ( cg.ctfsRound / 2 ) + 1, secsLeft );
+					prefix, ( cg.ctfsRound % 2 ) ? "bottom" : "top", ( cg.ctfsRound / 2 ) + 1, ( cg.ctfsCountdownEnd - cg.time ) / 1000 + 1 );
 			} else {
 				msg = va( "%sPrepare to fight ^3%s ^7of round ^1%i\n^7Starts in ^3%i\n\nYour team is ^3offense,\ncapture the enemy flag",
-					prefix, half, ( cg.ctfsRound / 2 ) + 1, secsLeft );
+					prefix, ( cg.ctfsRound % 2 ) ? "bottom" : "top", ( cg.ctfsRound / 2 ) + 1, ( cg.ctfsCountdownEnd - cg.time ) / 1000 + 1 );
 			}
 		} else {
-			if ( team == TEAM_RED ) {
+			if ( cgs.clientinfo[cg.snap->ps.clientNum].team == TEAM_RED ) {
 				msg = va( "%sPrepare to fight ^3%s ^7of round ^1%i\n^7Starts in ^3%i\n\nYour team is ^3offense,\ncapture the enemy flag",
-					prefix, half, ( cg.ctfsRound / 2 ) + 1, secsLeft );
+					prefix, ( cg.ctfsRound % 2 ) ? "bottom" : "top", ( cg.ctfsRound / 2 ) + 1, ( cg.ctfsCountdownEnd - cg.time ) / 1000 + 1 );
 			} else {
 				msg = va( "%sPrepare to fight ^3%s ^7of round ^1%i\n^7Starts in ^3%i\n\nYour team is ^3defense,\ndefend your flag",
-					prefix, half, ( cg.ctfsRound / 2 ) + 1, secsLeft );
+					prefix, ( cg.ctfsRound % 2 ) ? "bottom" : "top", ( cg.ctfsRound / 2 ) + 1, ( cg.ctfsCountdownEnd - cg.time ) / 1000 + 1 );
 			}
 		}
 	} else {
 		msg = va( "%sPrepare to fight round ^3%d ^7of ^3%d\n^7Starts in ^3%d",
-			prefix, cg.ctfsRound + 1, ( cgs.roundlimit << 1 ) - 1, secsLeft );
+			prefix, cg.ctfsRound + 1, ( cgs.roundlimit << 1 ) - 1, ( cg.ctfsCountdownEnd - cg.time ) / 1000 + 1 );
 	}
 
 	CG_CenterPrint( msg, 144, 12 );
@@ -1887,41 +1917,43 @@ CG_UpdateCTFSCountdown
 =================
 */
 static void CG_UpdateCTFSCountdown( void ) {
-	int sec;
-
 	if ( cg.ctfsCountdownEnd > cg.time ) {
 		if ( !cg.ctfsCountedPrep ) {
 			cg.ctfsCountedPrep = 1;
 			trap_S_StartLocalSound( cgs.media.countPrepareSound, CHAN_ANNOUNCER );
 		}
-		sec = ( cg.ctfsCountdownEnd - cg.time ) / 1000 + 1;
-		if ( sec == 1 ) {
-			if ( !cg.ctfsCounted1 ) {
-				cg.ctfsCounted1 = 1;
-				trap_S_StartLocalSound( cgs.media.count1Sound, CHAN_ANNOUNCER );
+		switch ( ( cg.ctfsCountdownEnd - cg.time ) / 1000 + 1 ) {
+		case 1:
+			if ( cg.ctfsCounted1 ) {
+				break;
 			}
-		} else if ( sec == 2 ) {
-			if ( !cg.ctfsCounted2 ) {
-				cg.ctfsCounted2 = 1;
-				trap_S_StartLocalSound( cgs.media.count2Sound, CHAN_ANNOUNCER );
+			cg.ctfsCounted1 = 1;
+			trap_S_StartLocalSound( cgs.media.count1Sound, CHAN_ANNOUNCER );
+			break;
+		case 2:
+			if ( cg.ctfsCounted2 ) {
+				break;
 			}
-		} else if ( sec == 3 ) {
-			if ( !cg.ctfsCounted3 ) {
-				cg.ctfsCounted3 = 1;
-				trap_S_StartLocalSound( cgs.media.count3Sound, CHAN_ANNOUNCER );
+			cg.ctfsCounted2 = 1;
+			trap_S_StartLocalSound( cgs.media.count2Sound, CHAN_ANNOUNCER );
+			break;
+		case 3:
+			if ( cg.ctfsCounted3 ) {
+				break;
 			}
+			cg.ctfsCounted3 = 1;
+			trap_S_StartLocalSound( cgs.media.count3Sound, CHAN_ANNOUNCER );
+			break;
 		}
 		CG_DrawCTFSPrepBanner();
 		return;
 	}
 
 	if ( !cg.ctfsCountedFight && !cg.warmup ) {
-		int team = cgs.clientinfo[cg.clientNum].team;
-
 		cg.ctfsCountedFight = 1;
-		if ( team != TEAM_SPECTATOR && cgs.gametype == GT_CTFS ) {
+		if ( cgs.clientinfo[cg.clientNum].team != TEAM_SPECTATOR && cgs.gametype == GT_CTFS ) {
 			if ( ( cg.ctfsRound % 2 ) == 0 ) {
-				if ( team == TEAM_RED ) {
+				if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
 					CG_CenterPrint( "^3DEFEND!", 144, 16 );
 					trap_S_StartLocalSound( cgs.media.ctfsDefendSound, CHAN_ANNOUNCER );
 				} else {
@@ -1929,7 +1961,7 @@ static void CG_UpdateCTFSCountdown( void ) {
 					trap_S_StartLocalSound( cgs.media.ctfsCaptureSound, CHAN_ANNOUNCER );
 				}
 			} else {
-				if ( team == TEAM_RED ) {
+				if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
 					CG_CenterPrint( "^3CAPTURE!", 144, 16 );
 					trap_S_StartLocalSound( cgs.media.ctfsCaptureSound, CHAN_ANNOUNCER );
 				} else {
@@ -1950,26 +1982,24 @@ CG_CheckTeammateDeaths
 =================
 */
 static void CG_CheckTeammateDeaths( void ) {
-	int redAlive;
-	int blueAlive;
-	int team;
+	int redAlive = 0;
+	int blueAlive = 0;
 
 	redAlive = cg.snap->ps.stats[STAT_RED_ALIVE];
 	blueAlive = cg.snap->ps.stats[STAT_BLUE_ALIVE];
-	team = cgs.clientinfo[cg.clientNum].team;
 
-	if ( team == TEAM_RED && cg.redTeamCount > redAlive ) {
-		if ( redAlive == 1 ) {
-			trap_S_StartLocalSound( cgs.media.lastManAlertSound, CHAN_AUTO );
-		} else {
+	if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED && cg.redTeamCount > redAlive ) {
+		if ( redAlive != 1 ) {
 			trap_S_StartLocalSound( cgs.media.teammateDiedSound, CHAN_AUTO );
+		} else {
+			trap_S_StartLocalSound( cgs.media.lastManAlertSound, CHAN_AUTO );
 		}
 	}
-	if ( team == TEAM_BLUE && cg.blueTeamCount > blueAlive ) {
-		if ( blueAlive == 1 ) {
-			trap_S_StartLocalSound( cgs.media.lastManAlertSound, CHAN_AUTO );
-		} else {
+	if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE && cg.blueTeamCount > blueAlive ) {
+		if ( blueAlive != 1 ) {
 			trap_S_StartLocalSound( cgs.media.teammateDiedSound, CHAN_AUTO );
+		} else {
+			trap_S_StartLocalSound( cgs.media.lastManAlertSound, CHAN_AUTO );
 		}
 	}
 
@@ -1983,6 +2013,18 @@ CG_DrawCTFSOffenseDefenseIcons
 =================
 */
 static void CG_DrawCTFSOffenseDefenseIcons( float y ) {
+	vec4_t	red;
+	vec4_t	blue;
+
+	red[0] = 1.0f;
+	red[1] = 0.0f;
+	red[2] = 0.0f;
+	red[3] = 1.0f;
+	blue[0] = 0.0f;
+	blue[1] = 0.0f;
+	blue[2] = 1.0f;
+	blue[3] = 1.0f;
+
 	if ( ( cg.ctfsRound % 2 ) == 0 ) {
 		CG_DrawPic( 561, y - 105, 39, 30, cgs.media.defenseRedShader );
 		CG_DrawPic( 600, y - 105, 39, 30, cgs.media.fistBlueShader );
@@ -2022,12 +2064,11 @@ CG_DrawMatchCountdown
 =================
 */
 static void CG_DrawMatchCountdown( float y ) {
-	int		msec;
-	int		mins, seconds, tens, tenths;
+	int		w, x;
+	char	*s;
 	int		overtime = 0;
 	int		lastMinute = 0;
-	int		w;
-	char	*s;
+	int		seconds, mins, msec, tens, tenths;
 
 	if ( cg.showScores || cg.snap->ps.stats[STAT_HEALTH] <= 0 ) {
 		return;
@@ -2045,12 +2086,13 @@ static void CG_DrawMatchCountdown( float y ) {
 	} else {
 		if ( !cgs.timelimit ) {
 			return;
+		} else {
+			msec = cgs.timelimit * 60 * 1000 + cgs.levelStartTime - cg.time;
 		}
-		msec = cgs.levelStartTime + cgs.timelimit * 60 * 1000 - cg.time;
 	}
 
 	if ( msec < 0 ) {
-		msec = -msec;
+		msec = -1 * msec;
 		if ( msec < 2500 ) {
 			msec = 0;
 		} else {
@@ -2059,7 +2101,7 @@ static void CG_DrawMatchCountdown( float y ) {
 	}
 
 	if ( cgs.gametype != GT_CTFS ) {
-		if ( cg.time > cgs.levelStartTime + cgs.timelimit * 60000 - 60000 && cgs.timelimit != 0 ) {
+		if ( cg.time > ( cgs.timelimit * 60000 ) - 60000 + cgs.levelStartTime && cgs.timelimit != 0 ) {
 			lastMinute = 1;
 		}
 	} else {
@@ -2077,21 +2119,19 @@ static void CG_DrawMatchCountdown( float y ) {
 
 	if ( mins == 0 && tens == 0 && seconds < 6 ) {
 		if ( !overtime ) {
-			if ( lastMinute ) {
+			if ( lastMinute )
 				s = va( "^1%3i:%i%i.%i^7", mins, tens, seconds, tenths );
-			} else {
+			else
 				s = va( "^1%3i:%i%i^7", mins, tens, seconds );
-			}
 		} else {
 			s = va( "^5%3i:%i%i.%i^7", mins, tens, seconds, tenths );
 		}
 	} else {
 		if ( !overtime ) {
-			if ( lastMinute ) {
+			if ( lastMinute )
 				s = va( "^3%3i:%i%i.%i^7", mins, tens, seconds, tenths );
-			} else {
+			else
 				s = va( "^3%3i:%i%i^7", mins, tens, seconds );
-			}
 		} else {
 			s = va( "^5%3i:%i%i.%i^7", mins, tens, seconds, tenths );
 		}
@@ -2103,26 +2143,19 @@ static void CG_DrawMatchCountdown( float y ) {
 		CG_DrawPic( 540, y - 142, 24, 24, cgs.media.clockShader );
 		CG_DrawBigString( 630 - w, (int)( y - 135 ), s, 1.0f );
 		return;
-	}
-
-	if ( mins > 999 ) {
-		w = 4;
-	} else if ( mins > 99 ) {
-		w = 3;
-	} else if ( mins > 9 ) {
-		w = 2;
 	} else {
-		w = 1;
-	}
-	if ( lastMinute ) {
-		w += 2;
-	}
+		w = ( mins > 999 ) ? 4 : ( mins > 99 ) ? 3 : ( mins > 9 ) ? 2 : 1;
+		if ( lastMinute ) {
+			w += 2;
+		}
 
-	CG_DrawPic( (float)( 580 - ( w << 4 ) ), 305, (float)( ( w << 1 ) + 105 ), 45, cgs.media.clockGearShader );
-	if ( lastMinute ) {
-		CG_DrawBigString( 511, 320, s, 1.0f );
-	} else {
-		CG_DrawBigString( 543, 320, s, 1.0f );
+		x = 580 - ( w << 4 );
+		CG_DrawPic( (float)x, 305, (float)( ( w << 1 ) + 105 ), 45, cgs.media.clockGearShader );
+		if ( lastMinute ) {
+			CG_DrawBigString( 511, 320, s, 1.0f );
+		} else {
+			CG_DrawBigString( 543, 320, s, 1.0f );
+		}
 	}
 }
 
@@ -2132,15 +2165,16 @@ CG_DrawTeamOverlay
 =================
 */
 static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
+	gitem_t			*item;
 	int				x, w, h, xx;
 	int				i, j, len;
 	const char		*p;
 	vec4_t			hcolor;
 	int				pwidth, lwidth;
 	int				plyrs;
+	qboolean		drewPowerup;
 	char			st[16];
 	clientInfo_t	*ci;
-	gitem_t			*item;
 	int				ret_y, count;
 
 	if ( cgs.gametype == GT_PORTAL ) {
@@ -2241,9 +2275,6 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 	for ( i = 0; i < count; i++ ) {
 		ci = cgs.clientinfo + sortedTeamPlayers[i];
 		if ( ci->infoValid && ci->team == cg.snap->ps.persistant[PERS_TEAM] ) {
-			const char	*armorColor;
-			qboolean	drewPowerup;
-
 			hcolor[0] = hcolor[1] = hcolor[2] = hcolor[3] = 1.0f;
 
 			xx = x + TINYCHAR_WIDTH;
@@ -2261,10 +2292,8 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 				hcolor[3] = 1.0f;
 			}
 			if ( cg.snap->ps.clientNum == sortedTeamPlayers[i] ) {
-				hcolor[0] = 1.0f;
-				hcolor[1] = 1.0f;
+				hcolor[0] = hcolor[1] = hcolor[3] = 1.0f;
 				hcolor[2] = 0.0f;
-				hcolor[3] = 1.0f;
 			}
 
 			CG_DrawStringExt( xx, y,
@@ -2282,7 +2311,9 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 				}
 
 				xx = x + TINYCHAR_WIDTH * 2 + TINYCHAR_WIDTH * pwidth;
-				hcolor[0] = hcolor[1] = hcolor[2] = 1.0f;
+				hcolor[0] = 1.0f;
+				hcolor[1] = 1.0f;
+				hcolor[2] = 1.0f;
 				CG_DrawStringExt( xx, y,
 					p, hcolor, qfalse, qfalse, TINYCHAR_WIDTH, TINYCHAR_HEIGHT,
 					TEAM_OVERLAY_MAXLOCATION_WIDTH );
@@ -2290,19 +2321,22 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 
 			CG_GetColorForHealth( ci->health, ci->armor, hcolor );
 
-			if ( ci->armor == 0 ) {
-				armorColor = "^7";
-			} else if ( ci->armorType == ARMOR_GREEN ) {
-				armorColor = "^2";
-			} else if ( ci->armorType == ARMOR_YELLOW ) {
-				armorColor = "^3";
-			} else if ( ci->armorType == ARMOR_RED ) {
-				armorColor = "^1";
-			} else {
-				armorColor = "^7";
-			}
+			{
+				const char *armorColor;
 
-			Com_sprintf( st, sizeof( st ), "%3i %s%3i^7", ci->health, armorColor, ci->armor );
+				if ( ci->armor == 0 )
+					armorColor = va( "^7" );
+				else if ( ci->armorType == ARMOR_GREEN )
+					armorColor = va( "^2" );
+				else if ( ci->armorType == ARMOR_YELLOW )
+					armorColor = va( "^3" );
+				else if ( ci->armorType == ARMOR_RED )
+					armorColor = va( "^1" );
+				else
+					armorColor = va( "^7" );
+
+				Com_sprintf( st, sizeof( st ), "%3i %s%3i^7", ci->health, armorColor, ci->armor );
+			}
 
 			xx = x + TINYCHAR_WIDTH * 3 +
 				TINYCHAR_WIDTH * pwidth + TINYCHAR_WIDTH * lwidth;
@@ -2334,14 +2368,16 @@ static float CG_DrawTeamOverlay( float y, qboolean right, qboolean upper ) {
 					int px;
 					if ( j == PW_REDFLAG || j == PW_BLUEFLAG ) {
 						px = xx;
-					} else if ( j >= PW_STRENGTH && j <= PW_GRAPPLE_RUNE ) {
+					} else if ( j == PW_STRENGTH || j == PW_HASTE_RUNE || j == PW_REGEN_RUNE ||
+						j == PW_RESISTANCE || j == PW_VAMPIRE || j == PW_GRAPPLE_RUNE ) {
 						px = xx + 16;
 					} else {
 						if ( drewPowerup ) {
 							continue;
+						} else {
+							drewPowerup = qtrue;
+							px = xx + 8;
 						}
-						drewPowerup = qtrue;
-						px = xx + 8;
 					}
 
 					item = BG_FindItemForPowerup( j );
@@ -2376,10 +2412,12 @@ static void CG_DrawUpperRight( void ) {
 
 	y = 0;
 
-	if ( cg_threewaveStatusBar.integer && cg_lagometer.integer ) {
-		CG_DrawLagometer();
-		if ( cg_drawTeamOverlay.integer != 1 ) {
-			y += 50;
+	if ( cg_threewaveStatusBar.integer ) {
+		if ( cg_lagometer.integer ) {
+			CG_DrawLagometer();
+			if ( cg_drawTeamOverlay.integer != 1 ) {
+				y += 50;
+			}
 		}
 	}
 
@@ -2680,9 +2718,8 @@ static float CG_DrawPowerups( float y ) {
 			y -= ICON_SIZE;
 
 			trap_R_SetColor( colors[color] );
-			if ( sortedTime[i] / 1000 < 999 ) {
+			if ( sortedTime[i] / 1000 < 999 )
 				CG_DrawField( x, y, 2, sortedTime[i] / 1000 );
-			}
 
 			t = ps->powerups[ sorted[i] ];
 			if ( t - cg.time >= POWERUP_BLINKS * POWERUP_BLINK_TIME ) {
@@ -2730,7 +2767,8 @@ static void CG_DrawLowerRight( void ) {
 		y = CG_DrawTeamOverlay( y, qtrue, qfalse );
 	}
 
-	if ( !cg_threewaveStatusBar.integer ) {
+	if ( cg_threewaveStatusBar.integer ) {
+	} else {
 		y = CG_DrawScores( y );
 	}
 
@@ -2740,7 +2778,8 @@ static void CG_DrawLowerRight( void ) {
 		CG_DrawCTFSOffenseDefenseIcons( y );
 	}
 
-	if ( !cg_threewaveStatusBar.integer ) {
+	if ( cg_threewaveStatusBar.integer ) {
+	} else {
 		y = CG_DrawPowerups( y );
 	}
 }
@@ -3341,10 +3380,12 @@ static void CG_DrawCrosshair( void ) {
 		hShader = cgs.media.crosshairColorShader[ ca % NUM_CROSSHAIRS ];
 	}
 
-	if ( cg_crosshaircolor.integer && cg_crosshaircolor.integer >= 0 && cg_crosshaircolor.integer <= 7 ) {
-		vec4_t chColor;
-		memcpy( chColor, g_color_table[cg_crosshaircolor.integer], sizeof( chColor ) );
-		trap_R_SetColor( chColor );
+	if ( cg_crosshaircolor.integer ) {
+		if ( cg_crosshaircolor.integer >= 0 && cg_crosshaircolor.integer <= 7 ) {
+			vec4_t chColor;
+			memcpy( chColor, g_color_table[cg_crosshaircolor.integer], sizeof( chColor ) );
+			trap_R_SetColor( chColor );
+		}
 	}
 
 	trap_R_DrawStretchPic( x + cg.refdef.x + 0.5 * ( cg.refdef.width - w ),
@@ -3361,7 +3402,7 @@ CG_FindPortalByIndex
 static portalInfo_t *CG_FindPortalByIndex( int portalNum ) {
 	int i;
 
-	for ( i = 0; i < 64 && i < MAX_PORTALS; i++ ) {
+	for ( i = 0; i < 64; i++ ) {
 		if ( portals[i].portalNum == portalNum ) {
 			return &portals[i];
 		}
@@ -3381,6 +3422,7 @@ static void CG_DrawPortalInfo( portalInfo_t *portal ) {
 	static int			lastTime = -1;
 	int					episode = 0;
 	char				voteStr[64];
+	vec4_t				bg;
 	char				authorStr[1024];
 
 	if ( cgs.enablePortal == 2 ) {
@@ -3421,57 +3463,59 @@ static void CG_DrawPortalInfo( portalInfo_t *portal ) {
 
 		CG_CenterPrint( va( "%s\n%s\n%s%s%s so far\n",
 			portal->longName, portal->author, "^3", voteStr, "^7" ), 38, 11 );
-		lastPortal = portal;
-		lastTime = cg.time;
-		return;
-	}
-
-	// Unused map portal
-	if ( !strlen( portal->mapName ) ) {
-		CG_CenterPrint( "This portal is not in use", 24, 8 );
-		return;
-	}
-
-	if ( lastTime == -1 ) {
-		lastTime = cg.time;
-	}
-	if ( lastPortal != portal ) {
-		slideW = 128;
-		slideH = 128;
 	} else {
-		slideW = (int)( slideW - (float)( cg.time - lastTime ) / 1.2f );
-		slideH = (int)( slideH - (float)( cg.time - lastTime ) / 1.5f );
-		if ( slideW < 0 ) {
-			slideW = 0;
+		// Unused map portal
+		if ( !strlen( portal->mapName ) ) {
+			CG_CenterPrint( "This portal is not in use", 24, 8 );
+			return;
 		}
-		if ( slideH < 0 ) {
-			slideH = 0;
+
+		if ( lastTime == -1 ) {
+			lastTime = cg.time;
 		}
-	}
+		if ( lastPortal != portal ) {
+			slideW = 128;
+			slideH = 128;
+		} else {
+			slideW = (int)( slideW - (float)( cg.time - lastTime ) / 1.2f );
+			slideH = (int)( slideH - (float)( cg.time - lastTime ) / 1.5f );
+			if ( slideW < 0 ) {
+				slideW = 0;
+			}
+			if ( slideH < 0 ) {
+				slideH = 0;
+			}
+		}
 
-	CG_DrawPic( (float)( 320 - ( slideW - 128 ) ), 0, (float)( 128 - slideW ), (float)( 128 - slideH ), portal->levelshot );
+		CG_DrawPic( (float)( 320 - ( slideW - 128 ) ), 0, (float)( 128 - slideW ), (float)( 128 - slideH ), portal->levelshot );
 
-	if ( portal->votes == 0 ) {
-		strcpy( voteStr, "No votes" );
-	} else if ( portal->votes == 1 ) {
-		strcpy( voteStr, "1 vote" );
-	} else {
-		Com_sprintf( voteStr, sizeof( voteStr ), "%i votes", portal->votes );
-	}
+		if ( portal->votes == 0 ) {
+			strcpy( voteStr, "No votes" );
+		} else if ( portal->votes == 1 ) {
+			strcpy( voteStr, "1 vote" );
+		} else {
+			Com_sprintf( voteStr, sizeof( voteStr ), "%i votes", portal->votes );
+		}
 
-	if ( (int)strlen( portal->author ) > 1 && strcmp( portal->author, "none" ) != 0 && (int)strlen( portal->author ) < 32 ) {
-		Com_sprintf( authorStr, sizeof( authorStr ), "By %s", portal->author );
-	} else {
-		authorStr[0] = '\0';
-	}
+		if ( (int)strlen( portal->author ) > 1 && strcmp( portal->author, "none" ) != 0 && (int)strlen( portal->author ) < 32 ) {
+			Com_sprintf( authorStr, sizeof( authorStr ), "By %s", portal->author );
+		} else {
+			authorStr[0] = '\0';
+		}
 
-	if ( episode <= 0 ) {
-		const char *title = ( !strcmp( portal->longName, "none" ) ) ? "" : portal->longName;
-		CG_CenterPrint( va( "%s [%s]\n%s\n\n%s%s%s so far\n",
-			title, portal->mapName, authorStr, "^3", voteStr, "^7" ), 38, 11 );
-	} else {
-		CG_CenterPrint( va( "%s [%s]\n%s\n\n%s%s\nfor Episode %d%s so far\n",
-			portal->longName, portal->mapName, authorStr, "^3", voteStr, episode, "^7" ), 48, 11 );
+		bg[0] = colorDkGrey[0] * 0.75f;
+		bg[1] = colorDkGrey[1] * 0.75f;
+		bg[2] = colorDkGrey[2] * 0.75f;
+		bg[3] = 0.35f;
+
+		if ( episode <= 0 ) {
+			CG_CenterPrint( va( "%s [%s]\n%s\n\n%s%s%s so far\n",
+				( !strcmp( portal->longName, "none" ) ) ? "" : portal->longName,
+				portal->mapName, authorStr, "^3", voteStr, "^7" ), 38, 11 );
+		} else {
+			CG_CenterPrint( va( "%s [%s]\n%s\n\n%s%s\nfor Episode %d%s so far\n",
+				portal->longName, portal->mapName, authorStr, "^3", voteStr, episode, "^7" ), 48, 11 );
+		}
 	}
 
 	lastPortal = portal;
@@ -3588,13 +3632,12 @@ static void CG_DrawCrosshairNames( void ) {
 			CG_DrawPic( 320 - w / 2, 190, 16, 16, cgs.clientinfo[cg.crosshairClientNum].modelIcon );
 
 			if ( cgs.clientinfo[cg.crosshairClientNum].armor > 0 ) {
-				if ( cgs.clientinfo[cg.crosshairClientNum].armorType == ARMOR_YELLOW ) {
+				if ( cgs.clientinfo[cg.crosshairClientNum].armorType == ARMOR_YELLOW )
 					CG_DrawPic( 320 - w / 2 + ( colOffset << 3 ), 190, 16, 16, cgs.media.armorIcon );
-				} else if ( cgs.clientinfo[cg.crosshairClientNum].armorType == ARMOR_RED ) {
+				else if ( cgs.clientinfo[cg.crosshairClientNum].armorType == ARMOR_RED )
 					CG_DrawPic( 320 - w / 2 + ( colOffset << 3 ), 190, 16, 16, cgs.media.redArmorIcon );
-				} else {
+				else
 					CG_DrawPic( 320 - w / 2 + ( colOffset << 3 ), 190, 16, 16, cgs.media.greenArmorIcon );
-				}
 			}
 		}
 	}
@@ -3615,7 +3658,12 @@ static void CG_DrawSpectator( void ) {
 	if ( cgs.gametype == GT_TOURNAMENT ) {
 		CG_DrawBigString( 320 - 15 * 8, 460, "waiting to play", 1.0F );
 	} else if ( cgs.gametype >= GT_TEAM ) {
-		vec4_t white = { 1.0f, 1.0f, 1.0f, 1.0f };
+		vec4_t white;
+
+		white[0] = 1.0f;
+		white[1] = 1.0f;
+		white[2] = 1.0f;
+		white[3] = 1.0f;
 		CG_DrawString( 100, 446, "Press ^3ESC^7 and use the ^3START^7 menu to choose a team", 10, 15, white );
 		CG_DrawString( 0, 460, "Press ^3FIRE ^7to start following, ^3LEFT ^7and ^3RIGHT^7 to switch players", 10, 15, white );
 	}
@@ -3628,6 +3676,7 @@ CG_DrawVote
 */
 static void CG_DrawVote( void ) {
 	char	*s;
+	char	*s2;
 	int		sec;
 
 	if ( !cgs.voteTime ) {
@@ -3646,8 +3695,8 @@ static void CG_DrawVote( void ) {
 	}
 	s = va( "VOTE(%2i):%s", sec, cgs.voteString );
 	CG_DrawSmallString( 0, 58, s, 1.0F );
-	s = va( "^7[^2YES:%2i ^7][ ^1NO:%2i ^7]", cgs.voteYes, cgs.voteNo );
-	CG_DrawSmallString( 0, 76, s, 1.0F );
+	s2 = va( "^7[^2YES:%2i ^7][ ^1NO:%2i ^7]", cgs.voteYes, cgs.voteNo );
+	CG_DrawSmallString( 0, 76, s2, 1.0F );
 }
 
 /*
@@ -3721,17 +3770,21 @@ CG_DrawFollow
 */
 static qboolean CG_DrawFollow( void ) {
 	float		x;
+	vec4_t		color;
 	const char	*name;
-	char		*s;
 
 	if ( !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
 		return qfalse;
 	}
 
+	color[0] = 1;
+	color[1] = 1;
+	color[2] = 1;
+	color[3] = 1;
+
 	name = cgs.clientinfo[ cg.snap->ps.clientNum ].name;
-	s = va( "following %s", name );
-	x = (float)( 320 - ( CG_DrawStrlen( s ) * BIGCHAR_WIDTH ) / 2 );
-	CG_DrawBigString( (int)x, 20, s, 1.0F );
+	x = (float)( 320 - ( CG_DrawStrlen( va( "following %s", name ) ) * BIGCHAR_WIDTH ) / 2 );
+	CG_DrawBigString( (int)x, 20, va( "following %s", name ), 1.0F );
 
 	return qtrue;
 }
@@ -3775,10 +3828,11 @@ static void CG_DrawWarmup( void ) {
 	int				w;
 	int				sec;
 	int				i;
+	float			scale;
 	clientInfo_t	*ci1, *ci2;
 	int				cw;
 	const char		*s;
-	const char		*sub = NULL;
+	const char		*sub;
 
 	sec = cg.warmup;
 	if ( !sec ) {
@@ -3797,7 +3851,7 @@ static void CG_DrawWarmup( void ) {
 		}
 		w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH;
 		CG_DrawBigString( 320 - w / 2, 24, s, 1.0F );
-		if ( sec == -2 && sub ) {
+		if ( sec == -2 ) {
 			w = CG_DrawStrlen( sub ) * SMALLCHAR_WIDTH;
 			CG_DrawSmallString( 320 - w / 2, 40, sub, 1.0F );
 		}
@@ -3820,11 +3874,10 @@ static void CG_DrawWarmup( void ) {
 		}
 
 		if ( ci1 && ci2 ) {
-			if ( cgs.lithium ) {
+			if ( cgs.lithium )
 				s = va( "%s^7 vs %s^7 (Lit.)", ci1->name, ci2->name );
-			} else {
+			else
 				s = va( "%s vs %s", ci1->name, ci2->name );
-			}
 			w = CG_DrawStrlen( s );
 			if ( w > 640 / GIANT_WIDTH ) {
 				cw = 640 / w;
@@ -3836,13 +3889,25 @@ static void CG_DrawWarmup( void ) {
 		}
 	} else {
 		if ( cgs.gametype == GT_FFA ) {
-			s = cgs.lithium ? "Lithium FFA" : "Free For All";
+			if ( cgs.lithium ) {
+				s = "Lithium FFA";
+			} else {
+				s = "Free For All";
+			}
 		} else if ( cgs.gametype == GT_TEAM ) {
-			s = cgs.lithium ? "Lithium TDM" : "Team Deathmatch";
+			if ( cgs.lithium ) {
+				s = "Lithium TDM";
+			} else {
+				s = "Team Deathmatch";
+			}
 		} else if ( cgs.gametype == GT_CTF ) {
 			s = "Capture the Flag";
 		} else if ( cgs.gametype == GT_1FCTF ) {
-			s = cgs.lithium ? "Lithium One Flag CTF" : "One Flag CTF";
+			if ( cgs.lithium ) {
+				s = "Lithium One Flag CTF";
+			} else {
+				s = "One Flag CTF";
+			}
 		} else if ( cgs.gametype == GT_CCTF ) {
 			s = "Classic CTF";
 		} else if ( cgs.gametype == GT_CTFS ) {
@@ -3870,7 +3935,8 @@ static void CG_DrawWarmup( void ) {
 		sec = 0;
 	}
 	s = va( "Starts in: ^2%i", sec + 1 );
-	if ( cgs.gametype != GT_CTFS && cgs.gametype != GT_ARENA ) {
+	if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
+	} else {
 		if ( sec != cg.warmupCount ) {
 			cg.warmupCount = sec;
 			switch ( sec ) {
@@ -3888,18 +3954,23 @@ static void CG_DrawWarmup( void ) {
 			}
 		}
 	}
+	scale = 0.45f;
 	switch ( cg.warmupCount ) {
 	case 0:
 		cw = 28;
+		scale = 0.54f;
 		break;
 	case 1:
 		cw = 24;
+		scale = 0.51f;
 		break;
 	case 2:
 		cw = 20;
+		scale = 0.48f;
 		break;
 	default:
 		cw = 16;
+		scale = 0.45f;
 		break;
 	}
 
@@ -4241,7 +4312,7 @@ CG_RadioMenuPoll
 =================
 */
 static void CG_RadioMenuPoll( void ) {
-	static int		lastKey = 0;
+	static int		lastKey;
 	int				menuIndex;
 	radioMenuItem_t	*items;
 
@@ -4342,33 +4413,36 @@ static void CG_Draw2D( void ) {
 
 	// Match paused overlay
 	if ( cg.paused ) {
-		vec4_t overlay = { 0.1875f, 0.1875f, 0.1875f, 0.35f };
-		vec4_t grey = { 0.25f, 0.25f, 0.25f, 1.0f };
-		qhandle_t ovShader = trap_R_RegisterShaderNoMip( "loadingmenu/levelshotoverlay" );
+		vec4_t		overlay;
+		qhandle_t	ovShader;
+		const char	*s;
+		int			seconds, mins, tens, msec;
+
+		overlay[0] = colorDkGrey[0] * 0.75f;
+		overlay[1] = colorDkGrey[1] * 0.75f;
+		overlay[2] = colorDkGrey[2] * 0.75f;
+		overlay[3] = 0.35f;
+		ovShader = trap_R_RegisterShaderNoMip( "loadingmenu/levelshotoverlay" );
 
 		CG_DrawPic( 0, 0, 640, 480, ovShader );
-		trap_R_SetColor( grey );
+		trap_R_SetColor( colorDkGrey );
 		CG_FillRect( 0, 0, 640, 480, overlay );
 		trap_R_SetColor( NULL );
 
 		if ( cg.pauseResumeTime > cg.time ) {
 			UI_DrawProportionalString( 320, 219, "MATCH RESUMING", UI_CENTER | UI_BIGFONT, colorWhite );
-			UI_DrawProportionalString( 320, 245, va( "in %i", ( cg.pauseResumeTime - cg.time ) / 1000 + 1 ),
-				UI_CENTER | UI_BIGFONT, colorWhite );
+			s = va( "in %i", ( cg.pauseResumeTime - cg.time ) / 1000 + 1 );
+			UI_DrawProportionalString( 320, 245, s, UI_CENTER | UI_BIGFONT, colorWhite );
 		} else if ( cg.paused == 1 ) {
-			int msec, seconds, mins, tens;
 			UI_DrawProportionalString( 320, 219, "MATCH PAUSED", UI_CENTER | UI_BIGFONT, colorWhite );
 			msec = cg.time - cg.pauseResumeTime;
-			if ( msec < 0 ) {
-				msec = 0;
-			}
 			seconds = msec / 1000;
 			mins = seconds / 60;
 			seconds -= mins * 60;
 			tens = seconds / 10;
 			seconds -= tens * 10;
-			UI_DrawProportionalString( 320, 245, va( "[%i:%i%i]", mins, tens, seconds ),
-				UI_CENTER | UI_BIGFONT, colorWhite );
+			s = va( "[%i:%i%i]", mins, tens, seconds );
+			UI_DrawProportionalString( 320, 245, s, UI_CENTER | UI_BIGFONT, colorWhite );
 		}
 	}
 
