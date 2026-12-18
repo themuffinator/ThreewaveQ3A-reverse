@@ -227,6 +227,27 @@ static void PM_Friction( void ) {
 	vel[0] = vel[0] * newspeed;
 	vel[1] = vel[1] * newspeed;
 	vel[2] = vel[2] * newspeed;
+
+	if ( pm->pmFixes && !( pm->ps->pm_flags & PMF_GRAPPLE_PULL ) && ( pm->ps->pm_flags & PMF_GRAPPLE_RELEASE ) ) {
+		vec3_t hvel;
+		float hlen;
+
+		hvel[0] = vel[0];
+		hvel[1] = vel[1];
+		hvel[2] = 0;
+		hlen = VectorLength( hvel );
+		if ( hlen > 550.0f ) {
+			vel[0] *= 550.0f / hlen;
+			vel[1] *= 550.0f / hlen;
+		}
+		if ( vel[2] > 550.0f ) {
+			vel[2] = 550.0f;
+		}
+		if ( vel[2] < -550.0f ) {
+			vel[2] = -550.0f;
+		}
+		pm->ps->pm_flags &= ~PMF_GRAPPLE_RELEASE;
+	}
 }
 
 
@@ -664,22 +685,54 @@ PM_GrappleMove
 ===================
 */
 static void PM_GrappleMove( void ) {
-	vec3_t vel, v;
-	float vlen;
+	vec3_t vel, v, hvel;
+	float vlen, zdiff;
 
-	VectorScale(pml.forward, -16, v);
-	VectorAdd(pm->ps->grapplePoint, v, v);
-	VectorSubtract(v, pm->ps->origin, vel);
-	vlen = VectorLength(vel);
+	PM_ContinueTorsoAnim( TORSO_STAND_GRAPPLE );
+	if ( pm->ps->pm_flags & PMF_DUCKED ) {
+		PM_ContinueLegsAnim( LEGS_IDLECR );
+	} else {
+		PM_ContinueLegsAnim( LEGS_IDLE );
+	}
+
+	VectorScale( pml.forward, -16, v );
+	VectorAdd( pm->ps->grapplePoint, v, v );
+	VectorSubtract( v, pm->ps->origin, vel );
+
+	VectorClear( hvel );
+	hvel[0] = vel[0];
+	hvel[1] = vel[1];
+	hvel[2] = 0;
+	zdiff = vel[2];
+	if ( zdiff > 0 && pm->ps->groundEntityNum != ENTITYNUM_NONE ) {
+		zdiff += 350.0f;
+		if ( VectorLength( hvel ) > zdiff ) {
+			vel[2] = 0;
+		}
+	}
+
+	vlen = VectorLength( vel );
 	VectorNormalize( vel );
 
-	if (vlen <= 100)
-		VectorScale(vel, 10 * vlen, vel);
-	else
-		VectorScale(vel, 800, vel);
+	if ( pm->gametype == GT_CCTF || pm->lithium ) {
+		if ( vlen <= 100.0f ) {
+			VectorScale( vel, 10.0f * vlen, vel );
+		} else if ( pm->ps->powerups[PW_HASTE_RUNE] > 0 ) {
+			VectorScale( vel, 660.0f, vel );
+		} else if ( pm->ps->powerups[PW_GRAPPLE_RUNE] > 0 ) {
+			VectorScale( vel, 750.0f, vel );
+		} else {
+			VectorScale( vel, 650.0f, vel );
+		}
+	} else {
+		if ( vlen <= 100.0f ) {
+			VectorScale( vel, 10.0f * vlen, vel );
+		} else {
+			VectorScale( vel, 800.0f, vel );
+		}
+	}
 
-	VectorCopy(vel, pm->ps->velocity);
-
+	VectorCopy( vel, pm->ps->velocity );
 	pml.groundPlane = qfalse;
 }
 
@@ -1250,6 +1303,7 @@ static void PM_CheckDuck (void)
 {
 	trace_t	trace;
 
+#ifdef MISSIONPACK
 	if ( pm->ps->powerups[PW_INVULNERABILITY] ) {
 		if ( pm->ps->pm_flags & PMF_INVULEXPAND ) {
 			// invulnerability sphere has a 42 units radius
@@ -1265,6 +1319,7 @@ static void PM_CheckDuck (void)
 		return;
 	}
 	pm->ps->pm_flags &= ~PMF_INVULEXPAND;
+#endif
 
 	pm->mins[0] = -15;
 	pm->mins[1] = -15;
@@ -1333,9 +1388,11 @@ static void PM_Footsteps( void ) {
 
 	if ( pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
 
+#ifdef MISSIONPACK
 		if ( pm->ps->powerups[PW_INVULNERABILITY] ) {
 			PM_ContinueLegsAnim( LEGS_IDLECR );
 		}
+#endif
 		// airborne leaves position in cycle intact, but doesn't advance
 		if ( pm->waterlevel > 1 ) {
 			PM_ContinueLegsAnim( LEGS_SWIM );
@@ -1481,7 +1538,17 @@ static void PM_BeginWeaponChange( int weapon ) {
 
 	PM_AddEvent( EV_CHANGE_WEAPON );
 	pm->ps->weaponstate = WEAPON_DROPPING;
-	pm->ps->weaponTime += 200;
+	switch ( pm->gametype ) {
+	case GT_PORTAL:
+		pm->ps->weaponTime += 15;
+		break;
+	case GT_CTFS:
+	case GT_CCTF:
+	case GT_ARENA:
+	default:
+		pm->ps->weaponTime += 25;
+		break;
+	}
 	PM_StartTorsoAnim( TORSO_DROP );
 }
 
@@ -1505,7 +1572,17 @@ static void PM_FinishWeaponChange( void ) {
 
 	pm->ps->weapon = weapon;
 	pm->ps->weaponstate = WEAPON_RAISING;
-	pm->ps->weaponTime += 250;
+	switch ( pm->gametype ) {
+	case GT_PORTAL:
+		pm->ps->weaponTime += 250;
+		break;
+	case GT_CTFS:
+	case GT_CCTF:
+	case GT_ARENA:
+	default:
+		pm->ps->weaponTime += 25;
+		break;
+	}
 	PM_StartTorsoAnim( TORSO_RAISE );
 }
 
@@ -1572,6 +1649,28 @@ static void PM_Weapon( void ) {
 	}
 
 
+	// check for offhand grapple (+button5)
+	if ( pm->offhandGrapple ) {
+		switch ( pm->ps->stats[STAT_OFFHAND_STATE] ) {
+		case 0:
+			if ( pm->cmd.buttons & BUTTON_GRAPPLE ) {
+				PM_AddEvent( EV_FIRE_WEAPON_START );
+				pm->ps->stats[STAT_OFFHAND_STATE] = 2;
+			}
+			break;
+		case 1:
+			PM_AddEvent( EV_FIRE_WEAPON_LOOP );
+			break;
+		case 2:
+			if ( pm->cmd.buttons & BUTTON_GRAPPLE ) {
+				PM_AddEvent( EV_FIRE_WEAPON_LOOP );
+			} else {
+				PM_AddEvent( EV_FIRE_OFFHAND_RELEASE );
+			}
+			break;
+		}
+	}
+
 	// make weapon function
 	if ( pm->ps->weaponTime > 0 ) {
 		pm->ps->weaponTime -= pml.msec;
@@ -1600,9 +1699,15 @@ static void PM_Weapon( void ) {
 		pm->ps->weaponstate = WEAPON_READY;
 		if ( pm->ps->weapon == WP_GAUNTLET ) {
 			PM_StartTorsoAnim( TORSO_STAND2 );
+		} else if ( pm->ps->weapon == WP_GRAPPLING_HOOK ) {
+			PM_StartTorsoAnim( TORSO_STAND_GRAPPLE );
 		} else {
 			PM_StartTorsoAnim( TORSO_STAND );
 		}
+		return;
+	}
+
+	if ( pm->ps->pm_type == PM_FREEZE_DROP || pm->ps->pm_type == PM_FREEZE_WEAPONS ) {
 		return;
 	}
 
@@ -1622,6 +1727,10 @@ static void PM_Weapon( void ) {
 			return;
 		}
 		PM_StartTorsoAnim( TORSO_ATTACK2 );
+	} else if ( pm->ps->weaponstate == WEAPON_FIRING && pm->ps->weapon == WP_GRAPPLING_HOOK ) {
+		// keep grapple firing animation
+	} else if ( pm->ps->weapon == WP_GRAPPLING_HOOK ) {
+		PM_StartTorsoAnim( TORSO_ATTACK_GRAPPLE );
 	} else {
 		PM_StartTorsoAnim( TORSO_ATTACK );
 	}
@@ -1672,34 +1781,19 @@ static void PM_Weapon( void ) {
 	case WP_BFG:
 		addTime = 200;
 		break;
-	case WP_GRAPPLING_HOOK:
-		addTime = 400;
-		break;
-#ifdef MISSIONPACK
 	case WP_NAILGUN:
-		addTime = 1000;
+		addTime = 110;
 		break;
-	case WP_PROX_LAUNCHER:
-		addTime = 800;
+	case WP_GRAPPLING_HOOK:
+		addTime = 300;
 		break;
-	case WP_CHAINGUN:
-		addTime = 30;
-		break;
-#endif
 	}
 
-#ifdef MISSIONPACK
-	if( bg_itemlist[pm->ps->stats[STAT_PERSISTANT_POWERUP]].giTag == PW_SCOUT ) {
-		addTime /= 1.5;
-	}
-	else
-	if( bg_itemlist[pm->ps->stats[STAT_PERSISTANT_POWERUP]].giTag == PW_AMMOREGEN ) {
-		addTime /= 1.3;
-  }
-  else
-#endif
 	if ( pm->ps->powerups[PW_HASTE] ) {
-		addTime /= 1.3;
+		addTime /= 1.3f;
+	}
+	if ( pm->ps->powerups[PW_HASTE_RUNE] > 0 ) {
+		addTime /= 1.3f;
 	}
 
 	pm->ps->weaponTime += addTime;
@@ -1870,6 +1964,11 @@ void PmoveSingle (pmove_t *pmove) {
 		pm->ps->eFlags &= ~EF_FIRING;
 	}
 
+	if ( pm->ps->pm_type == PM_FREEZE_DROP || pm->ps->pm_type == PM_FREEZE_WEAPONS ) {
+		pm->ps->eFlags &= ~EF_FIRING;
+		pm->cmd.buttons &= ~BUTTON_GRAPPLE;
+	}
+
 	// clear the respawned flag if attack and use are cleared
 	if ( pm->ps->stats[STAT_HEALTH] > 0 && 
 		!( pm->cmd.buttons & (BUTTON_ATTACK | BUTTON_USE_HOLDABLE) ) ) {
@@ -1925,7 +2024,9 @@ void PmoveSingle (pmove_t *pmove) {
 		pm->ps->pm_flags &= ~PMF_BACKWARDS_RUN;
 	}
 
-	if ( pm->ps->pm_type >= PM_DEAD ) {
+	if ( pm->ps->pm_type == PM_FREEZE_WEAPONS ) {
+		pm->cmd.buttons &= ~BUTTON_GRAPPLE;
+	} else if ( pm->ps->pm_type >= PM_DEAD ) {
 		pm->cmd.forwardmove = 0;
 		pm->cmd.rightmove = 0;
 		pm->cmd.upmove = 0;
@@ -1968,6 +2069,14 @@ void PmoveSingle (pmove_t *pmove) {
 
 	PM_DropTimers();
 
+	if ( pm->ps->pm_type == PM_FREEZE_DROP ) {
+		pm->cmd.buttons &= ~BUTTON_GRAPPLE;
+		if ( pml.walking ) {
+			PM_WalkMove();
+		} else {
+			PM_AirMove();
+		}
+	} else
 #ifdef MISSIONPACK
 	if ( pm->ps->powerups[PW_INVULNERABILITY] ) {
 		PM_InvulnerabilityMove();
@@ -2066,4 +2175,3 @@ void Pmove (pmove_t *pmove) {
 	//PM_CheckStuck();
 
 }
-

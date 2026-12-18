@@ -434,6 +434,9 @@ typedef enum {
 #define UI_BLINK		0x00001000
 #define UI_INVERSE		0x00002000
 #define UI_PULSE		0x00004000
+#define UI_TINYFONT		0x00008000
+#define UI_EXSMALLFONT	0x00010000
+#define UI_MICROFONT	0x00020000
 
 #if defined(_DEBUG) && !defined(BSPC)
 	#define HUNK_DEBUG
@@ -528,6 +531,11 @@ extern	vec4_t		colorWhite;
 extern	vec4_t		colorLtGrey;
 extern	vec4_t		colorMdGrey;
 extern	vec4_t		colorDkGrey;
+extern	vec4_t		colorOrange;
+extern	vec4_t		colorLtBlue;
+extern	vec4_t		colorLtRed;
+extern	vec4_t		colorTeamBlue;
+extern	vec4_t		colorTeamRed;
 
 #define Q_COLOR_ESCAPE	'^'
 #define Q_IsColorString(p)	( p && *(p) == Q_COLOR_ESCAPE && *((p)+1) && *((p)+1) != Q_COLOR_ESCAPE )
@@ -540,7 +548,9 @@ extern	vec4_t		colorDkGrey;
 #define COLOR_CYAN		'5'
 #define COLOR_MAGENTA	'6'
 #define COLOR_WHITE		'7'
-#define ColorIndex(c)	( ( (c) - '0' ) & 7 )
+#define ColorIndex(c)	Q_ColorIndex( c )
+
+int Q_ColorIndex( char c );
 
 #define S_COLOR_BLACK	"^0"
 #define S_COLOR_RED		"^1"
@@ -551,7 +561,7 @@ extern	vec4_t		colorDkGrey;
 #define S_COLOR_MAGENTA	"^6"
 #define S_COLOR_WHITE	"^7"
 
-extern vec4_t	g_color_table[8];
+extern vec4_t	g_color_table[16];
 
 #define	MAKERGB( v, r, g, b ) v[0]=r;v[1]=g;v[2]=b
 #define	MAKERGBA( v, r, g, b, a ) v[0]=r;v[1]=g;v[2]=b;v[3]=a
@@ -1232,6 +1242,7 @@ typedef struct playerState_s {
 										// walking will use different animations and
 										// won't generate footsteps
 #define BUTTON_AFFIRMATIVE	32
+#define BUTTON_GRAPPLE		32			// +button5 offhand grapple
 #define	BUTTON_NEGATIVE		64
 
 #define BUTTON_GETFLAG		128
@@ -1424,6 +1435,7 @@ typedef enum _flag_status {
 #define SAY_ALL		0
 #define SAY_TEAM	1
 #define SAY_TELL	2
+#define SAY_TEAMNL	3
 
 #define CDKEY_LEN 16
 #define CDCHKSUM_LEN 2

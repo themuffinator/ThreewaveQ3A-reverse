@@ -1,0 +1,45 @@
+# Reconstruction Manifest
+
+Scope: `src/` vs `ref/SourceCode/Quake-III-Arena/src` with ThreewaveQ3A v1.7 QVM ground truth (`ref/QVM/ThreewaveQ3/{qagame,cgame,ui}.qvm`).
+
+## Build & Parity Status
+All three QVM modules build cleanly via `lcc` + `q3asm` with zero warnings/errors and 100% cvar parity against retail ThreewaveQ3A v1.7:
+
+| Module | Retail QVM Size | Built QVM Size | Cvars (Retail / Built / Diffs) | Compiled `.lit` Strings (Matched / Retail) |
+| --- | ---: | ---: | --- | --- |
+| `qagame` | 717,404 B | 663,568 B | 173 / 173 (0 diffs) | 1,925 / 1,957 (98.4%) |
+| `cgame` | 461,312 B | 488,888 B | 132 / 132 (0 diffs) | 1,838 / 1,839 (99.95%) |
+| `ui` | 538,684 B | 525,368 B | 228 / 228 (0 diffs) | 2,442 / 2,447 (99.80%) |
+| **Total** | **1,717,400 B** | **1,677,824 B** | **533 / 533 (0 diffs)** | **6,205 / 6,243 (99.39%)** |
+
+*(Remaining compiled `.lit` deltas are minor Q3A 1.27g vs 1.32b SDK differences such as `\x01` in `bg_lib.c`, bot AI debug/chat strings, unused static label arrays, and portal shader remap diagnostics.)*
+
+## Reconstructed ThreewaveQ3A Modules & Features
+
+### Shared (`bg_*`, `q_*`)
+- `src/bg_public.h`, `src/bg_misc.c`, `src/bg_pmove.c`, `src/q_shared.h`, `src/q_shared.c`, `src/q_math.c`, `src/surfaceflags.h`:
+  - Expanded gametype enum (`GT_CTFS=9`, `GT_CCTF=10`, `GT_PORTAL=11`), Threewave CTF/CTFS/CCTF/Portal configstring layout (`CS_PLAYERS=616`), `BG_ConfigStringName`, Threewave weapon/rune/flag item definitions, and shared pmove/weapon timing parity.
+
+### QAGAME (`src/g_*`, `src/ai_*`)
+- Core gameplay, CCTF, CTFS, and Arena modes (`g_main.c`, `g_active.c`, `g_client.c`, `g_cmds.c`, `g_combat.c`, `g_items.c`, `g_missile.c`, `g_mover.c`, `g_session.c`, `g_spawn.c`, `g_svcmds.c`, `g_target.c`, `g_team.c`, `g_team.h`, `g_trigger.c`, `g_utils.c`, `g_weapon.c`, `g_local.h`, `ai_*.c/h`):
+  - Full 173-cvar table, matchmode/ready/pause/timeout/overtime flows, keep-teams session persistence, drop weapon/flag/ammo/tech commands, CTF/CCTF grappling hook and runes, CaptureStrike round state machine, Arena/Clan Arena support, Portal lobby and voting/admin/captain/referee/highscore commands.
+
+### CGAME (`src/cg_*`)
+- Client HUD, radio, weapons, scoreboard, and events (`cg_main.c`, `cg_local.h`, `cg_consolecmds.c`, `cg_draw.c`, `cg_drawtools.c`, `cg_effects.c`, `cg_ents.c`, `cg_event.c`, `cg_info.c`, `cg_localents.c`, `cg_players.c`, `cg_playerstate.c`, `cg_predict.c`, `cg_scoreboard.c`, `cg_servercmds.c`, `cg_view.c`, `cg_weapons.c`):
+  - Full 132-cvar table, Threewave scoreboard/ready/CTFS round HUD, radio audio/chat commands, enemy model/color overrides, vertex-light weapon models, extended MOTD, pause/timeout overlays, grappling hook rendering, and Threewave event/server-command handling.
+
+### UI & UI Enhanced v1.0 (`src/ui_*`, `src/ui.q3asm`)
+- Full 228-cvar table (`ui_main.c`, `ui_local.h`, `ui_atoms.c`, `ui_qmenu.c`, `ui_gameinfo.c`), `MAX_MENUITEMS = 96`, `UI_GetBotNumByName`, `UI_CvarRegistered`.
+- Main & setup menus (`ui_menu.c`, `ui_connect.c`, `ui_controls2.c`, `ui_credits.c`, `ui_demo2.c`, `ui_mods.c`, `ui_setup.c`, `ui_sound.c`, `ui_preferences.c`): Threewave branding, loading screen overlay, extended controls/preferences, demo list filters, `.mod` support.
+- Server browser & recent servers (`ui_servers2.c`, `ui_recentservers.c`): Threewave gametype filters (CTFS/CCTF/Portal), recent servers tracking.
+- Player model, animations & single-player (`ui_playermodel.c`, `ui_players.c`, `ui_playersettings.c`, `ui_sparena.c`, `ui_splevel.c`, `ui_sppostgame.c`, `ui_addbots.c`, `ui_removebots.c`): split head/body and DM/Team/Enemy model preview + spin/animation controls, skin priority ordering, bot kick/vote menus.
+- UIE Dynamic In-Game & Config menus (`ui_dynamicmenu.c`, `ui_ingame.c`, `ui_ingame_mapvote.c`, `ui_loadconfig.c`): nested dynamic menu engine, dynamic In-Game and Bot Command menus (`ui_teamOrders`), Threewave Portal vote submenu, map callvote browser (`UI_MapCallVote`), enhanced Load/Save Config menu (`UI_ConfigMenu`).
+- UIE v1.0 Start Server Suite (`ui_startserver_q3.h`, `ui_startserver_data.c`, `ui_startserver_script.c`, `ui_startserver_bots.c`, `ui_startserver_botselect.c`, `ui_startserver_items.c`, `ui_startserver_map.c`, `ui_startserver_mapselect.c`, `ui_startserver_server.c`):
+  - Full 4-tab Start Server UI (Maps, Bots, Items, Server), standalone In-Game Disable Items menu (`UI_DisableItemsMenu`), grid/list/multi-select Map Select and Bot Select menus, custom mapdata/usermaps/NoBots parser, per-gametype cvar serialization, and UIE v1.0 server script generator/loader.
+
+## QVM Evidence Artifacts
+- Static QVM analysis & caller-context logs remain under `reverse_engineering/analysis/`:
+  - `reverse_engineering/analysis/qagame_todo_caller_context.*`
+  - `reverse_engineering/analysis/cgame_todo_caller_context.*`
+  - `reverse_engineering/analysis/ui_todo_caller_context.*`
+  - `reverse_engineering/analysis/missing_strings_report.*`

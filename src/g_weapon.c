@@ -73,6 +73,15 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 	gentity_t	*traceEnt;
 	int			damage;
 
+	if ( g_gametype.integer == GT_PORTAL && ent->inMinigame != 1 ) {
+		return qfalse;
+	}
+
+	if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+		level.roundStartTime + 500 > level.time ) {
+		return qfalse;
+	}
+
 	// set aiming directions
 	AngleVectors (ent->client->ps.viewangles, forward, right, up);
 
@@ -87,6 +96,11 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 
 	traceEnt = &g_entities[ tr.entityNum ];
 
+	if ( g_gametype.integer == GT_PORTAL && p_miniGame.integer == 2 &&
+		ent->inMinigame == 1 && traceEnt->client ) {
+		return qfalse;
+	}
+
 	// send blood impact
 	if ( traceEnt->takedamage && traceEnt->client ) {
 		tent = G_TempEntity( tr.endpos, EV_MISSILE_HIT );
@@ -99,17 +113,35 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 		return qfalse;
 	}
 
-	if (ent->client->ps.powerups[PW_QUAD] ) {
-		G_AddEvent( ent, EV_POWERUP_QUAD, 0 );
-		s_quadFactor = g_quadfactor.value;
+	if ( g_gametype.integer == GT_CCTF ) {
+		if ( ent->client->ps.powerups[PW_QUAD] ) {
+			if ( ent->client->ps.powerups[PW_STRENGTH] > 0 ) {
+				G_AddEvent( ent, EV_QSTR_CCTF, 0 );
+			} else {
+				G_AddEvent( ent, EV_POWERUP_QUAD, 0 );
+			}
+			s_quadFactor = 4.0f;
+		} else {
+			s_quadFactor = 1.0f;
+		}
+		if ( ent->client->ps.powerups[PW_STRENGTH] > 0 ) {
+			G_AddEvent( ent, EV_STR_CCTF, 0 );
+		}
+		if ( ent->client->ps.powerups[PW_HASTE_RUNE] > 0 ) {
+			G_AddEvent( ent, EV_HST_CCTF, 0 );
+		}
 	} else {
-		s_quadFactor = 1;
+		if ( ent->client->ps.powerups[PW_QUAD] || ent->client->ps.powerups[PW_SILLYQUAD] ) {
+			G_AddEvent( ent, EV_POWERUP_QUAD, 0 );
+			s_quadFactor = g_quadfactor.value;
+		} else {
+			s_quadFactor = 1.0f;
+		}
 	}
-#ifdef MISSIONPACK
-	if( ent->client->persistantPowerup && ent->client->persistantPowerup->item && ent->client->persistantPowerup->item->giTag == PW_DOUBLER ) {
-		s_quadFactor *= 2;
+
+	if ( g_gametype.integer == GT_CCTF && ent->client->ps.powerups[PW_STRENGTH] > 0 ) {
+		s_quadFactor *= 1.5f;
 	}
-#endif
 
 	damage = 50 * s_quadFactor;
 	G_Damage( traceEnt, ent, ent, forward, tr.endpos,
@@ -262,10 +294,11 @@ SHOTGUN
 // client predicts same spreads
 #define	DEFAULT_SHOTGUN_DAMAGE	10
 
-qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent ) {
+qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent, int hitCount ) {
 	trace_t		tr;
 	int			damage, i, passent;
 	gentity_t	*traceEnt;
+	gentity_t	*tent;
 #ifdef MISSIONPACK
 	vec3_t		impactpoint, bouncedir;
 #endif
@@ -308,9 +341,13 @@ qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent ) {
 			}
 #else
 			G_Damage( traceEnt, ent, ent, forward, tr.endpos,	damage, 0, MOD_SHOTGUN);
-				if( LogAccuracyHit( traceEnt, ent ) ) {
-					return qtrue;
+			if( LogAccuracyHit( traceEnt, ent ) ) {
+				if ( hitCount < 2 ) {
+					tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_FLESH );
+					tent->s.eventParm = traceEnt->s.number;
 				}
+				return qtrue;
+			}
 #endif
 		}
 		return qfalse;
@@ -325,7 +362,7 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 	vec3_t		end;
 	vec3_t		forward, right, up;
 	int			oldScore;
-	qboolean	hitClient = qfalse;
+	int			hitCount = 0;
 
 	// derive the right and up vectors from the forward vector, because
 	// the client won't have any other information
@@ -342,11 +379,13 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 		VectorMA( origin, 8192 * 16, forward, end);
 		VectorMA (end, r, right, end);
 		VectorMA (end, u, up, end);
-		if( ShotgunPellet( origin, end, ent ) && !hitClient ) {
-			hitClient = qtrue;
+		if( ShotgunPellet( origin, end, ent, hitCount ) ) {
+			hitCount++;
 			ent->client->accuracy_hits++;
 		}
 	}
+
+	ent->client->ps.persistant[PERS_ATTACKEE_ARMOR] = G_HitSoundTier( hitCount * 10 );
 }
 
 
@@ -451,9 +490,15 @@ void weapon_railgun_fire (gentity_t *ent) {
 	int			hits;
 	int			unlinked;
 	int			passent;
+	int			hitPortalClient = 0;
 	gentity_t	*unlinkedEntities[MAX_RAIL_HITS];
 
 	damage = 100 * s_quadFactor;
+
+	if ( ( g_gametype.integer == GT_CCTF && g_instagib.integer ) ||
+		( g_gametype.integer == GT_PORTAL && ent->inMinigame == 1 && p_miniGame.integer == 6 ) ) {
+		damage = 9999;
+	}
 
 	VectorMA (muzzle, 8192, forward, end);
 
@@ -468,39 +513,14 @@ void weapon_railgun_fire (gentity_t *ent) {
 		}
 		traceEnt = &g_entities[ trace.entityNum ];
 		if ( traceEnt->takedamage ) {
-#ifdef MISSIONPACK
-			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
-				if ( G_InvulnerabilityEffect( traceEnt, forward, trace.endpos, impactpoint, bouncedir ) ) {
-					G_BounceProjectile( muzzle, impactpoint, bouncedir, end );
-					// snap the endpos to integers to save net bandwidth, but nudged towards the line
-					SnapVectorTowards( trace.endpos, muzzle );
-					// send railgun beam effect
-					tent = G_TempEntity( trace.endpos, EV_RAILTRAIL );
-					// set player number for custom colors on the railtrail
-					tent->s.clientNum = ent->s.clientNum;
-					VectorCopy( muzzle, tent->s.origin2 );
-					// move origin a bit to come closer to the drawn gun muzzle
-					VectorMA( tent->s.origin2, 4, right, tent->s.origin2 );
-					VectorMA( tent->s.origin2, -1, up, tent->s.origin2 );
-					tent->s.eventParm = 255;	// don't make the explosion at the end
-					//
-					VectorCopy( impactpoint, muzzle );
-					// the player can hit him/herself with the bounced rail
-					passent = ENTITYNUM_NONE;
-				}
+			if( LogAccuracyHit( traceEnt, ent ) ) {
+				hits++;
 			}
-			else {
-				if( LogAccuracyHit( traceEnt, ent ) ) {
-					hits++;
-				}
+			if ( traceEnt->client && g_gametype.integer == GT_PORTAL && p_miniGame.integer == 2 ) {
+				hitPortalClient = 1;
+			} else {
 				G_Damage (traceEnt, ent, ent, forward, trace.endpos, damage, 0, MOD_RAILGUN);
 			}
-#else
-				if( LogAccuracyHit( traceEnt, ent ) ) {
-					hits++;
-				}
-				G_Damage (traceEnt, ent, ent, forward, trace.endpos, damage, 0, MOD_RAILGUN);
-#endif
 		}
 		if ( trace.contents & CONTENTS_SOLID ) {
 			break;		// we hit something solid enough to stop the beam
@@ -522,7 +542,11 @@ void weapon_railgun_fire (gentity_t *ent) {
 	SnapVectorTowards( trace.endpos, muzzle );
 
 	// send railgun beam effect
-	tent = G_TempEntity( trace.endpos, EV_RAILTRAIL );
+	if ( g_gametype.integer == GT_PORTAL && p_miniGame.integer == 2 && hitPortalClient == 1 ) {
+		tent = G_TempEntity( trace.endpos, EV_RAILTRAIL_DISABLED );
+	} else {
+		tent = G_TempEntity( trace.endpos, EV_RAILTRAIL );
+	}
 
 	// set player number for custom colors on the railtrail
 	tent->s.clientNum = ent->s.clientNum;
@@ -550,6 +574,7 @@ void weapon_railgun_fire (gentity_t *ent) {
 		if ( ent->client->accurateCount >= 2 ) {
 			ent->client->accurateCount -= 2;
 			ent->client->ps.persistant[PERS_IMPRESSIVE_COUNT]++;
+			ent->client->pers.impressiveCount++;
 			// add the sprite over the player's head
 			ent->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
 			ent->client->ps.eFlags |= EF_AWARD_IMPRESSIVE;
@@ -577,28 +602,165 @@ void Weapon_GrapplingHook_Fire (gentity_t *ent)
 	ent->client->fireHeld = qtrue;
 }
 
+void Weapon_HookRelease (gentity_t *ent)
+{
+	if ( !ent->parent ) {
+		return;
+	}
+
+	ent->parent->client->ps.stats[STAT_OFFHAND_STATE] = 1;
+
+	if ( !( ent->parent->client->ps.pm_flags & PMF_GRAPPLE_PULL ) ) {
+		Weapon_HookFree( ent );
+		return;
+	}
+
+	if ( ent->think != Weapon_HookFree ) {
+		if ( ent->parent->hookedToFloor ) {
+			int ping = ent->parent->client->ps.ping;
+			int pingAdjust = 0;
+			int delay = 175;
+
+			if ( ping > 50 ) {
+				if ( ping < 300 ) {
+					pingAdjust = ( ( ping - 50 ) / 250 ) * 100;
+				} else {
+					pingAdjust = 100;
+				}
+			}
+			ent->nextthink = level.time + ( delay - pingAdjust );
+		} else {
+			ent->nextthink = level.time;
+		}
+	}
+
+	ent->think = Weapon_HookFree;
+}
+
 void Weapon_HookFree (gentity_t *ent)
 {
+	if ( !ent->parent ) {
+		return;
+	}
+
+	if ( ent->parent->client && !ent->parent->client->grappleKeepSpeed &&
+		( ent->parent->client->ps.pm_flags & PMF_GRAPPLE_PULL ) ) {
+		vec3_t	horizVel;
+		float	speed;
+
+		horizVel[0] = ent->parent->client->ps.velocity[0];
+		horizVel[1] = ent->parent->client->ps.velocity[1];
+		horizVel[2] = 0;
+		speed = VectorLength( horizVel );
+		if ( speed > 550.0f ) {
+			ent->parent->client->ps.velocity[0] *= 550.0f / speed;
+			ent->parent->client->ps.velocity[1] *= 550.0f / speed;
+		}
+		if ( ent->parent->client->ps.velocity[2] > 550.0f ) {
+			ent->parent->client->ps.velocity[2] = 550.0f;
+		}
+	}
+
+	ent->parent->client->fireHeld = qfalse;
 	ent->parent->client->hook = NULL;
 	ent->parent->client->ps.pm_flags &= ~PMF_GRAPPLE_PULL;
+	ent->parent->client->ps.stats[STAT_OFFHAND_STATE] = 0;
 	G_FreeEntity( ent );
 }
 
 void Weapon_HookThink (gentity_t *ent)
 {
-	if (ent->enemy) {
-		vec3_t v, oldorigin;
+	int damage = 0;
 
-		VectorCopy(ent->r.currentOrigin, oldorigin);
-		v[0] = ent->enemy->r.currentOrigin[0] + (ent->enemy->r.mins[0] + ent->enemy->r.maxs[0]) * 0.5;
-		v[1] = ent->enemy->r.currentOrigin[1] + (ent->enemy->r.mins[1] + ent->enemy->r.maxs[1]) * 0.5;
-		v[2] = ent->enemy->r.currentOrigin[2] + (ent->enemy->r.mins[2] + ent->enemy->r.maxs[2]) * 0.5;
-		SnapVectorTowards( v, oldorigin );	// save net bandwidth
+	if ( ent->enemy && ent->enemy->client ) {
+		vec3_t	v, oldorigin, dir;
+		float	dist, quadFactor;
+		trace_t	tr;
+
+		if ( ent->enemy->r.contents == CONTENTS_CORPSE ) {
+			G_Damage( ent->enemy, ent, ent->parent, dir, ent->r.currentOrigin, 999, 0, MOD_GRAPPLE );
+			Weapon_HookFree( ent );
+			return;
+		}
+
+		if ( OnSameTeam( ent->parent, ent->enemy ) ) {
+			Weapon_HookFree( ent );
+			return;
+		}
+
+		// Prevent mutual hook deadlock
+		if ( ent->enemy->client->hook && ent->enemy->client->hook->enemy &&
+			ent->enemy->client->hook->enemy->client &&
+			ent->enemy->client->hook->enemy->client->hook == ent ) {
+			Weapon_HookFree( ent );
+			return;
+		}
+
+		if ( ent->parent->client->ps.stats[STAT_HEALTH] <= 0 ||
+			ent->enemy->client->ps.stats[STAT_HEALTH] <= 0 ) {
+			Weapon_HookFree( ent );
+			return;
+		}
+
+		dist = Distance( ent->enemy->r.currentOrigin, ent->parent->r.currentOrigin );
+		if ( dist - ent->parent->client->hookMinDist > 256.0f ) {
+			Weapon_HookFree( ent );
+			return;
+		}
+		if ( dist < ent->parent->client->hookMinDist ) {
+			ent->parent->client->hookMinDist = dist;
+		}
+
+		trap_Trace( &tr, ent->parent->r.currentOrigin, NULL, NULL, ent->enemy->r.currentOrigin,
+			ent->parent - g_entities, CONTENTS_SOLID );
+		if ( tr.fraction < 1.0f ) {
+			Weapon_HookFree( ent );
+			return;
+		}
+
+		if ( ent->enemy->client->pers.connected != CON_CONNECTED ) {
+			Weapon_HookFree( ent );
+			return;
+		}
+
+		VectorClear( dir );
+		VectorCopy( ent->r.currentOrigin, oldorigin );
+		v[0] = ent->enemy->r.currentOrigin[0] + ( ent->enemy->r.mins[0] + ent->enemy->r.maxs[0] ) * 0.5f;
+		v[1] = ent->enemy->r.currentOrigin[1] + ( ent->enemy->r.mins[1] + ent->enemy->r.maxs[1] ) * 0.5f;
+		v[2] = ent->enemy->r.currentOrigin[2] + ( ent->enemy->r.mins[2] + ent->enemy->r.maxs[2] ) * 0.5f;
+		SnapVectorTowards( v, oldorigin );
 
 		G_SetOrigin( ent, v );
+		ent->nextthink = level.time + FRAMETIME;
+
+		if ( ent->parent->client->ps.powerups[PW_QUAD] || ent->parent->client->ps.powerups[PW_SILLYQUAD] ) {
+			quadFactor = 4.0f;
+			if ( ent->parent->client->ps.powerups[PW_STRENGTH] ) {
+				quadFactor *= 1.5f;
+				G_AddEvent( ent->parent, EV_QSTR_CCTF, 0 );
+			} else {
+				G_AddEvent( ent->parent, EV_POWERUP_QUAD, 0 );
+			}
+		} else {
+			quadFactor = 1.0f;
+			if ( ent->parent->client->ps.powerups[PW_STRENGTH] ) {
+				quadFactor *= 1.5f;
+				G_AddEvent( ent->parent, EV_STR_CCTF, 0 );
+			}
+		}
+
+		ent->count += 100;
+		while ( ent->count >= 200 ) {
+			damage += 5;
+			ent->count -= 200;
+		}
+		damage = (int)( (float)damage * quadFactor );
+		G_Damage( ent->enemy, ent, ent->parent, dir, oldorigin, damage, 0, MOD_GRAPPLE );
 	}
 
-	VectorCopy( ent->r.currentOrigin, ent->parent->client->ps.grapplePoint);
+	if ( ent->parent ) {
+		VectorCopy( ent->r.currentOrigin, ent->parent->client->ps.grapplePoint );
+	}
 }
 
 /*
@@ -618,26 +780,25 @@ void Weapon_LightningFire( gentity_t *ent ) {
 	gentity_t	*traceEnt, *tent;
 	int			damage, i, passent;
 
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		if ( trap_PointContents( muzzle, -1 ) & ( CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA ) ) {
+			G_LightningDischarge( muzzle, ent, 1, qtrue );
+			return;
+		}
+	}
+
 	damage = 8 * s_quadFactor;
 
 	passent = ent->s.number;
 	for (i = 0; i < 10; i++) {
 		VectorMA( muzzle, LIGHTNING_RANGE, forward, end );
 
-		trap_Trace( &tr, muzzle, NULL, NULL, end, passent, MASK_SHOT );
-
-#ifdef MISSIONPACK
-		// if not the first trace (the lightning bounced of an invulnerability sphere)
-		if (i) {
-			// add bounced off lightning bolt temp entity
-			// the first lightning bolt is a cgame only visual
-			//
-			tent = G_TempEntity( muzzle, EV_LIGHTNINGBOLT );
-			VectorCopy( tr.endpos, end );
-			SnapVector( end );
-			VectorCopy( end, tent->s.origin2 );
+		if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+			trap_Trace( &tr, muzzle, NULL, NULL, end, passent, MASK_SHOT | CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA );
+		} else {
+			trap_Trace( &tr, muzzle, NULL, NULL, end, passent, MASK_SHOT );
 		}
-#endif
+
 		if ( tr.entityNum == ENTITYNUM_NONE ) {
 			return;
 		}
@@ -645,30 +806,8 @@ void Weapon_LightningFire( gentity_t *ent ) {
 		traceEnt = &g_entities[ tr.entityNum ];
 
 		if ( traceEnt->takedamage) {
-#ifdef MISSIONPACK
-			if ( traceEnt->client && traceEnt->client->invulnerabilityTime > level.time ) {
-				if (G_InvulnerabilityEffect( traceEnt, forward, tr.endpos, impactpoint, bouncedir )) {
-					G_BounceProjectile( muzzle, impactpoint, bouncedir, end );
-					VectorCopy( impactpoint, muzzle );
-					VectorSubtract( end, impactpoint, forward );
-					VectorNormalize(forward);
-					// the player can hit him/herself with the bounced lightning
-					passent = ENTITYNUM_NONE;
-				}
-				else {
-					VectorCopy( tr.endpos, muzzle );
-					passent = traceEnt->s.number;
-				}
-				continue;
-			}
-			else {
-				G_Damage( traceEnt, ent, ent, forward, tr.endpos,
-					damage, 0, MOD_LIGHTNING);
-			}
-#else
-				G_Damage( traceEnt, ent, ent, forward, tr.endpos,
-					damage, 0, MOD_LIGHTNING);
-#endif
+			G_Damage( traceEnt, ent, ent, forward, tr.endpos,
+				damage, 0, MOD_LIGHTNING);
 		}
 
 		if ( traceEnt->takedamage && traceEnt->client ) {
@@ -679,6 +818,12 @@ void Weapon_LightningFire( gentity_t *ent ) {
 			if( LogAccuracyHit( traceEnt, ent ) ) {
 				ent->client->accuracy_hits++;
 			}
+		} else if ( ( tr.contents & ( CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA ) ) &&
+			( g_gametype.integer == GT_CCTF || level.isLithium ) ) {
+			tent = G_TempEntity( tr.endpos, EV_MISSILE_MISS );
+			tent->s.eventParm = DirToByte( tr.plane.normal );
+			tent->s.otherEntityNum = 1;
+			G_LightningDischarge( tr.endpos, ent, 1, qfalse );
 		} else if ( !( tr.surfaceFlags & SURF_NOIMPACT ) ) {
 			tent = G_TempEntity( tr.endpos, EV_MISSILE_MISS );
 			tent->s.eventParm = DirToByte( tr.plane.normal );
@@ -688,7 +833,6 @@ void Weapon_LightningFire( gentity_t *ent ) {
 	}
 }
 
-#ifdef MISSIONPACK
 /*
 ======================================================================
 
@@ -699,16 +843,20 @@ NAILGUN
 
 void Weapon_Nailgun_Fire (gentity_t *ent) {
 	gentity_t	*m;
-	int			count;
 
-	for( count = 0; count < NUM_NAILSHOTS; count++ ) {
-		m = fire_nail (ent, muzzle, forward, right, up );
-		m->damage *= s_quadFactor;
-		m->splashDamage *= s_quadFactor;
+	if ( level.time - ent->client->lastNailTime <= 160 ) {
+		ent->client->pers.nailCount++;
+	} else {
+		ent->client->pers.nailCount = 1;
 	}
+	ent->client->lastNailTime = level.time;
 
-//	VectorAdd( m->s.pos.trDelta, ent->client->ps.velocity, m->s.pos.trDelta );	// "real" physics
+	m = fire_nail( ent, muzzle, forward, right, up );
+	m->damage *= s_quadFactor;
+	m->splashDamage *= s_quadFactor;
 }
+
+#ifdef MISSIONPACK
 
 
 /*
@@ -810,28 +958,24 @@ FireWeapon
 ===============
 */
 void FireWeapon( gentity_t *ent ) {
-	if (ent->client->ps.powerups[PW_QUAD] ) {
-		s_quadFactor = g_quadfactor.value;
-	} else {
-		s_quadFactor = 1;
-	}
-#ifdef MISSIONPACK
-	if( ent->client->persistantPowerup && ent->client->persistantPowerup->item && ent->client->persistantPowerup->item->giTag == PW_DOUBLER ) {
-		s_quadFactor *= 2;
-	}
-#endif
-
-	// track shots taken for accuracy tracking.  Grapple is not a weapon and gauntet is just not tracked
-	if( ent->s.weapon != WP_GRAPPLING_HOOK && ent->s.weapon != WP_GAUNTLET ) {
-#ifdef MISSIONPACK
-		if( ent->s.weapon == WP_NAILGUN ) {
-			ent->client->accuracy_shots += NUM_NAILSHOTS;
+	if ( ent->client->ps.powerups[PW_QUAD] || ent->client->ps.powerups[PW_SILLYQUAD] ) {
+		if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+			s_quadFactor = 4.0f;
 		} else {
-			ent->client->accuracy_shots++;
+			s_quadFactor = g_quadfactor.value;
 		}
-#else
+	} else {
+		s_quadFactor = 1.0f;
+	}
+
+	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) &&
+		ent->client->ps.powerups[PW_STRENGTH] > 0 ) {
+		s_quadFactor *= 1.5f;
+	}
+
+	// track shots taken for accuracy tracking.  Grapple is not a weapon and gauntlet is just not tracked
+	if( ent->s.weapon != WP_GRAPPLING_HOOK && ent->s.weapon != WP_GAUNTLET ) {
 		ent->client->accuracy_shots++;
-#endif
 	}
 
 	// set aiming directions
@@ -846,9 +990,11 @@ void FireWeapon( gentity_t *ent ) {
 		break;
 	case WP_LIGHTNING:
 		Weapon_LightningFire( ent );
+		ent->client->pers.weaponShots[ent->s.weapon]++;
 		break;
 	case WP_SHOTGUN:
 		weapon_supershotgun_fire( ent );
+		ent->client->pers.weaponShots[WP_SHOTGUN] += DEFAULT_SHOTGUN_COUNT;
 		break;
 	case WP_MACHINEGUN:
 		if ( g_gametype.integer != GT_TEAM ) {
@@ -856,29 +1002,36 @@ void FireWeapon( gentity_t *ent ) {
 		} else {
 			Bullet_Fire( ent, MACHINEGUN_SPREAD, MACHINEGUN_TEAM_DAMAGE );
 		}
+		ent->client->pers.weaponShots[ent->s.weapon]++;
 		break;
 	case WP_GRENADE_LAUNCHER:
 		weapon_grenadelauncher_fire( ent );
+		ent->client->pers.weaponShots[ent->s.weapon]++;
 		break;
 	case WP_ROCKET_LAUNCHER:
 		Weapon_RocketLauncher_Fire( ent );
+		ent->client->pers.weaponShots[ent->s.weapon]++;
 		break;
 	case WP_PLASMAGUN:
 		Weapon_Plasmagun_Fire( ent );
+		ent->client->pers.weaponShots[ent->s.weapon]++;
 		break;
 	case WP_RAILGUN:
 		weapon_railgun_fire( ent );
+		ent->client->pers.weaponShots[ent->s.weapon]++;
 		break;
 	case WP_BFG:
 		BFG_Fire( ent );
+		ent->client->pers.weaponShots[ent->s.weapon]++;
 		break;
 	case WP_GRAPPLING_HOOK:
 		Weapon_GrapplingHook_Fire( ent );
 		break;
-#ifdef MISSIONPACK
 	case WP_NAILGUN:
 		Weapon_Nailgun_Fire( ent );
+		ent->client->pers.weaponShots[ent->s.weapon]++;
 		break;
+#ifdef MISSIONPACK
 	case WP_PROX_LAUNCHER:
 		weapon_proxlauncher_fire( ent );
 		break;
@@ -887,8 +1040,42 @@ void FireWeapon( gentity_t *ent ) {
 		break;
 #endif
 	default:
-// FIXME		G_Error( "Bad ent->s.weapon" );
 		break;
+	}
+}
+
+/*
+===============
+FireOffhandGrapple
+===============
+*/
+void FireOffhandGrapple( gentity_t *ent, int eventType ) {
+	if ( eventType == 0 || eventType == 1 ) {
+		if ( ent->client->ps.powerups[PW_QUAD] ) {
+			if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+				s_quadFactor = 4.0f;
+			} else {
+				s_quadFactor = g_quadfactor.value;
+			}
+		} else {
+			s_quadFactor = 1.0f;
+		}
+		if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) &&
+			ent->client->ps.powerups[PW_STRENGTH] > 0 ) {
+			s_quadFactor *= 1.5f;
+		}
+	}
+
+	if ( eventType == 0 ) {
+		AngleVectors( ent->client->ps.viewangles, forward, right, up );
+		CalcMuzzlePointOrigin( ent, ent->client->oldOrigin, forward, right, up, muzzle );
+		Weapon_GrapplingHook_Fire( ent );
+	} else if ( eventType == 2 ) {
+		if ( ent->client->hook && ent->client->hook->parent ) {
+			Weapon_HookRelease( ent->client->hook );
+		} else {
+			ent->client->ps.stats[STAT_OFFHAND_STATE] = 0;
+		}
 	}
 }
 

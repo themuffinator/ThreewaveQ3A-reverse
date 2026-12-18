@@ -29,7 +29,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 //==================================================================
 
 // the "gameversion" client command will print this plus compile date
-#define	GAMEVERSION	"baseq3"
+#define	GAMEVERSION	"threewave"
 
 #define BODY_QUEUE_SIZE		8
 
@@ -51,6 +51,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define FL_NO_BOTS				0x00002000	// spawn point not for bot use
 #define FL_NO_HUMANS			0x00004000	// spawn point just for bots
 #define FL_FORCE_GESTURE		0x00008000	// force gesture on client
+#define FL_TEAMCHANGE_NO_SUICIDE	0x00010000	// warmup team switch without suicide
 
 // movers are things like doors, plats, buttons, etc
 typedef enum {
@@ -175,6 +176,16 @@ struct gentity_s {
 	float		random;
 
 	gitem_t		*item;			// for bonus items
+
+	// Threewave extensions
+	int			inMinigame;
+	int			arena;
+	int			portalNumber;
+	char		*portalMap;
+	int			lastHurtTime;
+	qboolean	hookedToFloor;
+	int			votedPortal;
+	int			votedGametype;
 };
 
 
@@ -218,6 +229,8 @@ typedef struct {
 // number, but instead follow the first two active players
 #define	FOLLOW_ACTIVE1	-1
 #define	FOLLOW_ACTIVE2	-2
+#define	FOLLOW_TEAM_RED	-3
+#define	FOLLOW_TEAM_BLUE	-4
 
 // client data that stays across multiple levels or tournament restarts
 // this is achieved by writing all the data to cvar strings at game shutdown
@@ -225,11 +238,13 @@ typedef struct {
 // MUST be dealt with in G_InitSessionData() / G_ReadSessionData() / G_WriteSessionData()
 typedef struct {
 	team_t		sessionTeam;
+	team_t		realTeam;			// actual team during CTFS/Arena round death spectating
 	int			spectatorTime;		// for determining next-in-line to play
 	spectatorState_t	spectatorState;
 	int			spectatorClient;	// for chasecam and follow mode
 	int			wins, losses;		// tournament stats
 	qboolean	teamLeader;			// true when this client is a team leader
+	int			coachTeam;			// team being coached / restricted spectating
 } clientSession_t;
 
 //
@@ -244,6 +259,7 @@ typedef struct {
 	qboolean	localClient;		// true if "ip" info key is "localhost"
 	qboolean	initialSpawn;		// the first spawn should be at a cool location
 	qboolean	predictItemPickup;	// based on cg_predictItems userinfo
+	int			autoradio;			// based on cg_autoradio userinfo
 	qboolean	pmoveFixed;			//
 	char		netname[MAX_NETNAME];
 	int			maxHealth;			// for handicapping
@@ -252,6 +268,48 @@ typedef struct {
 	int			voteCount;			// to prevent people from constantly calling votes
 	int			teamVoteCount;		// to prevent people from constantly calling votes
 	qboolean	teamInfo;			// send team overlay updates?
+	qboolean	pmFixes;
+	qboolean	predictGrapple;
+	int			grappleModel;
+	int			radioVoice;
+	int			nailCount;
+	int			runeDropWarnTime;
+	int			runeDropTime;
+	int			droppedRuneTag;
+	int			suicideTime;
+	int			userinfoFloodTime;
+	int			userinfoFloodCount;
+	int			chatFloodTime;
+	int			chatFloodCount;
+	int			laggedTime;
+	int			echoPackets;
+	int			echoNudge;
+	int			echoRate;
+	int			echoSnaps;
+	char		ip[64];
+	char		guid[64];
+	int			teamSpec;			// 0 = none, TEAM_RED, TEAM_BLUE
+	qboolean	admin;
+	int			weaponShots[WP_NUM_WEAPONS];
+	int			weaponHits[WP_NUM_WEAPONS];
+	int			damageGiven;
+	int			damageTaken;
+	int			frags;
+	int			deaths;
+	int			captures;
+	int			returns;
+	int			assists;
+	int			defends;
+	int			flagPickups;
+	int			carrierKills;
+	int			impressiveCount;
+	int			excellentCount;
+	int			gauntletCount;
+	int			fastestCap;
+	float		efficiency;
+	int			efficiencyTime;
+	int			roundDead;
+	qboolean	wantsTeamChange;
 } clientPersistant_t;
 
 
@@ -308,19 +366,42 @@ struct gclient_s {
 
 	qboolean	fireHeld;			// used for hook
 	gentity_t	*hook;				// grapple hook if out
+	float		hookMinDist;		// shortest distance to hooked enemy
+	int			lastNailTime;		// timestamp of last nailgun shot
+	qboolean	grappleKeepSpeed;	// skip grapple speed clamp on release
 
 	int			switchTeamTime;		// time the player switched teams
 
 	// timeResidual is used to handle events that happen every second
 	// like health / armor countdowns and regeneration
 	int			timeResidual;
+	int			runeRegenTime;
+	qboolean	hadMegaHealth;
+	int			lastMessageTime;
+	int			runeCooldownTime;
+	int			lastFlagSeeTime;
+	int			lastFollowClient;
+	qboolean	isBot;
+	qboolean	ready;
+	qboolean	readyLatch;
+	qboolean	keepPersistant;
+	int			moveButtons;
+	int			oldMoveButtons;
+	int			runeDropTimes[6];
+	int			weaponDropTime;
+	int			lastPortalVoteTime;
+	int			cmdFloodTime;
+	int			cmdFloodCount;
+	int			cmdFloodWarnings;
+	int			sayFloodTime;
+	int			sayFloodCount;
+	int			sayFloodWarnings;
 
-#ifdef MISSIONPACK
 	gentity_t	*persistantPowerup;
+
 	int			portalID;
 	int			ammoTimes[WP_NUM_WEAPONS];
 	int			invulnerabilityTime;
-#endif
 
 	char		*areabits;
 };
@@ -331,6 +412,19 @@ struct gclient_s {
 //
 #define	MAX_SPAWN_VARS			64
 #define	MAX_SPAWN_VARS_CHARS	4096
+#define MAX_ARENA_ENTRIES		8
+
+typedef struct {
+	int			number;
+	char		name[64];
+	qboolean	valid;
+} arenaEntry_t;
+
+typedef struct {
+	int				numArenas;
+	char			mapTitle[64];
+	arenaEntry_t	arenas[MAX_ARENA_ENTRIES];
+} arenaConfig_t;
 
 typedef struct {
 	struct gclient_s	*clients;		// [maxclients]
@@ -340,6 +434,97 @@ typedef struct {
 	int			num_entities;		// current number, <= MAX_GENTITIES
 
 	int			warmupTime;			// restart match at this time
+	qboolean	paused;
+	int			pauseTime;
+	int			pauseStartTime;
+	int			pauseLastTime;
+	int			pauseElapsed;
+	int			pauseTotal;
+	int			pauseResumeTime;
+	int			cctfBonusQuadTime;
+	qboolean	isLithium;
+	qboolean	ctfsRoundSwap;
+
+	// CTFS / Arena round state machine
+	int			roundNumber;
+	int			roundStartTime;
+	int			roundCountdownTime;
+	int			roundNextStartTime;
+	int			roundEndWaitTime;
+	int			roundCheckTeamTime;
+	qboolean	roundStarted;
+	qboolean	roundCountdown;
+	qboolean	roundPreStart;
+	qboolean	roundEnding;
+	qboolean	roundFlagCaptured;
+	qboolean	roundFlagWasCaptured;
+	qboolean	roundBonusPending;
+	qboolean	roundFlagTaken;
+	qboolean	roundFlagDropped;
+	int			roundFlagHoldBonusTime;
+	int			roundWinner;
+	qboolean	roundInit;
+
+	// Bonus quad & missing item monitoring
+	gentity_t	*bonusQuadRed;
+	gentity_t	*bonusQuadBlue;
+	qboolean	bonusQuadRedActive;
+	qboolean	bonusQuadBlueActive;
+	int			bonusQuadRedTime;
+	int			bonusQuadBlueTime;
+	int			bonusQuadCheckTime;
+	int			missingItemCheckTime;
+	int			emptyServerPortalTime;
+	int			emptyMatchModeTime;
+
+	// Flag capture timers & team counts
+	int			flagTakenTime[TEAM_NUM_TEAMS];
+	int			redFlagDropLocation;
+	int			blueFlagDropLocation;
+	int			redAliveCount;
+	int			blueAliveCount;
+	int			numDeathmatchSpawns;
+	int			lastSeeCarrierTime[TEAM_NUM_TEAMS];
+	qboolean	scoreDirty;
+	qboolean	playersDirty;
+	int			scoreUpdateTime;
+	int			serverInfoSyncTime;
+
+	// MOTD & intermission flags
+	char		motdText[2048];
+	qboolean	intermissionSentStats;
+	qboolean	intermissionSentShot;
+	qboolean	intermissionSentRec;
+	qboolean	intermissionSentHighscores;
+	qboolean	highscoreUpdated[4];
+
+	// Arena multi-arena .cfg support
+	qboolean	hasArenaConfig;
+	int			selectedArena;
+	arenaConfig_t arenaConfig;
+
+	// Vote caller tracking
+	int			voteCallerClient;
+	int			voteStartTime;
+
+	// Portal state
+	int			minigamesEnabled[7];
+	int			portalDisabled[65];
+	int			numDisabledPortals;
+	gentity_t	*gtPortalEnts[5];
+	qboolean	portalCustomGametypes;
+	int			portalGametypes[5];
+	int			portalTourneyRound;
+	int			portalVoteState;
+	qboolean	portalVoteStarted;
+	qboolean	portalVoteComplete;
+	qboolean	portalGtVoteTransitioned;
+	int			portalGtVoteStartTime;
+	int			portalVoteStartSec;
+	int			portalVoteElapsedSec;
+	int			portalCountdownMask;
+	int			portalVoteGametype;
+	char		portalVoteMap[MAX_QPATH];
 
 	fileHandle_t	logFile;
 
@@ -430,11 +615,35 @@ char *G_NewString( const char *string );
 //
 // g_cmds.c
 //
+void G_SendScoreStats( gentity_t *ent );
+void G_SendPreciseStats( gentity_t *ent, int targetClient );
+void G_SendStatsTable( gentity_t *ent, qboolean toAll );
+void G_SetupCoach( gentity_t *ent, int team );
+void G_ToggleMatchMode( void );
+void G_ToggleLockTeams( void );
+void G_ToggleCoaching( void );
+float G_ClientEfficiency( gclient_t *cl );
+void G_PortalRemoveVote( int portalNum, int delta );
+void G_PortalUpdateVote( int portalNum, int delta );
+void G_PortalExecEpisode( const char *episodeName );
+vmCvar_t *G_FindCvar( const char *name );
+qboolean G_PortalCvarHasValue( vmCvar_t *cv );
+int G_ParsePortalNumber( const char *s );
+char *G_GametypeName( int gt, char *buf );
+int G_CountConnectedClients( qboolean includeBots );
+int G_PickRandomPortal( void );
+char *G_SplitString( const char *in, char *out, int index, char delim );
+int G_CountDelimitedTokens( const char *str, char delim );
+void G_PrintBanList( int clientNum );
+void G_UpdateHighscores( int type );
+void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText );
 void Cmd_Score_f (gentity_t *ent);
 void StopFollowing( gentity_t *ent );
 void BroadcastTeamChange( gclient_t *client, int oldTeam );
 void SetTeam( gentity_t *ent, char *s );
+qboolean Cmd_Follow_f( gentity_t *ent, int clientNum );
 void Cmd_FollowCycle_f( gentity_t *ent, int dir );
+gclient_t *ClientForString( const char *s );
 
 //
 // g_items.c
@@ -447,6 +656,7 @@ void UseHoldableItem( gentity_t *ent );
 void PrecacheItem (gitem_t *it);
 gentity_t *Drop_Item( gentity_t *ent, gitem_t *item, float angle );
 gentity_t *LaunchItem( gitem_t *item, vec3_t origin, vec3_t velocity );
+gentity_t *LaunchDroppedItem( gitem_t *item, vec3_t origin, vec3_t velocity, int clientNum, int pickupDelay );
 void SetRespawn (gentity_t *ent, float delay);
 void G_SpawnItem (gentity_t *ent, gitem_t *item);
 void FinishSpawningItem( gentity_t *ent );
@@ -458,6 +668,41 @@ void Touch_Item (gentity_t *ent, gentity_t *other, trace_t *trace);
 void ClearRegisteredItems( void );
 void RegisterItem( gitem_t *item );
 void SaveRegisteredItems( void );
+void G_MaybeSpawnRune( const vec3_t origin );
+void G_BonusQuadWarningThink( gentity_t *ent );
+void Drop_Coins( gentity_t *ent, int damage );
+gentity_t *Drop_Rune( gentity_t *ent, gitem_t *item, float angle );
+void SpawnNewRune( gentity_t *unused, gitem_t *item );
+void FinishSpawningRune( gentity_t *ent );
+void G_PrintClient( gentity_t *ent, const char *cmd );
+void G_RespawnMissingRune( powerup_t pw );
+void G_RespawnMissingFlag( powerup_t pw );
+void G_SpawnBonusQuad( team_t team );
+void G_ActivateBonusQuad( int team );
+void G_CheckMissingItems( void );
+void G_DescribeServer( void );
+void G_LoadArenaConfig( void );
+void G_GotoPortal( void );
+void G_FixLocationName( const char *in, char *out );
+int Team_AliveCount( int team );
+int Team_PlayerCount( int team );
+qboolean Team_AllRedDead( void );
+qboolean Team_AllBlueDead( void );
+void Team_RespawnAllPlayers( void );
+void Team_SetAllSpectator( void );
+void Team_SetupCTFSFlags( void );
+void Team_StartNewRound( void );
+void Team_SwapCTFSBases( void );
+void Team_ReturnAllFlags( void );
+void Team_CountDeathmatchSpawns( void );
+void Team_CheckSeeCarrier( gentity_t *ent );
+qboolean Team_IsUnbalanced( int team, int joiningTeam );
+qboolean G_CanFollowClient( gentity_t *ent, int targetNum );
+qboolean SpotInSolid( gentity_t *from, gentity_t *to );
+qboolean SpotOutsideWorld( gentity_t *spot );
+void G_InitPortal( void );
+void SP_func_portal( gentity_t *ent );
+void G_AutoRadioEvent( gentity_t *ent, const char *cmd );
 
 //
 // g_utils.c
@@ -498,13 +743,16 @@ const char *BuildShaderStateConfig();
 qboolean CanDamage (gentity_t *targ, vec3_t origin);
 void G_Damage (gentity_t *targ, gentity_t *inflictor, gentity_t *attacker, vec3_t dir, vec3_t point, int damage, int dflags, int mod);
 qboolean G_RadiusDamage (vec3_t origin, gentity_t *attacker, float damage, float radius, gentity_t *ignore, int mod);
+void G_LightningDischarge( vec3_t origin, gentity_t *attacker, float damageScale, qboolean inWater );
+int G_HitSoundTier( int damage );
 int G_InvulnerabilityEffect( gentity_t *targ, vec3_t dir, vec3_t point, vec3_t impactpoint, vec3_t bouncedir );
 void body_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage, int meansOfDeath );
 void TossClientItems( gentity_t *self );
-#ifdef MISSIONPACK
 void TossClientPersistantPowerups( gentity_t *self );
-#endif
+#ifdef MISSIONPACK
 void TossClientCubes( gentity_t *self );
+#endif
+void G_ClearReadyFlags( void );
 
 // damage flags
 #define DAMAGE_RADIUS				0x00000001	// damage was indirect
@@ -526,8 +774,8 @@ gentity_t *fire_grenade (gentity_t *self, vec3_t start, vec3_t aimdir);
 gentity_t *fire_rocket (gentity_t *self, vec3_t start, vec3_t dir);
 gentity_t *fire_bfg (gentity_t *self, vec3_t start, vec3_t dir);
 gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir);
-#ifdef MISSIONPACK
 gentity_t *fire_nail( gentity_t *self, vec3_t start, vec3_t forward, vec3_t right, vec3_t up );
+#ifdef MISSIONPACK
 gentity_t *fire_prox( gentity_t *self, vec3_t start, vec3_t aimdir );
 #endif
 
@@ -537,6 +785,7 @@ gentity_t *fire_prox( gentity_t *self, vec3_t start, vec3_t aimdir );
 //
 void G_RunMover( gentity_t *ent );
 void Touch_DoorTrigger( gentity_t *ent, gentity_t *other, trace_t *trace );
+void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace );
 
 //
 // g_trigger.c
@@ -561,6 +810,7 @@ qboolean LogAccuracyHit( gentity_t *target, gentity_t *attacker );
 void CalcMuzzlePoint ( gentity_t *ent, vec3_t forward, vec3_t right, vec3_t up, vec3_t muzzlePoint );
 void SnapVectorTowards( vec3_t v, vec3_t to );
 qboolean CheckGauntletAttack( gentity_t *ent );
+void Weapon_HookRelease (gentity_t *ent);
 void Weapon_HookFree (gentity_t *ent);
 void Weapon_HookThink (gentity_t *ent);
 
@@ -573,6 +823,7 @@ int TeamLeader( int team );
 team_t PickTeam( int ignoreClientNum );
 void SetClientViewAngle( gentity_t *ent, vec3_t angle );
 gentity_t *SelectSpawnPoint ( vec3_t avoidPoint, vec3_t origin, vec3_t angles );
+gentity_t *SelectRandomDeathmatchSpawnPoint( void );
 void CopyToBodyQue( gentity_t *ent );
 void respawn (gentity_t *ent);
 void BeginIntermission (void);
@@ -584,6 +835,11 @@ void player_die (gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 void AddScore( gentity_t *ent, vec3_t origin, int score );
 void CalculateRanks( void );
 qboolean SpotWouldTelefrag( gentity_t *spot );
+qboolean SpotInSolid( gentity_t *from, gentity_t *to );
+qboolean SpotOutsideWorld( gentity_t *spot );
+void RespawnToSpectator( gentity_t *ent );
+gentity_t *SelectPortalSpawnPoint( team_t team, int teamstate, vec3_t origin, vec3_t angles, const char *targetname, qboolean checkTelefrag );
+void G_GiveMinigameWeapons( gentity_t *ent );
 
 //
 // g_svcmds.c
@@ -596,6 +852,8 @@ qboolean G_FilterPacket (char *from);
 // g_weapon.c
 //
 void FireWeapon( gentity_t *ent );
+void FireOffhandGrapple( gentity_t *ent, int eventType );
+void ScorePlum( gentity_t *ent, vec3_t origin, int score );
 #ifdef MISSIONPACK
 void G_StartKamikaze( gentity_t *ent );
 #endif
@@ -606,10 +864,6 @@ void G_StartKamikaze( gentity_t *ent );
 void MoveClientToIntermission (gentity_t *client);
 void G_SetStats (gentity_t *ent);
 void DeathmatchScoreboardMessage (gentity_t *client);
-
-//
-// g_cmds.c
-//
 
 //
 // g_pweapon.c
@@ -726,6 +980,7 @@ extern	vmCvar_t	g_fraglimit;
 extern	vmCvar_t	g_timelimit;
 extern	vmCvar_t	g_capturelimit;
 extern	vmCvar_t	g_friendlyFire;
+extern	vmCvar_t	g_adminpassword;
 extern	vmCvar_t	g_password;
 extern	vmCvar_t	g_needpass;
 extern	vmCvar_t	g_gravity;
@@ -760,6 +1015,63 @@ extern	vmCvar_t	g_smoothClients;
 extern	vmCvar_t	pmove_fixed;
 extern	vmCvar_t	pmove_msec;
 extern	vmCvar_t	g_rankings;
+extern	vmCvar_t	g_CTFSswitch;
+extern	vmCvar_t	g_arenaRoundLimitExit;
+extern	vmCvar_t	g_botQuickRound;
+extern	vmCvar_t	g_cctfBonusQuadTime;
+extern	vmCvar_t	g_cctfNewRunes;
+extern	vmCvar_t	g_coaching;
+extern	vmCvar_t	g_ctfsFlagHoldForBonus;
+extern	vmCvar_t	g_ctfsQuickMatchEnd;
+extern	vmCvar_t	g_ctfsRoundTimeLimit;
+extern	vmCvar_t	g_ctfs_roundswap;
+extern	vmCvar_t	g_describeServer;
+extern	vmCvar_t	g_fixedRunes;
+extern	vmCvar_t	g_highscores;
+extern	vmCvar_t	g_instagib;
+extern	vmCvar_t	g_keepTeams;
+extern	vmCvar_t	g_lithium;
+extern	vmCvar_t	g_lockedTeams;
+extern	vmCvar_t	g_matchMode;
+extern	vmCvar_t	g_maxNudge;
+extern	vmCvar_t	g_maxPackets;
+extern	vmCvar_t	g_maxTeamKnockback;
+extern	vmCvar_t	g_minNudge;
+extern	vmCvar_t	g_minPackets;
+extern	vmCvar_t	g_minPlayersForHighscores;
+extern	vmCvar_t	g_minTimeForHighscores;
+extern	vmCvar_t	g_motdfile;
+extern	vmCvar_t	g_offhandGrapple;
+extern	vmCvar_t	g_overtime;
+extern	vmCvar_t	g_pointlimit;
+extern	vmCvar_t	g_profanity;
+extern	vmCvar_t	g_reportScores;
+extern	vmCvar_t	g_roundlimit;
+extern	vmCvar_t	g_runerepick;
+extern	vmCvar_t	g_runes;
+extern	vmCvar_t	g_safeFloodProtect;
+extern	vmCvar_t	g_specLaggedClients;
+extern	vmCvar_t	g_weaponRespawnCCTF;
+extern	vmCvar_t	p_defaultGametype;
+extern	vmCvar_t	p_disableLastPlayedPortals;
+extern	vmCvar_t	p_disablePortalList;
+extern	vmCvar_t	p_disablePortalTemp;
+extern	vmCvar_t	p_enablePortal;
+extern	vmCvar_t	p_gametypeVote;
+extern	vmCvar_t	p_gtPortal01;
+extern	vmCvar_t	p_gtPortal02;
+extern	vmCvar_t	p_gtPortal03;
+extern	vmCvar_t	p_gtPortal04;
+extern	vmCvar_t	p_gtPortal05;
+extern	vmCvar_t	p_miniGame;
+extern	vmCvar_t	p_randomPortal;
+extern	vmCvar_t	p_tourneyRounds;
+extern	vmCvar_t	p_voteSeconds;
+extern	vmCvar_t	p_portalMap[64];
+extern	vmCvar_t	g_trigger;
+extern	vmCvar_t	echo_svfps;
+extern	vmCvar_t	echo_version;
+extern	vmCvar_t	g_serverData;
 extern	vmCvar_t	g_enableDust;
 extern	vmCvar_t	g_enableBreath;
 extern	vmCvar_t	g_singlePlayer;
@@ -968,4 +1280,3 @@ void	trap_BotResetWeaponState(int weaponstate);
 int		trap_GeneticParentsAndChildSelection(int numranks, float *ranks, int *parent1, int *parent2, int *child);
 
 void	trap_SnapVector( float *v );
-

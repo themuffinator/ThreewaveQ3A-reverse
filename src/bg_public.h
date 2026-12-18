@@ -25,7 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // because games can change separately from the main system version, we need a
 // second version that must match between game and cgame
 
-#define	GAME_VERSION		"baseq3-1"
+#define	GAME_VERSION		"threewave 1.7"
 
 #define	DEFAULT_GRAVITY		800
 #define	GIB_HEALTH			-40
@@ -69,9 +69,13 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define	CS_VOTE_NO				11
 
 #define CS_TEAMVOTE_TIME		12
+#define CS_TEAMVOTE_TIME_2		13
 #define CS_TEAMVOTE_STRING		14
+#define CS_TEAMVOTE_STRING_2	15
 #define	CS_TEAMVOTE_YES			16
+#define	CS_TEAMVOTE_YES_2		17
 #define	CS_TEAMVOTE_NO			18
+#define	CS_TEAMVOTE_NO_2		19
 
 #define	CS_GAME_VERSION			20
 #define	CS_LEVEL_START_TIME		21		// so the timer only shows the current level
@@ -79,10 +83,20 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define CS_FLAGSTATUS			23		// string indicating flag status in CTF
 #define CS_SHADERSTATE			24
 #define CS_BOTINFO				25
+#define CS_BOTINFO_2			26
 
 #define	CS_ITEMS				27		// string of 0's and 1's that tell which items are present
+#define CS_MOTD_EXT				28
+#define CS_PAUSED				29
+#define CS_MATCHMODE			30
+#define CS_LOCKEDTEAMS			31
+#define CS_COACHING				32
+#define CS_TIMER				33
+#define CS_CTFSINFO				34
+#define CS_PORTALS				35
+#define MAX_PORTALS				69
 
-#define	CS_MODELS				32
+#define	CS_MODELS				(CS_PORTALS+MAX_PORTALS)
 #define	CS_SOUNDS				(CS_MODELS+MAX_MODELS)
 #define	CS_PLAYERS				(CS_SOUNDS+MAX_SOUNDS)
 #define CS_LOCATIONS			(CS_PLAYERS+MAX_CLIENTS)
@@ -106,8 +120,33 @@ typedef enum {
 	GT_1FCTF,
 	GT_OBELISK,
 	GT_HARVESTER,
+	GT_PORTAL,
+	GT_CTFS,			// CaptureStrike
+	GT_CCTF,			// Classic CTF
+	GT_ARENA,			// Threewave Arena
 	GT_MAX_GAME_TYPE
 } gametype_t;
+
+#define BG_IsTeamGametype(gametype) \
+	((gametype) == GT_TEAM || (gametype) == GT_CTF || (gametype) == GT_1FCTF || \
+	 (gametype) == GT_OBELISK || (gametype) == GT_HARVESTER || (gametype) == GT_CTFS || \
+	 (gametype) == GT_CCTF || (gametype) == GT_ARENA)
+
+#define BG_IsFlagGametype(gametype) \
+	((gametype) == GT_CTF || (gametype) == GT_1FCTF || (gametype) == GT_CTFS || \
+	 (gametype) == GT_CCTF)
+
+#define BG_IsTwoFlagGametype(gametype) \
+	((gametype) == GT_CTF || (gametype) == GT_CTFS || (gametype) == GT_CCTF)
+
+#define BG_UsesCaptureLimit(gametype) \
+	((gametype) == GT_CTF || (gametype) == GT_CCTF || (gametype) == GT_1FCTF || \
+	 (gametype) == GT_OBELISK || (gametype) == GT_HARVESTER)
+
+#define BG_IsTeamObjectiveGametype(gametype) \
+	(BG_IsFlagGametype(gametype) || (gametype) == GT_OBELISK || (gametype) == GT_HARVESTER)
+
+#define BG_IsPortalGametype(gametype) ((gametype) == GT_PORTAL)
 
 typedef enum { GENDER_MALE, GENDER_FEMALE, GENDER_NEUTER } gender_t;
 
@@ -128,6 +167,8 @@ typedef enum {
 	PM_SPECTATOR,	// still run into walls
 	PM_DEAD,		// no acceleration or turning, but free falling
 	PM_FREEZE,		// stuck in place with no control
+	PM_FREEZE_DROP,	// stuck in place (drops to floor, no firing - CTFS/Arena countdown)
+	PM_FREEZE_WEAPONS, // can move, cannot fire
 	PM_INTERMISSION,	// no movement or status bar
 	PM_SPINTERMISSION	// no movement or status bar
 } pmtype_t;
@@ -142,10 +183,12 @@ typedef enum {
 // pmove->pm_flags
 #define	PMF_DUCKED			1
 #define	PMF_JUMP_HELD		2
+#define	PMF_GRAPPLE_RELEASE	4		// released grapple, clamp speed if pmFixes enabled
 #define	PMF_BACKWARDS_JUMP	8		// go into backwards land
 #define	PMF_BACKWARDS_RUN	16		// coast down to backwards run
 #define	PMF_TIME_LAND		32		// pm_time is time before rejump
 #define	PMF_TIME_KNOCKBACK	64		// pm_time is an air-accelerate only time
+#define	PMF_GRAPPLE_FLOOR	128		// grapple hooked to flat floor surface
 #define	PMF_TIME_WATERJUMP	256		// pm_time is waterjump
 #define	PMF_RESPAWNED		512		// clear after attack and jump buttons come up
 #define	PMF_USE_ITEM_HELD	1024
@@ -189,6 +232,12 @@ typedef struct {
 	// these will be different functions during game and cgame
 	void		(*trace)( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentMask );
 	int			(*pointcontents)( const vec3_t point, int passEntityNum );
+
+	// Threewave extensions
+	int			gametype;
+	int			lithium;
+	int			pmFixes;
+	int			offhandGrapple;
 } pmove_t;
 
 // if a full pmove isn't done on the client, you can just update the angles
@@ -203,15 +252,23 @@ void Pmove (pmove_t *pmove);
 typedef enum {
 	STAT_HEALTH,
 	STAT_HOLDABLE_ITEM,
-#ifdef MISSIONPACK
-	STAT_PERSISTANT_POWERUP,
-#endif
+	STAT_PERSISTANT_POWERUP,		// also used for portal coin count (STAT_COINS)
+	STAT_ARMOR_TYPE,				// 0=light(green), 1=combat(yellow), 2=heavy(red)
+	STAT_RUNE,						// active CCTF rune powerup tag (PW_STRENGTH..PW_GRAPPLE_RUNE)
 	STAT_WEAPONS,					// 16 bit fields
 	STAT_ARMOR,				
 	STAT_DEAD_YAW,					// look this direction when dead (FIXME: get rid of?)
 	STAT_CLIENTS_READY,				// bit mask of clients wishing to exit the intermission (FIXME: configstring?)
-	STAT_MAX_HEALTH					// health / armor limit, changable by handicap
+	STAT_MAX_HEALTH,				// health / armor limit, changable by handicap
+	STAT_OFFHAND_STATE,				// 0=ready, 1=firing, 2=active (offhand grapple)
+	STAT_RED_ALIVE,					// CTFS/Arena living red players
+	STAT_BLUE_ALIVE					// CTFS/Arena living blue players
 } statIndex_t;
+#define STAT_COINS STAT_PERSISTANT_POWERUP
+
+#define ARMOR_GREEN		0
+#define ARMOR_YELLOW	1
+#define ARMOR_RED		2
 
 
 // player_state->persistant[] indexes
@@ -264,9 +321,9 @@ typedef enum {
 #define EF_TEAMVOTED		0x00080000		// already cast a team vote
 
 // NOTE: may not have more than 16
-typedef enum {
-	PW_NONE,
+#define PW_NONE				-1
 
+typedef enum {
 	PW_QUAD,
 	PW_BATTLESUIT,
 	PW_HASTE,
@@ -278,15 +335,29 @@ typedef enum {
 	PW_BLUEFLAG,
 	PW_NEUTRALFLAG,
 
-	PW_SCOUT,
-	PW_GUARD,
-	PW_DOUBLER,
-	PW_AMMOREGEN,
-	PW_INVULNERABILITY,
+	PW_SILLYQUAD,
+
+	PW_STRENGTH,
+	PW_HASTE_RUNE,
+	PW_REGEN_RUNE,
+	PW_RESISTANCE,
+	PW_VAMPIRE,
+	PW_GRAPPLE_RUNE,
 
 	PW_NUM_POWERUPS
-
 } powerup_t;
+
+#define PW_FIRST_RUNE		PW_STRENGTH
+#define PW_LAST_RUNE		PW_GRAPPLE_RUNE
+#define PW_NUM_RUNES		6
+
+#ifdef MISSIONPACK
+#define PW_SCOUT			PW_HASTE_RUNE
+#define PW_GUARD			PW_RESISTANCE
+#define PW_DOUBLER			PW_STRENGTH
+#define PW_AMMOREGEN		PW_REGEN_RUNE
+#define PW_INVULNERABILITY	PW_BATTLESUIT
+#endif
 
 typedef enum {
 	HI_NONE,
@@ -313,9 +384,9 @@ typedef enum {
 	WP_RAILGUN,
 	WP_PLASMAGUN,
 	WP_BFG,
+	WP_NAILGUN,
 	WP_GRAPPLING_HOOK,
 #ifdef MISSIONPACK
-	WP_NAILGUN,
 	WP_PROX_LAUNCHER,
 	WP_CHAINGUN,
 #endif
@@ -376,6 +447,10 @@ typedef enum {
 	EV_NOAMMO,
 	EV_CHANGE_WEAPON,
 	EV_FIRE_WEAPON,
+	EV_FIRE_WEAPON_START,
+	EV_FIRE_WEAPON_LOOP,
+	EV_FIRE_OFFHAND_RELEASE,
+	EV_FIRE_WEAPON_STOP,
 
 	EV_USE_ITEM0,
 	EV_USE_ITEM1,
@@ -412,6 +487,7 @@ typedef enum {
 	EV_MISSILE_MISS,
 	EV_MISSILE_MISS_METAL,
 	EV_RAILTRAIL,
+	EV_RAILTRAIL_DISABLED,
 	EV_SHOTGUN,
 	EV_BULLET,				// otherEntity is the shooter
 
@@ -422,6 +498,7 @@ typedef enum {
 	EV_OBITUARY,
 
 	EV_POWERUP_QUAD,
+	EV_POWERUP_SILLYQUAD,
 	EV_POWERUP_BATTLESUIT,
 	EV_POWERUP_REGEN,
 
@@ -447,7 +524,17 @@ typedef enum {
 	EV_TAUNT_FOLLOWME,
 	EV_TAUNT_GETFLAG,
 	EV_TAUNT_GUARDBASE,
-	EV_TAUNT_PATROL
+
+	EV_FLAGDROPPED,
+	EV_QSTR_CCTF,
+	EV_RES_CCTF,
+	EV_STR_CCTF,
+	EV_HST_CCTF,
+	EV_REG_CCTF,
+	EV_VMP_CCTF,
+	EV_GRP_CCTF,
+	EV_HOLYSHIT,
+	EV_COIN_BOUNCE
 
 } entity_event_t;
 
@@ -521,7 +608,10 @@ typedef enum {
 	FLAG_STAND,
 	FLAG_STAND2RUN,
 
-	MAX_TOTALANIMATIONS
+	MAX_TOTALANIMATIONS,
+
+	TORSO_STAND_GRAPPLE = 40,
+	TORSO_ATTACK_GRAPPLE = 41
 } animNumber_t;
 
 
@@ -593,13 +683,12 @@ typedef enum {
 	MOD_SUICIDE,
 	MOD_TARGET_LASER,
 	MOD_TRIGGER_HURT,
-#ifdef MISSIONPACK
-	MOD_NAIL,
-	MOD_CHAINGUN,
-	MOD_PROXIMITY_MINE,
-	MOD_KAMIKAZE,
-	MOD_JUICED,
-#endif
+	MOD_TEAMSWITCH,
+	MOD_QPONG,
+	MOD_TIMELIMIT,
+	MOD_NAILGUN,
+	MOD_DISCHARGE,
+	MOD_LAVADOOM,
 	MOD_GRAPPLE
 } meansOfDeath_t;
 
@@ -618,7 +707,8 @@ typedef enum {
 	IT_HOLDABLE,			// single use, holdable item
 							// EFX: rotate + bob
 	IT_PERSISTANT_POWERUP,
-	IT_TEAM
+	IT_TEAM,
+	IT_COIN
 } itemType_t;
 
 #define MAX_ITEM_MODELS 4
@@ -646,11 +736,12 @@ extern	int		bg_numItems;
 
 gitem_t	*BG_FindItem( const char *pickupName );
 gitem_t	*BG_FindItemForWeapon( weapon_t weapon );
+gitem_t	*BG_FindItemForAmmo( weapon_t weapon );
 gitem_t	*BG_FindItemForPowerup( powerup_t pw );
 gitem_t	*BG_FindItemForHoldable( holdable_t pw );
 #define	ITEM_INDEX(x) ((x)-bg_itemlist)
 
-qboolean	BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const playerState_t *ps );
+qboolean	BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const playerState_t *ps, qboolean lithium );
 
 
 // g_dmflags->integer flags
@@ -685,6 +776,7 @@ typedef enum {
 	ET_INVISIBLE,
 	ET_GRAPPLE,				// grapple hooked on wall
 	ET_TEAM,
+	ET_PORTAL_TRIGGER,		// Threewave func_portal gate
 
 	ET_EVENTS				// any of the EV_* events can be added freestanding
 							// by setting eType to ET_EVENTS + eventNum
@@ -735,4 +827,3 @@ qboolean	BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, int atTim
 #define KAMI_SHOCKWAVE_MAXRADIUS		1320
 #define KAMI_BOOMSPHERE_MAXRADIUS		720
 #define KAMI_SHOCKWAVE2_MAXRADIUS		704
-

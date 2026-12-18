@@ -39,18 +39,44 @@ vec4_t		colorWhite	= {1, 1, 1, 1};
 vec4_t		colorLtGrey	= {0.75, 0.75, 0.75, 1};
 vec4_t		colorMdGrey	= {0.5, 0.5, 0.5, 1};
 vec4_t		colorDkGrey	= {0.25, 0.25, 0.25, 1};
+vec4_t		colorOrange	= {1.0f, 0.4f, 0.0f, 1.0f};
+vec4_t		colorLtBlue	= {0.0f, 0.47f, 0.75f, 1.0f};
+vec4_t		colorLtRed	= {0.88f, 0.0f, 0.0f, 1.0f};
+vec4_t		colorTeamBlue	= {0.1f, 0.3f, 0.8f, 1.0f};
+vec4_t		colorTeamRed	= {0.8f, 0.1f, 0.1f, 1.0f};
 
-vec4_t	g_color_table[8] =
+vec4_t	g_color_table[16] =
 	{
-	{0.0, 0.0, 0.0, 1.0},
-	{1.0, 0.0, 0.0, 1.0},
-	{0.0, 1.0, 0.0, 1.0},
-	{1.0, 1.0, 0.0, 1.0},
-	{0.0, 0.0, 1.0, 1.0},
-	{0.0, 1.0, 1.0, 1.0},
-	{1.0, 0.0, 1.0, 1.0},
-	{1.0, 1.0, 1.0, 1.0},
+	{0.01f, 0.01f, 0.01f, 1.0f},
+	{1.0f,  0.0f,  0.0f,  1.0f},
+	{0.0f,  1.0f,  0.0f,  1.0f},
+	{1.0f,  1.0f,  0.0f,  1.0f},
+	{0.0f,  0.0f,  1.0f,  1.0f},
+	{0.0f,  1.0f,  1.0f,  1.0f},
+	{1.0f,  0.0f,  1.0f,  1.0f},
+	{1.0f,  1.0f,  1.0f,  1.0f},
+	{0.15f, 0.15f, 0.15f, 1.0f},
+	{0.4f,  0.0f,  0.0f,  1.0f},
+	{0.1f,  0.4f,  0.05f, 1.0f},
+	{0.45f, 0.4f,  0.05f, 1.0f},
+	{0.0f,  0.1f,  0.4f,  1.0f},
+	{1.0f,  0.4f,  0.0f,  1.0f},
+	{0.5f,  0.13f, 0.63f, 1.0f},
+	{0.55f, 0.55f, 0.55f, 1.0f},
 	};
+
+int Q_ColorIndex( char c ) {
+	if ( c >= '0' && c <= '9' ) {
+		return c - '0';
+	}
+	if ( c >= 'a' && c <= 'f' ) {
+		return 10 + ( c - 'a' );
+	}
+	if ( c >= 'A' && c <= 'F' ) {
+		return 10 + ( c - 'A' );
+	}
+	return 7;
+}
 
 
 vec3_t	bytedirs[NUMVERTEXNORMALS] =

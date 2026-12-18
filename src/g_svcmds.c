@@ -133,40 +133,53 @@ UpdateIPBans
 static void UpdateIPBans (void)
 {
 	byte	b[4];
-	byte	m[4];
-	int		i,j;
-	char	iplist_final[MAX_CVAR_VALUE_STRING];
-	char	ip[64];
+	int		i;
+	char	iplist[MAX_INFO_STRING];
+	fileHandle_t	f;
 
-	*iplist_final = 0;
+	trap_FS_FOpenFile( "ban.txt", &f, FS_WRITE );
+	*iplist = 0;
 	for (i = 0 ; i < numIPFilters ; i++)
 	{
 		if (ipFilters[i].compare == 0xffffffff)
 			continue;
 
 		*(unsigned *)b = ipFilters[i].compare;
-		*(unsigned *)m = ipFilters[i].mask;
-		*ip = 0;
-		for (j = 0 ; j < 4 ; j++)
-		{
-			if (m[j]!=255)
-				Q_strcat(ip, sizeof(ip), "*");
-			else
-				Q_strcat(ip, sizeof(ip), va("%i", b[j]));
-			Q_strcat(ip, sizeof(ip), (j<3) ? "." : " ");
-		}		
-		if (strlen(iplist_final)+strlen(ip) < MAX_CVAR_VALUE_STRING)
-		{
-			Q_strcat( iplist_final, sizeof(iplist_final), ip);
-		}
-		else
-		{
-			Com_Printf("g_banIPs overflowed at MAX_CVAR_VALUE_STRING\n");
-			break;
+		Com_sprintf( iplist + strlen( iplist ), sizeof( iplist ) - strlen( iplist ),
+			"%i.%i.%i.%i ", b[0], b[1], b[2], b[3] );
+		if ( f ) {
+			char *line = va( "%i.%i.%i.%i \n", b[0], b[1], b[2], b[3] );
+			trap_FS_Write( line, strlen( line ), f );
 		}
 	}
+	if ( f ) {
+		trap_FS_FCloseFile( f );
+	}
+}
 
-	trap_Cvar_Set( "g_banIPs", iplist_final );
+/*
+=================
+G_PrintBanList
+=================
+*/
+void G_PrintBanList( int clientNum ) {
+	byte	b[4];
+	int		i;
+	int		count;
+	char	buf[1600];
+
+	buf[0] = '\0';
+	count = 0;
+	for ( i = 0; i < numIPFilters && count < 100; i++ ) {
+		if ( ipFilters[i].compare == 0xffffffff ) {
+			continue;
+		}
+		*(unsigned *)b = ipFilters[i].compare;
+		Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ),
+			"%i.%i.%i.%i\n", b[0], b[1], b[2], b[3] );
+		count++;
+	}
+	trap_SendServerCommand( clientNum, va( "print \"Banlist(max 100):\n%s\"", buf ) );
 }
 
 /*
@@ -239,20 +252,34 @@ G_ProcessIPBans
 void G_ProcessIPBans(void) 
 {
 	char *s, *t;
-	char		str[MAX_CVAR_VALUE_STRING];
+	char str[17409];
+	fileHandle_t f;
+	int len;
 
-	Q_strncpyz( str, g_banIPs.string, sizeof(str) );
+	len = trap_FS_FOpenFile( "ban.txt", &f, FS_READ );
+	if ( !f ) {
+		return;
+	}
+	if ( len > (int)sizeof( str ) - 1 ) {
+		len = sizeof( str ) - 1;
+	}
+	memset( str, 0, sizeof( str ) );
+	trap_FS_Read( str, len, f );
 
-	for (t = s = g_banIPs.string; *t; /* */ ) {
-		s = strchr(s, ' ');
-		if (!s)
+	for ( t = s = str; *t; /* */ ) {
+		s = strchr( s, ' ' );
+		if ( !s ) {
 			break;
-		while (*s == ' ')
+		}
+		while ( *s == ' ' || *s == '\n' || *s == '\r' || *s == '\t' ) {
 			*s++ = 0;
-		if (*t)
+		}
+		if ( *t ) {
 			AddIP( t );
+		}
 		t = s;
 	}
+	trap_FS_FCloseFile( f );
 }
 
 
@@ -490,6 +517,43 @@ qboolean	ConsoleCommand( void ) {
 
 	if (Q_stricmp (cmd, "listip") == 0) {
 		trap_SendConsoleCommand( EXEC_NOW, "g_banIPs\n" );
+		return qtrue;
+	}
+
+	if ( Q_stricmp( cmd, "matchmode" ) == 0 ) {
+		G_ToggleMatchMode();
+		return qtrue;
+	}
+
+	if ( Q_stricmp( cmd, "lockteams" ) == 0 ) {
+		if ( !g_matchMode.integer ) {
+			trap_SendServerCommand( -1, "print \"^2lockteams: Option only available in match mode.\n\"" );
+			return qtrue;
+		}
+		G_ToggleLockTeams();
+		return qtrue;
+	}
+
+	if ( Q_stricmp( cmd, "coaching" ) == 0 ) {
+		if ( !g_matchMode.integer ) {
+			trap_SendServerCommand( -1, "print \"^2coaching: Option only available in match mode.\n\"" );
+			return qtrue;
+		}
+		G_ToggleCoaching();
+		return qtrue;
+	}
+
+	if ( Q_stricmp( cmd, "setarena" ) == 0 ) {
+		char arg[MAX_TOKEN_CHARS];
+		int arenaNum;
+
+		trap_Argv( 1, arg, sizeof( arg ) );
+		arenaNum = atoi( arg );
+		if ( arenaNum <= 0 || arenaNum > level.arenaConfig.numArenas ) {
+			G_Printf( "Invalid arena.\n" );
+		} else {
+			trap_SendConsoleCommand( EXEC_APPEND, va( "set arenaselected %d;map_restart 0;\n", arenaNum ) );
+		}
 		return qtrue;
 	}
 

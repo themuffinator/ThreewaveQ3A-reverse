@@ -1,0 +1,1371 @@
+/*
+===========================================================================
+Copyright (C) 1999-2005 Id Software, Inc.
+
+This file is part of Quake III Arena source code.
+
+Quake III Arena source code is free software; you can redistribute it
+and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation; either version 2 of the License,
+or (at your option) any later version.
+
+Quake III Arena source code is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Foobar; if not, write to the Free Software
+Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+===========================================================================
+*/
+//
+// ui_startserver_mapselect.c -- UI Enhanced v1.0 Map Select grid / list / multi-select menu
+//
+#include "ui_startserver_q3.h"
+
+#define MAPSEL_ARROWS0			"menu/art/arrows_horz_0"
+#define MAPSEL_ARROWS_RIGHT		"menu/art/arrows_horz_right"
+#define MAPSEL_ARROWS_LEFT		"menu/art/arrows_horz_left"
+#define MAPSEL_BACK0			"menu/art/back_0"
+#define MAPSEL_BACK1			"menu/art/back_1"
+#define MAPSEL_ACCEPT0			"menu/art/accept_0"
+#define MAPSEL_ACCEPT1			"menu/art/accept_1"
+#define MAPSEL_UNKNOWNMAP		"menu/art/unknownmap"
+#define MAPSEL_MAPFOCUS			"menu/uie_art/mapfocus"
+#define MAPSEL_MAPS_SELECTED	"menu/art/maps_selected"
+#define MAPSEL_UIE_NAME			"menu/uie_art/uie_name"
+
+#define MAX_MAPSEL_PICS			12
+#define MAX_MAPSEL_LIST			36
+#define MAX_MAPSEL_MAPS			512
+#define MAX_MAPSEL_MULTI		32
+
+#define ID_MAPSEL_BACK			10
+#define ID_MAPSEL_NEXT			11
+#define ID_MAPSEL_PREV			12
+#define ID_MAPSEL_ACCEPT		13
+#define ID_MAPSEL_ALLMAPS		14
+#define ID_MAPSEL_FILTER		15
+#define ID_MAPSEL_ICONS			16
+#define ID_MAPSEL_MULTISEL		17
+#define ID_MAPSEL_LISTVIEW		18
+
+typedef struct mapselect_s {
+	menuframework_s		menu;
+
+	menutext_s			banner;
+	menubitmap_s		mappics[MAX_MAPSEL_PICS];
+	menubitmap_s		icon1;
+	menubitmap_s		icon2;
+	menubitmap_s		arrows;
+	menubitmap_s		nextpage;
+	menubitmap_s		prevpage;
+	menubitmap_s		back;
+	menubitmap_s		accept;
+	menutext_s			gametypeTitle;
+	menuradiobutton_s	allmaps;
+	menulist_s			mapfilter;
+	menulist_s			icons;
+	menuradiobutton_s	multisel;
+	menuradiobutton_s	listview;
+	menulist_s			maplist;
+	menubitmap_s		uie_logo;
+
+	int					gametype;
+	int					nummaps;
+	int					maxpages;
+	int					page;
+	int					currentmap;
+	int					targetIndex;
+	qboolean			nomaps;
+	int					mapsPerPage;
+
+	mappic_t			mapinfo[MAX_MAPSEL_LIST];
+	const char			*maplist_ptrs[MAX_MAPSEL_LIST];
+	float				*map_color[MAX_MAPSEL_LIST];
+
+	int					map_arenas[MAX_MAPSEL_MAPS];
+	char				map_longname[MAX_MAPSEL_MAPS][64];
+	char				map_wrappedname[MAX_MAPSEL_MAPS][64];
+	int					map_wrapoffset[MAX_MAPSEL_MAPS];
+
+	int					previewY;
+	int					multisel_list[MAX_MAPSEL_MULTI];
+	int					multisel_count;
+} mapselect_t;
+
+static mapselect_t s_mapselect;
+
+const char *mapfilter_items[MAX_CUSTOM_MAPTYPES + 4] = {
+	"Off",
+	"Id",
+	"Others",
+	NULL
+};
+
+static const char *mapicons_items[] = {
+	"All",
+	"Custom",
+	"None",
+	NULL
+};
+
+static int last_gametype = -1;
+static int last_allmaps = 0;
+static int last_mapfilter = 0;
+
+static vec4_t mapsel_color_nomaps = { 0.75f, 0.0f, 0.0f, 1.0f };
+static vec4_t mapsel_uie_name_color = { 1.0f, 1.0f, 1.0f, 0.2f };
+static vec4_t mapsel_fade_white = { 1.0f, 1.0f, 1.0f, 0.0f };
+static vec4_t mapsel_fade_red = { 1.0f, 0.0f, 0.0f, 0.0f };
+
+/*
+=================
+MapSelect_FindMultiSel
+=================
+*/
+static int MapSelect_FindMultiSel( int mapIdx ) {
+	int i;
+
+	for ( i = 0; i < s_mapselect.multisel_count; i++ ) {
+		if ( s_mapselect.multisel_list[i] == mapIdx ) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+/*
+=================
+MapSelect_RemoveMultiSel
+=================
+*/
+static void MapSelect_RemoveMultiSel( int pos ) {
+	int i;
+
+	if ( pos < 0 || pos >= s_mapselect.multisel_count ) {
+		return;
+	}
+
+	for ( i = pos; i < s_mapselect.multisel_count - 1; i++ ) {
+		s_mapselect.multisel_list[i] = s_mapselect.multisel_list[i + 1];
+	}
+	s_mapselect.multisel_count--;
+}
+
+/*
+=================
+MapSelect_ToggleMultiSel
+=================
+*/
+static void MapSelect_ToggleMultiSel( int mapIdx ) {
+	int pos;
+
+	if ( s_mapselect.multisel_count == MAX_MAPSEL_MULTI || mapIdx < 0 ) {
+		return;
+	}
+
+	pos = MapSelect_FindMultiSel( mapIdx );
+	if ( pos >= 0 ) {
+		MapSelect_RemoveMultiSel( pos );
+	} else {
+		s_mapselect.multisel_list[s_mapselect.multisel_count++] = mapIdx;
+	}
+}
+
+/*
+=================
+MapSelect_ClearMultiSel
+=================
+*/
+static void MapSelect_ClearMultiSel( void ) {
+	s_mapselect.multisel_count = 0;
+}
+
+/*
+=================
+MapSelect_ToggleMultiMode
+=================
+*/
+static void MapSelect_ToggleMultiMode( void ) {
+	trap_Cvar_SetValue( "uie_map_multisel", s_mapselect.multisel.curvalue );
+
+	if ( s_mapselect.multisel.curvalue ) {
+		if ( s_mapselect.multisel_count > 0 && s_mapselect.currentmap != s_mapselect.multisel_list[0] ) {
+			MapSelect_ClearMultiSel();
+			MapSelect_ToggleMultiSel( s_mapselect.currentmap );
+		} else if ( s_mapselect.multisel_count == 0 ) {
+			MapSelect_ToggleMultiSel( s_mapselect.currentmap );
+		}
+		s_mapselect.currentmap = -1;
+	} else {
+		s_mapselect.currentmap = ( s_mapselect.multisel_count != 0 ) ? s_mapselect.multisel_list[0] : -1;
+	}
+}
+
+/*
+=================
+MapSelect_GetCellSize
+=================
+*/
+static void MapSelect_GetCellSize( int *h, int *w ) {
+	*w = 160;
+	*h = 116;
+}
+
+/*
+=================
+MapSelect_CalcPages
+=================
+*/
+static void MapSelect_CalcPages( void ) {
+	s_mapselect.mapsPerPage = s_mapselect.listview.curvalue ? MAX_MAPSEL_LIST : MAX_MAPSEL_PICS;
+	s_mapselect.maxpages = s_mapselect.nummaps / s_mapselect.mapsPerPage + ( ( s_mapselect.nummaps % s_mapselect.mapsPerPage ) ? 1 : 0 );
+	s_mapselect.page = ( s_mapselect.currentmap >= 0 ) ? ( s_mapselect.currentmap / s_mapselect.mapsPerPage ) : 0;
+}
+
+/*
+=================
+MapSelect_FindMapByName
+=================
+*/
+static int MapSelect_FindMapByName( const char *mapname ) {
+	int i;
+	const char *info;
+
+	if ( !mapname || !mapname[0] ) {
+		return -1;
+	}
+
+	for ( i = 0; i < s_mapselect.nummaps; i++ ) {
+		info = UI_GetArenaInfoByNumber( s_mapselect.map_arenas[i] );
+		if ( !Q_stricmp( Info_ValueForKey( info, "map" ), mapname ) ) {
+			return i;
+		}
+	}
+
+	return -1;
+}
+
+/*
+=================
+MapSelect_MapInGametype
+=================
+*/
+static qboolean MapSelect_MapInGametype( const char *mapname ) {
+	int matchbits, count, i;
+	const char *info;
+
+	if ( !mapname || !mapname[0] ) {
+		return qtrue;
+	}
+
+	matchbits = 1 << s_mapselect.gametype;
+	if ( s_mapselect.gametype == GT_FFA ) {
+		matchbits |= ( 1 << GT_SINGLE_PLAYER );
+	}
+	if ( s_mapselect.gametype == GT_CCTF || s_mapselect.gametype == GT_CTFS ) {
+		matchbits = ( 1 << GT_CTF );
+	}
+
+	count = UI_GetNumArenas();
+	for ( i = 0; i < count; i++ ) {
+		info = UI_GetArenaInfoByNumber( i );
+		if ( ( UIE_GametypeBits( Info_ValueForKey( info, "type" ) ) & matchbits ) &&
+			!Q_stricmp( Info_ValueForKey( info, "map" ), mapname ) ) {
+			return qtrue;
+		}
+	}
+
+	return qfalse;
+}
+
+/*
+=================
+MapSelect_FilterCheck
+=================
+*/
+static qboolean MapSelect_FilterCheck( const char *mapname ) {
+	int f;
+
+	f = s_mapselect.mapfilter.curvalue;
+	if ( f == 0 ) {
+		return qtrue;
+	}
+	if ( f == 1 ) {
+		return StartServer_IsIdMap( mapname );
+	}
+	if ( f == 2 ) {
+		return StartServer_IsIdMap( mapname ) ? qfalse : qtrue;
+	}
+	return StartServer_IsCustomMapType( mapname, f - 3 );
+}
+
+/*
+=================
+MapSelect_UpdateIcons
+=================
+*/
+static void MapSelect_UpdateIcons( void ) {
+	int gt, custom;
+
+	gt = s_mapselect.allmaps.curvalue ? -1 : s_mapselect.gametype;
+	custom = s_mapselect.mapfilter.curvalue - 3;
+
+	if ( custom >= 0 ) {
+		StartServer_SetIconFromGameType( &s_mapselect.icon2, gt, qfalse );
+		StartServer_SetIconFromGameType( &s_mapselect.icon1, custom, qtrue );
+	} else {
+		StartServer_SetIconFromGameType( &s_mapselect.icon1, gt, qfalse );
+		StartServer_SetIconFromGameType( &s_mapselect.icon2, -1, qfalse );
+	}
+}
+
+/*
+=================
+MapSelect_AcceptArena
+=================
+*/
+static qboolean MapSelect_AcceptArena( const char *info, int matchbits, qboolean precache ) {
+	char *map;
+
+	map = Info_ValueForKey( info, "map" );
+	if ( !map[0] ) {
+		return qfalse;
+	}
+
+	if ( !( UIE_GametypeBits( Info_ValueForKey( info, "type" ) ) & matchbits ) && !s_mapselect.allmaps.curvalue ) {
+		return qfalse;
+	}
+
+	if ( !MapSelect_FilterCheck( map ) ) {
+		return qfalse;
+	}
+
+	if ( precache ) {
+		trap_R_RegisterShaderNoMip( va( "levelshots/%s.tga", map ) );
+	}
+
+	return qtrue;
+}
+
+/*
+=================
+MapSelect_BuildMapList
+=================
+*/
+static void MapSelect_BuildMapList( const char *selectMap, qboolean precache ) {
+	int count, matchbits, i, n, p;
+	const char *info;
+	char *longname;
+
+	s_mapselect.nummaps = 0;
+	count = UI_GetNumArenas();
+	if ( count > MAX_MAPSEL_MAPS ) {
+		count = MAX_MAPSEL_MAPS;
+	}
+
+	matchbits = 1 << s_mapselect.gametype;
+	if ( s_mapselect.gametype == GT_FFA ) {
+		matchbits |= ( 1 << GT_SINGLE_PLAYER );
+	}
+	if ( s_mapselect.gametype == 6 || s_mapselect.gametype == 5 ) {
+		matchbits = ( 1 << GT_CTF );
+	}
+
+	for ( i = 0; i < count; i++ ) {
+		info = UI_GetArenaInfoByNumber( i );
+		if ( !info ) {
+			Com_Printf( "Load Map error (%i)\n", i );
+			continue;
+		}
+
+		if ( !MapSelect_AcceptArena( info, matchbits, precache ) ) {
+			continue;
+		}
+
+		n = s_mapselect.nummaps;
+		s_mapselect.map_arenas[n] = i;
+
+		longname = Info_ValueForKey( info, "longname" );
+		if ( !longname[0] ) {
+			longname = Info_ValueForKey( info, "map" );
+		}
+
+		Q_strncpyz( s_mapselect.map_longname[n], longname, sizeof( s_mapselect.map_longname[n] ) );
+		Q_strncpyz( s_mapselect.map_wrappedname[n], longname, sizeof( s_mapselect.map_wrappedname[n] ) );
+
+		if ( (int)strlen( s_mapselect.map_wrappedname[n] ) > 19 ) {
+			p = 19;
+			while ( p > 0 && s_mapselect.map_wrappedname[n][p] != ' ' ) {
+				p--;
+			}
+			if ( p > 0 ) {
+				s_mapselect.map_wrappedname[n][p] = '\0';
+				s_mapselect.map_wrapoffset[n] = p + 1;
+			} else {
+				memmove( s_mapselect.map_wrappedname[n] + 20, s_mapselect.map_wrappedname[n] + 19, 64 - 20 );
+				s_mapselect.map_wrappedname[n][19] = '\0';
+				s_mapselect.map_wrapoffset[n] = 20;
+			}
+		} else {
+			s_mapselect.map_wrapoffset[n] = 0;
+		}
+
+		s_mapselect.nummaps++;
+	}
+
+	s_mapselect.currentmap = MapSelect_FindMapByName( selectMap );
+	MapSelect_CalcPages();
+}
+
+/*
+=================
+MapSelect_HighlightPic
+=================
+*/
+static void MapSelect_HighlightPic( int mapIdx ) {
+	int i;
+
+	i = mapIdx - s_mapselect.page * MAX_MAPSEL_PICS;
+	if ( i >= 0 && i < MAX_MAPSEL_PICS ) {
+		s_mapselect.mappics[i].generic.flags |= QMF_HIGHLIGHT;
+		s_mapselect.mappics[i].generic.flags &= ~QMF_PULSEIFFOCUS;
+	}
+}
+
+/*
+=================
+MapSelect_IsOnCurrentPage
+=================
+*/
+static qboolean MapSelect_IsOnCurrentPage( int mapIdx ) {
+	int base, end;
+
+	base = s_mapselect.page * s_mapselect.mapsPerPage;
+	end = base + s_mapselect.mapsPerPage;
+	if ( end > s_mapselect.nummaps ) {
+		end = s_mapselect.nummaps;
+	}
+	return ( mapIdx >= base && mapIdx < end ) ? qtrue : qfalse;
+}
+
+/*
+=================
+MapSelect_UpdateAccept
+=================
+*/
+static void MapSelect_UpdateAccept( void ) {
+	qboolean disabled;
+
+	disabled = s_mapselect.multisel.curvalue ? ( s_mapselect.multisel_count == 0 ) : ( s_mapselect.currentmap == -1 );
+	if ( disabled ) {
+		s_mapselect.accept.generic.flags |= ( QMF_GRAYED | QMF_INACTIVE );
+	} else {
+		s_mapselect.accept.generic.flags &= ~( QMF_GRAYED | QMF_INACTIVE );
+	}
+}
+
+/*
+=================
+MapSelect_UpdatePageControls
+=================
+*/
+static void MapSelect_UpdatePageControls( void ) {
+	int i, count;
+
+	if ( s_mapselect.listview.curvalue ) {
+		for ( i = 0; i < MAX_MAPSEL_PICS; i++ ) {
+			s_mapselect.mappics[i].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
+		}
+		s_mapselect.maplist.generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
+	} else {
+		count = s_mapselect.nummaps - s_mapselect.page * MAX_MAPSEL_PICS;
+		if ( count > MAX_MAPSEL_PICS ) {
+			count = MAX_MAPSEL_PICS;
+		}
+		if ( count < 0 ) {
+			count = 0;
+		}
+
+		for ( i = 0; i < count; i++ ) {
+			s_mapselect.mappics[i].generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE | QMF_HIGHLIGHT );
+			s_mapselect.mappics[i].generic.flags |= QMF_PULSEIFFOCUS;
+		}
+		for ( ; i < MAX_MAPSEL_PICS; i++ ) {
+			s_mapselect.mappics[i].generic.flags &= ~( QMF_HIGHLIGHT | QMF_PULSEIFFOCUS );
+			s_mapselect.mappics[i].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
+		}
+
+		s_mapselect.maplist.generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
+
+		if ( s_mapselect.multisel.curvalue ) {
+			for ( i = 0; i < s_mapselect.multisel_count; i++ ) {
+				MapSelect_HighlightPic( s_mapselect.multisel_list[i] );
+			}
+		} else {
+			MapSelect_HighlightPic( s_mapselect.currentmap );
+		}
+	}
+
+	MapSelect_UpdateAccept();
+}
+
+/*
+=================
+MapSelect_LoadPageMaps
+=================
+*/
+static void MapSelect_LoadPageMaps( void ) {
+	int base, count, i, j, arena;
+	const char *info;
+	char *mapname;
+
+	base = s_mapselect.page * s_mapselect.mapsPerPage;
+	count = s_mapselect.nummaps - base;
+	if ( count > s_mapselect.mapsPerPage ) {
+		count = s_mapselect.mapsPerPage;
+	}
+	if ( count < 0 ) {
+		count = 0;
+	}
+
+	for ( i = 0; i < count; i++ ) {
+		arena = s_mapselect.map_arenas[base + i];
+		StartServer_InitMapPictureFromIndex( &s_mapselect.mapinfo[i], arena );
+		s_mapselect.map_color[i] = color_orange;
+
+		if ( s_mapselect.targetIndex >= 0 && s_mapselect.targetIndex < MAX_MAPS_LIST ) {
+			info = UI_GetArenaInfoByNumber( arena );
+			mapname = Info_ValueForKey( info, "map" );
+			for ( j = 0; j < s_scriptdata.map.num_maps; j++ ) {
+				if ( !Q_stricmp( mapname, s_scriptdata.map.data[j].shortName ) ) {
+					s_mapselect.map_color[i] = color_red;
+					break;
+				}
+			}
+		}
+	}
+
+	if ( !s_mapselect.listview.curvalue ) {
+		for ( i = count; i < MAX_MAPSEL_PICS; i++ ) {
+			s_mapselect.mappics[i].generic.name = NULL;
+			s_mapselect.mappics[i].shader = 0;
+		}
+	}
+
+	s_mapselect.nomaps = ( s_mapselect.nummaps == 0 ) ? qtrue : qfalse;
+	if ( s_mapselect.nomaps ) {
+		s_mapselect.accept.generic.flags |= QMF_INACTIVE;
+	}
+}
+
+/*
+=================
+MapSelect_PopulateList
+=================
+*/
+static void MapSelect_PopulateList( void ) {
+	int count, i;
+
+	count = s_mapselect.nummaps - s_mapselect.page * s_mapselect.mapsPerPage;
+	if ( count > s_mapselect.mapsPerPage ) {
+		count = s_mapselect.mapsPerPage;
+	}
+	if ( count < 0 ) {
+		count = 0;
+	}
+
+	for ( i = 0; i < count; i++ ) {
+		s_mapselect.maplist_ptrs[i] = s_mapselect.mapinfo[i].mapname;
+	}
+
+	s_mapselect.maplist.numitems = count;
+	s_mapselect.maplist.curvalue = MapSelect_IsOnCurrentPage( s_mapselect.currentmap ) ? ( s_mapselect.currentmap % s_mapselect.mapsPerPage ) : -1;
+	s_mapselect.maplist.oldvalue = s_mapselect.maplist.curvalue;
+}
+
+/*
+=================
+MapSelect_RefreshPage
+=================
+*/
+static void MapSelect_RefreshPage( void ) {
+	MapSelect_LoadPageMaps();
+	if ( s_mapselect.listview.curvalue ) {
+		MapSelect_PopulateList();
+	}
+	MapSelect_UpdatePageControls();
+}
+
+/*
+=================
+MapSelect_FilterChanged
+=================
+*/
+static void MapSelect_FilterChanged( void ) {
+	char savedName[MAX_MAPNAME_LENGTH];
+	const char *info;
+	int i, j;
+	qboolean found;
+
+	if ( s_mapselect.currentmap >= 0 ) {
+		info = UI_GetArenaInfoByNumber( s_mapselect.map_arenas[s_mapselect.currentmap] );
+		Q_strncpyz( savedName, Info_ValueForKey( info, "map" ), sizeof( savedName ) );
+	} else {
+		savedName[0] = '\0';
+	}
+
+	for ( i = 0; i < s_mapselect.multisel_count; i++ ) {
+		s_mapselect.multisel_list[i] = s_mapselect.map_arenas[s_mapselect.multisel_list[i]];
+	}
+
+	MapSelect_BuildMapList( savedName, qfalse );
+	MapSelect_RefreshPage();
+	MapSelect_UpdateIcons();
+
+	while ( i < s_mapselect.multisel_count ) {
+		found = qfalse;
+		for ( j = 0; j < s_mapselect.nummaps; j++ ) {
+			if ( s_mapselect.map_arenas[j] == s_mapselect.multisel_list[i] ) {
+				found = qtrue;
+				break;
+			}
+		}
+		if ( found ) {
+			s_mapselect.multisel_list[i] = j;
+			i++;
+		} else {
+			MapSelect_RemoveMultiSel( i );
+		}
+	}
+}
+
+/*
+=================
+MapSelect_CommitSelection
+=================
+*/
+static void MapSelect_CommitSelection( void ) {
+	int i;
+
+	if ( s_mapselect.multisel.curvalue ) {
+		if ( s_mapselect.multisel_count == 0 ) {
+			return;
+		}
+		StartServer_StoreMap( s_mapselect.targetIndex, s_mapselect.map_arenas[s_mapselect.multisel_list[0]] );
+		for ( i = 1; i < s_mapselect.multisel_count; i++ ) {
+			StartServer_InsertMap( s_mapselect.targetIndex + i, s_mapselect.map_arenas[s_mapselect.multisel_list[i]] );
+		}
+	} else {
+		StartServer_StoreMap( s_mapselect.targetIndex, s_mapselect.map_arenas[s_mapselect.currentmap] );
+	}
+}
+
+/*
+=================
+MapSelect_MenuEvent
+=================
+*/
+static void MapSelect_MenuEvent( void *ptr, int event ) {
+	if ( event != QM_ACTIVATED ) {
+		return;
+	}
+
+	switch ( ( (menucommon_s *)ptr )->id ) {
+	case ID_MAPSEL_BACK:
+		UI_PopMenu();
+		break;
+	case ID_MAPSEL_NEXT:
+		if ( s_mapselect.page < s_mapselect.maxpages - 1 ) {
+			s_mapselect.page++;
+			MapSelect_RefreshPage();
+		}
+		break;
+	case ID_MAPSEL_PREV:
+		if ( s_mapselect.page > 0 ) {
+			s_mapselect.page--;
+			MapSelect_RefreshPage();
+		}
+		break;
+	case ID_MAPSEL_ACCEPT:
+		last_allmaps = s_mapselect.allmaps.curvalue;
+		last_mapfilter = s_mapselect.mapfilter.curvalue;
+		MapSelect_CommitSelection();
+		UI_PopMenu();
+		break;
+	case ID_MAPSEL_ALLMAPS:
+	case ID_MAPSEL_FILTER:
+		MapSelect_FilterChanged();
+		break;
+	case ID_MAPSEL_ICONS:
+		trap_Cvar_SetValue( "uie_mapicons", s_mapselect.icons.curvalue );
+		break;
+	case ID_MAPSEL_MULTISEL:
+		MapSelect_ToggleMultiMode();
+		MapSelect_UpdatePageControls();
+		break;
+	case ID_MAPSEL_LISTVIEW:
+		trap_Cvar_SetValue( "uie_map_list", s_mapselect.listview.curvalue );
+		MapSelect_CalcPages();
+		MapSelect_RefreshPage();
+		MapSelect_UpdatePageControls();
+		break;
+	}
+}
+
+/*
+=================
+MapSelect_PicEvent
+=================
+*/
+static void MapSelect_PicEvent( void *ptr, int event ) {
+	int idx;
+
+	if ( event != QM_ACTIVATED ) {
+		return;
+	}
+
+	idx = s_mapselect.page * MAX_MAPSEL_PICS + ( (menucommon_s *)ptr )->id;
+	if ( s_mapselect.multisel.curvalue ) {
+		MapSelect_ToggleMultiSel( idx );
+	} else {
+		s_mapselect.currentmap = idx;
+	}
+	MapSelect_UpdatePageControls();
+}
+
+/*
+=================
+MapSelect_MapPicDraw
+=================
+*/
+static void MapSelect_MapPicDraw( void *self ) {
+	menubitmap_s *b;
+	qboolean pulse;
+	vec4_t col, nameCol, numCol;
+	float *colPtr;
+	int id, mapIdx, order, k, cx, cy, baseY, wrapOff, lineOff;
+
+	b = (menubitmap_s *)self;
+	id = b->generic.id;
+
+	if ( b->focuspic && !b->focusshader ) {
+		b->focusshader = trap_R_RegisterShaderNoMip( b->focuspic );
+	}
+
+	pulse = qfalse;
+	order = -1;
+	mapIdx = s_mapselect.page * s_mapselect.mapsPerPage + id;
+
+	if ( !( b->generic.flags & QMF_INACTIVE ) ) {
+		pulse = ( ( b->generic.flags & QMF_PULSE ) ||
+			( ( b->generic.flags & QMF_PULSEIFFOCUS ) && Menu_ItemAtCursor( b->generic.parent ) == b ) ) ? qtrue : qfalse;
+
+		if ( pulse ) {
+			if ( b->focuscolor ) {
+				col[0] = b->focuscolor[0];
+				col[1] = b->focuscolor[1];
+				col[2] = b->focuscolor[2];
+			} else {
+				col[0] = mapsel_fade_white[0];
+				col[1] = mapsel_fade_white[1];
+				col[2] = mapsel_fade_white[2];
+			}
+			col[3] = 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) );
+
+			trap_R_SetColor( col );
+			UI_DrawHandlePic( (float)b->generic.left, (float)b->generic.top,
+				(float)( b->generic.right - b->generic.left ),
+				(float)( b->generic.bottom - b->generic.top ), b->focusshader );
+			trap_R_SetColor( NULL );
+		}
+
+		if ( s_mapselect.multisel.curvalue ) {
+			for ( k = 0; k < s_mapselect.multisel_count; k++ ) {
+				if ( s_mapselect.multisel_list[k] == mapIdx ) {
+					order = k + 1;
+					break;
+				}
+			}
+		}
+	}
+
+	StartServer_DrawMapPicture( b->generic.x, b->generic.y, b->width, b->height, &s_mapselect.mapinfo[id], NULL );
+
+	if ( b->generic.flags & QMF_HIGHLIGHT ) {
+		UI_DrawNamedPic( (float)b->generic.x, (float)b->generic.y, (float)b->width, (float)b->height, MAPSEL_MAPS_SELECTED );
+	}
+
+	cx = b->generic.x + b->width / 2;
+	baseY = b->generic.y + b->height + 2;
+
+	if ( pulse ) {
+		nameCol[0] = s_mapselect.map_color[id][0];
+		nameCol[1] = s_mapselect.map_color[id][1];
+		nameCol[2] = s_mapselect.map_color[id][2];
+		nameCol[3] = 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) );
+		colPtr = nameCol;
+	} else {
+		colPtr = s_mapselect.map_color[id];
+	}
+
+	wrapOff = s_mapselect.map_wrapoffset[mapIdx];
+	lineOff = LINE_HEIGHT;
+	if ( wrapOff != 0 ) {
+		lineOff += LINE_HEIGHT;
+		UI_DrawString( cx, baseY - LINE_HEIGHT, &s_mapselect.map_wrappedname[mapIdx][wrapOff], UI_CENTER | UI_SMALLFONT, colPtr );
+	}
+	UI_DrawString( cx, baseY - lineOff, s_mapselect.map_wrappedname[mapIdx], UI_CENTER | UI_SMALLFONT, colPtr );
+	UI_DrawString( cx, baseY, s_mapselect.mapinfo[id].mapname, UI_CENTER | UI_SMALLFONT, colPtr );
+
+	if ( order >= 0 ) {
+		cx = b->generic.x + b->width / 2;
+		cy = b->generic.y + b->height / 2 - 24;
+		numCol[0] = 1.0f;
+		numCol[1] = 1.0f;
+		numCol[2] = 1.0f;
+		numCol[3] = pulse ? ( 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) ) ) : 0.8f;
+		UI_DrawString( cx, cy, va( "%i", order ), UI_CENTER | UI_GIANTFONT | UI_DROPSHADOW, numCol );
+	}
+}
+
+/*
+=================
+StartServer_MapSelect_Cache
+=================
+*/
+void StartServer_MapSelect_Cache( void ) {
+	trap_R_RegisterShaderNoMip( MAPSEL_ARROWS0 );
+	trap_R_RegisterShaderNoMip( MAPSEL_ARROWS_RIGHT );
+	trap_R_RegisterShaderNoMip( MAPSEL_ARROWS_LEFT );
+	trap_R_RegisterShaderNoMip( MAPSEL_BACK0 );
+	trap_R_RegisterShaderNoMip( MAPSEL_BACK1 );
+	trap_R_RegisterShaderNoMip( MAPSEL_ACCEPT0 );
+	trap_R_RegisterShaderNoMip( MAPSEL_ACCEPT1 );
+	trap_R_RegisterShaderNoMip( MAPSEL_UNKNOWNMAP );
+	trap_R_RegisterShaderNoMip( MAPSEL_MAPFOCUS );
+	trap_R_RegisterShaderNoMip( MAPSEL_MAPS_SELECTED );
+}
+
+/*
+=================
+MapSelect_GetListMetrics
+=================
+*/
+static void MapSelect_GetListMetrics( int *ch, int *cw, int *lh ) {
+	*ch = 16;
+	*cw = 8;
+	*lh = 18;
+}
+
+/*
+=================
+MapSelect_ListDraw
+=================
+*/
+static void MapSelect_ListDraw( void *self ) {
+	menulist_s *l;
+	qboolean hasfocus;
+	int ch, cw, lh, x, y, col, base, item, style, u, order, indent;
+	float *colPtr;
+
+	l = (menulist_s *)self;
+	hasfocus = ( l->generic.parent->cursor == l->generic.menuPosition ) ? qtrue : qfalse;
+	MapSelect_GetListMetrics( &ch, &cw, &lh );
+
+	x = l->generic.x;
+	for ( col = 0; col < l->columns; col++ ) {
+		y = l->generic.y;
+		base = l->top + col * l->height;
+		for ( item = base; item < base + l->height; item++ ) {
+			if ( item >= l->numitems ) {
+				break;
+			}
+
+			style = UI_SMALLFONT;
+			colPtr = s_mapselect.map_color[item];
+
+			if ( item == l->curvalue ) {
+				u = x - 2;
+				if ( l->generic.flags & QMF_CENTER_JUSTIFY ) {
+					u -= ( l->width * cw ) / 2 + 1;
+				}
+				UI_FillRect( (float)u, (float)y, (float)( l->width * cw ), (float)lh, listbar_color );
+				if ( colPtr != color_red ) {
+					colPtr = text_color_highlight;
+				}
+				if ( hasfocus ) {
+					style |= UI_PULSE;
+				}
+			} else {
+				style |= UI_INVERSE;
+			}
+
+			if ( l->generic.flags & QMF_CENTER_JUSTIFY ) {
+				style |= UI_CENTER;
+			}
+
+			order = 0;
+			if ( s_mapselect.multisel.curvalue ) {
+				order = MapSelect_FindMultiSel( item + s_mapselect.page * s_mapselect.mapsPerPage ) + 1;
+			}
+			if ( order > 0 ) {
+				indent = ( order < 10 ) ? cw : 0;
+				UI_DrawString( x + indent, y + ( lh - ch ) / 2, va( "%i", order ), style, color_white );
+			}
+
+			UI_DrawString( x + 3 * cw, y + ( lh - ch ) / 2, l->itemnames[item], style, colPtr );
+			y += lh;
+		}
+		x += ( l->width + l->seperation ) * cw;
+	}
+}
+
+/*
+=================
+MapSelect_ListHitTest
+=================
+*/
+static qboolean MapSelect_ListHitTest( int *outIndex ) {
+	menulist_s *l;
+	int ch, cw, lh, x, y, w, col, row;
+
+	l = &s_mapselect.maplist;
+	MapSelect_GetListMetrics( &ch, &cw, &lh );
+
+	x = l->generic.x;
+	y = l->generic.y;
+	w = ( ( l->width + l->seperation ) * l->columns - l->seperation ) * cw;
+	if ( l->generic.flags & QMF_CENTER_JUSTIFY ) {
+		x -= w / 2;
+	}
+
+	if ( UI_CursorInRect( x, y, w, l->height * lh ) ) {
+		col = ( ( uis.cursorx - x ) / cw ) / ( l->width + l->seperation );
+		row = ( uis.cursory - y ) / lh;
+		*outIndex = col * l->height + row;
+		return qtrue;
+	}
+
+	*outIndex = -1;
+	return qfalse;
+}
+
+/*
+=================
+MapSelect_DrawListPreview
+=================
+*/
+static void MapSelect_DrawListPreview( void ) {
+	static int lastmap = 0;
+	static int fadetime = 0;
+	vec4_t col = { 1.0f, 1.0f, 1.0f, 1.0f };
+	int base, idx, dt, px, py, cellH, cellW;
+
+	base = s_mapselect.page * s_mapselect.mapsPerPage;
+	if ( MapSelect_ListHitTest( &idx ) && MapSelect_IsOnCurrentPage( base + idx ) ) {
+		fadetime = uis.realtime;
+		lastmap = idx;
+	} else {
+		idx = lastmap;
+		dt = uis.realtime - fadetime;
+		if ( dt >= 1000 ) {
+			return;
+		}
+		col[3] = 1.0f - (float)dt / 1000.0f;
+	}
+
+	mapsel_fade_red[3] = col[3];
+	px = 251;
+	py = s_mapselect.previewY;
+	MapSelect_GetCellSize( &cellH, &cellW );
+
+	trap_R_SetColor( mapsel_fade_red );
+	UI_DrawNamedPic( (float)( px - ( cellW - 138 ) / 2 ), (float)( py - 8 ), (float)cellW, (float)cellH, MAPSEL_MAPFOCUS );
+	trap_R_SetColor( NULL );
+
+	StartServer_DrawMapPicture( px, py, 138, 92, &s_mapselect.mapinfo[idx], col );
+	UI_DrawString( 320, py + 92 + 8, s_mapselect.map_longname[base + idx], UI_CENTER | UI_SMALLFONT, col );
+}
+
+/*
+=================
+MapSelect_MenuDraw
+=================
+*/
+static void MapSelect_MenuDraw( void ) {
+	StartServer_BackgroundDraw( qfalse );
+	Menu_Draw( &s_mapselect.menu );
+
+	if ( s_mapselect.nomaps ) {
+		UI_DrawProportionalString( 320, 208, "NO MAPS FOUND", UI_CENTER, mapsel_color_nomaps );
+	} else if ( s_mapselect.listview.curvalue ) {
+		MapSelect_DrawListPreview();
+	}
+}
+
+/*
+=================
+MapSelect_ListKey
+=================
+*/
+static qboolean MapSelect_ListKey( int key, sfxHandle_t *sound ) {
+	menulist_s *l;
+	int idx, mapIdx;
+
+	l = &s_mapselect.maplist;
+	switch ( key ) {
+	case K_MOUSE1:
+		if ( l->generic.flags & QMF_HASMOUSEFOCUS ) {
+			*sound = menu_null_sound;
+			if ( !MapSelect_ListHitTest( &idx ) ) {
+				return qtrue;
+			}
+			if ( l->top + idx < l->numitems ) {
+				l->oldvalue = l->curvalue;
+				l->curvalue = l->top + idx;
+				if ( l->oldvalue != l->curvalue && l->generic.callback ) {
+					l->generic.callback( l, QM_GOTFOCUS );
+				}
+				mapIdx = s_mapselect.page * s_mapselect.mapsPerPage + l->curvalue;
+				s_mapselect.currentmap = mapIdx;
+				if ( s_mapselect.multisel.curvalue ) {
+					MapSelect_ToggleMultiSel( mapIdx );
+				}
+				MapSelect_UpdateAccept();
+				*sound = menu_move_sound;
+			}
+		}
+		return qtrue;
+
+	case K_ESCAPE:
+		*sound = Menu_DefaultKey( &s_mapselect.menu, key );
+		return qtrue;
+	}
+
+	return qfalse;
+}
+
+/*
+=================
+MapSelect_MenuKey
+=================
+*/
+static sfxHandle_t MapSelect_MenuKey( int key ) {
+	void *item;
+	sfxHandle_t sound;
+
+	item = Menu_ItemAtCursor( &s_mapselect.menu );
+	sound = menu_null_sound;
+	if ( item == &s_mapselect.maplist ) {
+		if ( !MapSelect_ListKey( key, &sound ) ) {
+			return menu_buzz_sound;
+		}
+	} else {
+		sound = Menu_DefaultKey( &s_mapselect.menu, key );
+	}
+	return sound;
+}
+
+/*
+=================
+MapSelect_ScrollListInit
+=================
+*/
+static void MapSelect_ScrollListInit( menulist_s *l ) {
+	int ch, cw, lh, w;
+
+	MapSelect_GetListMetrics( &ch, &cw, &lh );
+	l->oldvalue = 0;
+	l->curvalue = 0;
+	l->top = 0;
+
+	if ( !l->columns ) {
+		l->columns = 1;
+		l->seperation = 0;
+	} else if ( !l->seperation ) {
+		l->seperation = 3;
+	}
+
+	w = ( ( l->width + l->seperation ) * l->columns - l->seperation ) * cw;
+
+	l->generic.left = l->generic.x;
+	l->generic.top = l->generic.y;
+	l->generic.right = l->generic.x + w;
+	l->generic.bottom = l->generic.y + l->height * lh;
+
+	if ( l->generic.flags & QMF_CENTER_JUSTIFY ) {
+		l->generic.left -= w / 2;
+		l->generic.right -= w / 2;
+	}
+}
+
+/*
+=================
+StartServer_MapSelect_MenuInit
+=================
+*/
+static void StartServer_MapSelect_MenuInit( int gametype, int targetIndex, const char *mapname ) {
+	int savedPage, cellH, cellW, i, x, y;
+
+	savedPage = -1;
+	if ( last_gametype == gametype ) {
+		savedPage = s_mapselect.page;
+	} else {
+		last_gametype = gametype;
+	}
+
+	memset( &s_mapselect, 0, sizeof( mapselect_t ) );
+
+	s_mapselect.gametype = gametype;
+	s_mapselect.menu.key = MapSelect_MenuKey;
+
+	StartServer_MapSelect_Cache();
+
+	if ( gametype != GT_CTF || gametype != GT_CCTF || ( gametype != GT_CTFS && MapSelect_MapInGametype( mapname ) ) ) {
+		s_mapselect.allmaps.curvalue = last_allmaps;
+	} else {
+		s_mapselect.allmaps.curvalue = 0;
+	}
+
+	if ( mapname && mapname[0] ) {
+		if ( last_mapfilter < 3 ) {
+			if ( StartServer_IsIdMap( mapname ) ) {
+				if ( last_mapfilter == 2 ) {
+					last_mapfilter = 0;
+				}
+			} else {
+				if ( last_mapfilter == 1 ) {
+					last_mapfilter = 0;
+				}
+			}
+		} else if ( !StartServer_IsCustomMapType( mapname, last_mapfilter - 3 ) ) {
+			last_mapfilter = 0;
+		}
+	}
+
+	s_mapselect.mapfilter.curvalue = last_mapfilter;
+	if ( s_mapselect.currentmap == -1 && savedPage != -1 ) {
+		s_mapselect.page = savedPage;
+	}
+	s_mapselect.targetIndex = targetIndex;
+
+	s_mapselect.menu.wrapAround = qtrue;
+	s_mapselect.menu.fullscreen = qtrue;
+	s_mapselect.menu.draw = MapSelect_MenuDraw;
+
+	s_mapselect.banner.generic.type		= MTYPE_BTEXT;
+	s_mapselect.banner.generic.x		= 160;
+	s_mapselect.banner.generic.y		= 4;
+	s_mapselect.banner.string			= "MAP SELECT";
+	s_mapselect.banner.color			= color_white;
+	s_mapselect.banner.style			= UI_CENTER | UI_GIANTFONT;
+
+	s_mapselect.gametypeTitle.generic.type	= MTYPE_TEXT;
+	s_mapselect.gametypeTitle.generic.x		= 160;
+	s_mapselect.gametypeTitle.generic.y		= 40;
+	s_mapselect.gametypeTitle.string		= (char *)gametype_items[ gametype_remap2[gametype] ];
+	s_mapselect.gametypeTitle.color			= color_white;
+	s_mapselect.gametypeTitle.style			= UI_CENTER;
+
+	s_mapselect.icon1.generic.type		= MTYPE_BITMAP;
+	s_mapselect.icon1.generic.flags		= QMF_INACTIVE;
+	s_mapselect.icon1.generic.x			= 380;
+	s_mapselect.icon1.generic.y			= 0;
+	s_mapselect.icon1.width				= 32;
+	s_mapselect.icon1.height			= 32;
+
+	s_mapselect.icon2.generic.type		= MTYPE_BITMAP;
+	s_mapselect.icon2.generic.flags		= QMF_INACTIVE;
+	s_mapselect.icon2.generic.x			= 348;
+	s_mapselect.icon2.generic.y			= 0;
+	s_mapselect.icon2.width				= 32;
+	s_mapselect.icon2.height			= 32;
+
+	s_mapselect.mapfilter.generic.type		= MTYPE_SPINCONTROL;
+	s_mapselect.mapfilter.generic.flags		= 0;
+	s_mapselect.mapfilter.generic.x			= 484;
+	s_mapselect.mapfilter.generic.y			= 8;
+	s_mapselect.mapfilter.generic.name		= "Filter:";
+	s_mapselect.mapfilter.generic.id		= ID_MAPSEL_FILTER;
+	s_mapselect.mapfilter.generic.callback	= MapSelect_MenuEvent;
+	s_mapselect.mapfilter.itemnames			= mapfilter_items;
+
+	s_mapselect.allmaps.generic.type		= MTYPE_RADIOBUTTON;
+	s_mapselect.allmaps.generic.flags		= 0;
+	s_mapselect.allmaps.generic.x			= 416;
+	s_mapselect.allmaps.generic.y			= 34;
+	s_mapselect.allmaps.generic.name		= "All maps:";
+	s_mapselect.allmaps.generic.id			= ID_MAPSEL_ALLMAPS;
+	s_mapselect.allmaps.generic.callback	= MapSelect_MenuEvent;
+
+	s_mapselect.icons.generic.type		= MTYPE_SPINCONTROL;
+	s_mapselect.icons.generic.flags		= 0;
+	s_mapselect.icons.generic.x			= 544;
+	s_mapselect.icons.generic.y			= 34;
+	s_mapselect.icons.generic.name		= "Icons:";
+	s_mapselect.icons.generic.id		= ID_MAPSEL_ICONS;
+	s_mapselect.icons.generic.callback	= MapSelect_MenuEvent;
+	s_mapselect.icons.itemnames			= mapicons_items;
+	s_mapselect.icons.curvalue			= (int)Com_Clamp( 0, 2, (float)uie_mapicons.integer );
+
+	s_mapselect.arrows.generic.type		= MTYPE_BITMAP;
+	s_mapselect.arrows.generic.name		= MAPSEL_ARROWS0;
+	s_mapselect.arrows.generic.flags	= QMF_INACTIVE;
+	s_mapselect.arrows.generic.x		= 320;
+	s_mapselect.arrows.generic.y		= 416;
+	s_mapselect.arrows.width			= 192;
+	s_mapselect.arrows.height			= 64;
+
+	s_mapselect.prevpage.generic.type		= MTYPE_BITMAP;
+	s_mapselect.prevpage.generic.flags		= QMF_LEFT_JUSTIFY | QMF_PULSEIFFOCUS;
+	s_mapselect.prevpage.generic.id			= ID_MAPSEL_PREV;
+	s_mapselect.prevpage.generic.callback	= MapSelect_MenuEvent;
+	s_mapselect.prevpage.generic.x			= 320;
+	s_mapselect.prevpage.generic.y			= 416;
+	s_mapselect.prevpage.width				= 96;
+	s_mapselect.prevpage.height				= 64;
+	s_mapselect.prevpage.focuspic			= MAPSEL_ARROWS_LEFT;
+
+	s_mapselect.nextpage.generic.type		= MTYPE_BITMAP;
+	s_mapselect.nextpage.generic.flags		= QMF_LEFT_JUSTIFY | QMF_PULSEIFFOCUS;
+	s_mapselect.nextpage.generic.id			= ID_MAPSEL_NEXT;
+	s_mapselect.nextpage.generic.callback	= MapSelect_MenuEvent;
+	s_mapselect.nextpage.generic.x			= 416;
+	s_mapselect.nextpage.generic.y			= 416;
+	s_mapselect.nextpage.width				= 96;
+	s_mapselect.nextpage.height				= 64;
+	s_mapselect.nextpage.focuspic			= MAPSEL_ARROWS_RIGHT;
+
+	s_mapselect.back.generic.type		= MTYPE_BITMAP;
+	s_mapselect.back.generic.name		= MAPSEL_BACK0;
+	s_mapselect.back.generic.flags		= QMF_LEFT_JUSTIFY | QMF_PULSEIFFOCUS;
+	s_mapselect.back.generic.id			= ID_MAPSEL_BACK;
+	s_mapselect.back.generic.callback	= MapSelect_MenuEvent;
+	s_mapselect.back.generic.x			= 0;
+	s_mapselect.back.generic.y			= 416;
+	s_mapselect.back.width				= 128;
+	s_mapselect.back.height				= 64;
+	s_mapselect.back.focuspic			= MAPSEL_BACK1;
+
+	s_mapselect.accept.generic.type		= MTYPE_BITMAP;
+	s_mapselect.accept.generic.name		= MAPSEL_ACCEPT0;
+	s_mapselect.accept.generic.flags	= QMF_LEFT_JUSTIFY | QMF_PULSEIFFOCUS;
+	s_mapselect.accept.generic.id		= ID_MAPSEL_ACCEPT;
+	s_mapselect.accept.generic.callback	= MapSelect_MenuEvent;
+	s_mapselect.accept.generic.x		= 512;
+	s_mapselect.accept.generic.y		= 416;
+	s_mapselect.accept.width			= 128;
+	s_mapselect.accept.height			= 64;
+	s_mapselect.accept.focuspic			= MAPSEL_ACCEPT1;
+
+	s_mapselect.maplist.generic.type		= MTYPE_SCROLLLIST;
+	s_mapselect.maplist.generic.flags		= QMF_NODEFAULTINIT | QMF_PULSEIFFOCUS;
+	s_mapselect.maplist.generic.x			= 40;
+	s_mapselect.maplist.generic.y			= 64;
+	s_mapselect.maplist.generic.ownerdraw	= MapSelect_ListDraw;
+	s_mapselect.maplist.columns				= 3;
+	s_mapselect.maplist.seperation			= 2;
+	s_mapselect.maplist.height				= 12;
+	s_mapselect.maplist.width				= 22;
+	s_mapselect.maplist.itemnames			= s_mapselect.maplist_ptrs;
+	MapSelect_ScrollListInit( &s_mapselect.maplist );
+
+	MapSelect_GetCellSize( &cellH, &cellW );
+	s_mapselect.previewY = cellH * 2 + 64;
+
+	for ( i = 0; i < MAX_MAPSEL_PICS; i++ ) {
+		x = ( i % 4 ) * cellW + ( cellW - 138 ) / 2;
+		y = ( i / 4 ) * cellH + 64;
+
+		s_mapselect.mappics[i].generic.type			= MTYPE_BITMAP;
+		s_mapselect.mappics[i].generic.name			= NULL;
+		s_mapselect.mappics[i].generic.flags		= QMF_NODEFAULTINIT;
+		s_mapselect.mappics[i].generic.ownerdraw	= MapSelect_MapPicDraw;
+		s_mapselect.mappics[i].generic.callback		= MapSelect_PicEvent;
+		s_mapselect.mappics[i].generic.id			= i;
+		s_mapselect.mappics[i].generic.x			= x;
+		s_mapselect.mappics[i].generic.y			= y;
+		s_mapselect.mappics[i].generic.left			= x - ( cellW - 138 ) / 2;
+		s_mapselect.mappics[i].generic.top			= y - 8;
+		s_mapselect.mappics[i].generic.right		= x + ( cellW + 138 ) / 2;
+		s_mapselect.mappics[i].generic.bottom		= y + cellH - 8;
+		s_mapselect.mappics[i].width				= 138;
+		s_mapselect.mappics[i].height				= 92;
+		s_mapselect.mappics[i].errorpic				= MAPSEL_UNKNOWNMAP;
+		s_mapselect.mappics[i].focuspic				= MAPSEL_MAPFOCUS;
+	}
+
+	s_mapselect.multisel.generic.type		= MTYPE_RADIOBUTTON;
+	s_mapselect.multisel.generic.flags		= 0;
+	s_mapselect.multisel.generic.x			= 248;
+	s_mapselect.multisel.generic.y			= 432;
+	s_mapselect.multisel.generic.name		= "Multi Select:";
+	s_mapselect.multisel.generic.id			= ID_MAPSEL_MULTISEL;
+	s_mapselect.multisel.generic.callback	= MapSelect_MenuEvent;
+	s_mapselect.multisel.curvalue			= (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( "uie_map_multisel" ) );
+
+	s_mapselect.listview.generic.type		= MTYPE_RADIOBUTTON;
+	s_mapselect.listview.generic.flags		= 0;
+	s_mapselect.listview.generic.x			= 248;
+	s_mapselect.listview.generic.y			= 448;
+	s_mapselect.listview.generic.name		= "List view:";
+	s_mapselect.listview.generic.id			= ID_MAPSEL_LISTVIEW;
+	s_mapselect.listview.generic.callback	= MapSelect_MenuEvent;
+	s_mapselect.listview.curvalue			= (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( "uie_map_list" ) );
+
+	s_mapselect.uie_logo.generic.type		= MTYPE_BITMAP;
+	s_mapselect.uie_logo.generic.flags		= QMF_INACTIVE | QMF_HIGHLIGHT;
+	s_mapselect.uie_logo.generic.x			= 570;
+	s_mapselect.uie_logo.generic.y			= 400;
+	s_mapselect.uie_logo.width				= 64;
+	s_mapselect.uie_logo.height				= 16;
+	s_mapselect.uie_logo.focuspic			= MAPSEL_UIE_NAME;
+	s_mapselect.uie_logo.focuscolor			= mapsel_uie_name_color;
+
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.banner );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.arrows );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.prevpage );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.nextpage );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.back );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.accept );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.gametypeTitle );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.mapfilter );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.icons );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.icon1 );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.icon2 );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.multisel );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.listview );
+	Menu_AddItem( &s_mapselect.menu, &s_mapselect.maplist );
+
+	if ( gametype != GT_CTF && gametype != GT_CCTF && gametype != GT_CTFS ) {
+		Menu_AddItem( &s_mapselect.menu, &s_mapselect.allmaps );
+	}
+
+	for ( i = 0; i < MAX_MAPSEL_PICS; i++ ) {
+		Menu_AddItem( &s_mapselect.menu, &s_mapselect.mappics[i] );
+	}
+
+	MapSelect_BuildMapList( mapname, qfalse );
+	MapSelect_ClearMultiSel();
+	MapSelect_ToggleMultiSel( s_mapselect.currentmap );
+	MapSelect_RefreshPage();
+	MapSelect_UpdateIcons();
+
+	if ( ( ( rand() & 0x7fff ) / 32767.0f ) < 0.1f ) {
+		Menu_AddItem( &s_mapselect.menu, &s_mapselect.uie_logo );
+	}
+
+	UI_PushMenu( &s_mapselect.menu );
+}
+
+/*
+=================
+StartServer_MapSelect
+=================
+*/
+void StartServer_MapSelect( int gametype, int targetIndex, const char *mapname ) {
+	StartServer_MapSelect_MenuInit( gametype, targetIndex, mapname );
+}

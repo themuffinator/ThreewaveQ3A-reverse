@@ -420,10 +420,48 @@ void SP_target_position( gentity_t *self ){
 	G_SetOrigin( self, self->s.origin );
 }
 
+void G_FixLocationName( const char *in, char *out ) {
+	char	clean[128];
+	char	upper[128];
+	char	*p, *q;
+
+	if ( !in ) {
+		Q_strncpyz( out, "^1unknown", 128 );
+		return;
+	}
+
+	Q_strncpyz( clean, in, sizeof( clean ) );
+	Q_CleanStr( clean );
+	Q_strncpyz( upper, clean, sizeof( upper ) );
+	Q_strupr( upper );
+
+	q = clean;
+	if ( ( p = strstr( upper, "RED" ) ) != NULL ) {
+		q += ( p - upper );
+		*q = '\0';
+		Com_sprintf( out, 128, "%s", clean );
+		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "^1Red^7" );
+		q += 3;
+		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "%s", q );
+	} else if ( ( p = strstr( upper, "BLUE" ) ) != NULL ) {
+		q += ( p - upper );
+		*q = '\0';
+		Com_sprintf( out, 128, "%s", clean );
+		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "^4Blue^7" );
+		q += 4;
+		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "%s", q );
+	} else {
+		Q_strncpyz( out, clean, 128 );
+	}
+}
+
+static char lastLocationName[128];
+
 static void target_location_linkup(gentity_t *ent)
 {
 	int i;
 	int n;
+	char fixed[128];
 
 	if (level.locationLinked) 
 		return;
@@ -438,9 +476,25 @@ static void target_location_linkup(gentity_t *ent)
 			i < level.num_entities;
 			i++, ent++) {
 		if (ent->classname && !Q_stricmp(ent->classname, "target_location")) {
+			if ( ent->message ) {
+				if ( !strcmp( ent->message, lastLocationName ) ) {
+					G_FreeEntity( ent );
+					continue;
+				}
+				if ( n > 64 ) {
+					G_Printf( "Too many locations (%d) : [%s] ignored\n", n, ent->message );
+					G_FreeEntity( ent );
+					continue;
+				}
+				memset( fixed, 0, sizeof( fixed ) );
+				G_FixLocationName( ent->message, fixed );
+				trap_SetConfigstring( CS_LOCATIONS + n, fixed );
+				Q_strncpyz( lastLocationName, ent->message, sizeof( lastLocationName ) );
+			} else {
+				trap_SetConfigstring( CS_LOCATIONS + n, "unknown" );
+			}
 			// lets overload some variables!
 			ent->health = n; // use for location marking
-			trap_SetConfigstring( CS_LOCATIONS + n, ent->message );
 			n++;
 			ent->nextTrain = level.locationHead;
 			level.locationHead = ent;

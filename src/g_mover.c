@@ -120,6 +120,15 @@ qboolean	G_TryPushingEntity( gentity_t *check, gentity_t *pusher, vec3_t move, v
 	vec3_t		matrix[3], transpose[3];
 	vec3_t		org, org2, move2;
 	gentity_t	*block;
+	char		serverinfo[MAX_INFO_STRING];
+	char		mapname[64];
+
+	trap_GetServerinfo( serverinfo, sizeof( serverinfo ) );
+	Q_strncpyz( mapname, Info_ValueForKey( serverinfo, "mapname" ), sizeof( mapname ) );
+	if ( ( !strcmp( mapname, "q3wc1" ) || !strcmp( mapname, "q3wc3" ) ) &&
+		!strcmp( pusher->classname, "func_rotating" ) ) {
+		return qfalse;
+	}
 
 	// EF_MOVER_STOP will just stop when contacting another entity
 	// instead of pushing it, but entities can still ride on top of it
@@ -1609,4 +1618,196 @@ void SP_func_pendulum(gentity_t *ent) {
 	ent->s.apos.trTime = ent->s.apos.trDuration * phase;
 	ent->s.apos.trType = TR_SINE;
 	ent->s.apos.trDelta[2] = speed;
+}
+
+/*
+=================
+func_portal_touch
+=================
+*/
+void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
+	gentity_t	*dest;
+	char		targetBuf[MAX_TOKEN_CHARS];
+	char		*target;
+
+	if ( !other->client ) {
+		return;
+	}
+	if ( other->client->ps.pm_type == PM_DEAD ) {
+		return;
+	}
+	if ( ( self->spawnflags & 1 ) &&
+		other->client->sess.sessionTeam != TEAM_SPECTATOR ) {
+		return;
+	}
+
+	target = self->target;
+	if ( g_gametype.integer == GT_PORTAL && target && !strcmp( target, "p_randomPortal" ) ) {
+		int portalNum;
+
+		portalNum = G_PickRandomPortal();
+		if ( portalNum < 10 ) {
+			Com_sprintf( targetBuf, sizeof( targetBuf ), "p_portalMap0%i", portalNum );
+		} else {
+			Com_sprintf( targetBuf, sizeof( targetBuf ), "p_portalMap%i", portalNum );
+		}
+		other->votedPortal = portalNum;
+		level.portalVoteStarted = qtrue;
+		target = targetBuf;
+	}
+
+	if ( g_gametype.integer == GT_PORTAL && target && strstr( target, "p_portalMap" ) ) {
+		vmCvar_t *cv = G_FindCvar( target );
+		if ( cv && G_PortalCvarHasValue( cv ) == 1 ) {
+			int num = G_ParsePortalNumber( target );
+			other->votedPortal = num;
+			G_PortalUpdateVote( num, 1 );
+			level.portalVoteStarted = qtrue;
+			trap_SendServerCommand( -1, va( "print \"%s ^7voted for %s\n\"",
+				other->client->pers.netname, cv->string ) );
+			other->inMinigame = 1;
+			G_GiveMinigameWeapons( other );
+		}
+	}
+
+	if ( g_gametype.integer == GT_PORTAL && target && strstr( target, "p_episode" ) ) {
+		int ep = atoi( target + 9 );
+		switch ( ep ) {
+		case 1:
+			other->votedPortal = 1;
+			break;
+		case 2:
+			other->votedPortal = 9;
+			break;
+		case 3:
+			other->votedPortal = 17;
+			break;
+		case 4:
+			other->votedPortal = 25;
+			break;
+		default:
+			break;
+		}
+		G_PortalUpdateVote( other->votedPortal, 1 );
+		level.portalVoteStarted = qtrue;
+		trap_SendServerCommand( -1, va( "print \"%s ^7voted for ^2Episode %i\n\"",
+			other->client->pers.netname, ep ) );
+		other->inMinigame = 1;
+		G_GiveMinigameWeapons( other );
+	}
+
+	if ( g_gametype.integer == GT_PORTAL && target && strstr( target, "p_gtPortal0" ) ) {
+		int gtList[5];
+		int i;
+		char nameBuf[256];
+		char gtName[256];
+
+		if ( level.portalCustomGametypes ) {
+			for ( i = 0; i < 5; i++ ) {
+				gtList[i] = level.portalGametypes[i];
+			}
+		} else {
+			gtList[0] = p_gtPortal01.integer;
+			gtList[1] = p_gtPortal02.integer;
+			gtList[2] = p_gtPortal03.integer;
+			gtList[3] = p_gtPortal04.integer;
+			gtList[4] = p_gtPortal05.integer;
+		}
+
+		for ( i = 1; i <= 5; i++ ) {
+			Com_sprintf( nameBuf, sizeof( nameBuf ), "p_gtPortal0%i", i );
+			if ( !strcmp( nameBuf, target ) ) {
+				if ( gtList[i - 1] == -1 ) {
+					return;
+				}
+				other->votedGametype = G_ParsePortalNumber( target ) + 64;
+				G_PortalUpdateVote( other->votedGametype, 1 );
+				trap_SendServerCommand( -1, va( "print \"%s ^7voted for %s\n\"",
+					other->client->pers.netname,
+					G_GametypeName( gtList[i - 1] & 255, gtName ) ) );
+				other->inMinigame = 3;
+			}
+		}
+		if ( !level.portalGtVoteStartTime ) {
+			level.portalGtVoteStartTime = level.time;
+		}
+	}
+
+	if ( g_gametype.integer == GT_PORTAL && target && !strcmp( target, "respawn" ) ) {
+		gentity_t *tent;
+
+		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
+		tent->s.clientNum = other->s.clientNum;
+		ClientSpawn( other );
+		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_IN );
+		tent->s.clientNum = other->s.clientNum;
+		G_Sound( other, CHAN_AUTO, G_SoundIndex( "sound/items/medium_coin.wav" ) );
+		return;
+	}
+
+	dest = G_PickTarget( target );
+	if ( !dest ) {
+		G_Printf( "Couldn't find teleporter destination\n" );
+		return;
+	}
+
+	TeleportPlayer( other, dest->s.origin, dest->s.angles );
+}
+
+/*
+=================
+SP_func_portal
+=================
+*/
+void SP_func_portal( gentity_t *ent ) {
+	int			portalNum = 0;
+	qboolean	active = qtrue;
+	char		buf[MAX_TOKEN_CHARS];
+
+	trap_SetBrushModel( ent, ent->model );
+	InitMover( ent );
+	VectorCopy( ent->s.origin, ent->s.pos.trBase );
+	VectorCopy( ent->s.origin, ent->r.currentOrigin );
+
+	G_SpawnInt( "portal", "0", &portalNum );
+	if ( !portalNum ) {
+		G_SpawnInt( "RandomPortal", "0", &portalNum );
+		if ( portalNum && p_randomPortal.integer ) {
+			active = qtrue;
+		} else {
+			active = qfalse;
+		}
+	} else if ( portalNum < 0 || portalNum >= 70 ) {
+		active = qfalse;
+	} else if ( portalNum > 0 && portalNum < 65 ) {
+		vmCvar_t *cv;
+		if ( portalNum < 10 ) {
+			Com_sprintf( buf, sizeof( buf ), "p_portalMap0%i", portalNum );
+		} else {
+			Com_sprintf( buf, sizeof( buf ), "p_portalMap%i", portalNum );
+		}
+		cv = G_FindCvar( buf );
+		if ( !cv ) {
+			active = qfalse;
+		} else {
+			G_SplitString( cv->string, buf, 0, ';' );
+			if ( !buf[0] || level.portalDisabled[portalNum] ) {
+				active = qfalse;
+			}
+		}
+	} else if ( portalNum >= 65 && portalNum <= 69 ) {
+		level.gtPortalEnts[portalNum - 65] = ent;
+		active = qtrue;
+	}
+
+	ent->s.eType = ET_PORTAL_TRIGGER;
+	if ( active ) {
+		ent->touch = func_portal_touch;
+		ent->s.generic1 = portalNum;
+		ent->r.contents = CONTENTS_TRIGGER;
+	} else {
+		ent->touch = NULL;
+		ent->s.generic1 = 0;
+		ent->r.contents = CONTENTS_SOLID;
+	}
 }

@@ -23,6 +23,31 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include "g_local.h"
 
+static void G_SetMotdExt( void ) {
+	fileHandle_t f;
+	int len;
+	char buffer[MAX_STRING_CHARS];
+
+	if ( !g_motdfile.string[0] ) {
+		trap_SetConfigstring( CS_MOTD_EXT, "" );
+		return;
+	}
+
+	len = trap_FS_FOpenFile( g_motdfile.string, &f, FS_READ );
+	if ( len <= 0 ) {
+		trap_SetConfigstring( CS_MOTD_EXT, "" );
+		return;
+	}
+
+	if ( len >= MAX_STRING_CHARS ) {
+		len = MAX_STRING_CHARS - 1;
+	}
+	trap_FS_Read( buffer, len, f );
+	trap_FS_FCloseFile( f );
+	buffer[len] = '\0';
+
+	trap_SetConfigstring( CS_MOTD_EXT, buffer );
+}
 qboolean	G_SpawnString( const char *key, const char *defaultString, char **out ) {
 	int		i;
 
@@ -143,6 +168,7 @@ void SP_func_button (gentity_t *ent);
 void SP_func_door (gentity_t *ent);
 void SP_func_train (gentity_t *ent);
 void SP_func_timer (gentity_t *self);
+void SP_func_portal (gentity_t *ent);
 
 void SP_trigger_always (gentity_t *ent);
 void SP_trigger_multiple (gentity_t *ent);
@@ -213,6 +239,7 @@ spawn_t	spawns[] = {
 	{"func_train", SP_func_train},
 	{"func_group", SP_info_null},
 	{"func_timer", SP_func_timer},			// rename trigger_timer?
+	{"func_portal", SP_func_portal},
 
 	// Triggers are brush objects that cause an effect when contacted
 	// by a living player, usually involving firing targets.
@@ -289,6 +316,34 @@ qboolean G_CallSpawn( gentity_t *ent ) {
 	// check item spawn functions
 	for ( item=bg_itemlist+1 ; item->classname ; item++ ) {
 		if ( !strcmp(item->classname, ent->classname) ) {
+			if ( g_gametype.integer == GT_ARENA ) {
+				return qfalse;
+			}
+			if ( g_gametype.integer == GT_CTFS ) {
+				if ( item->giType != IT_TEAM ) {
+					return qfalse;
+				}
+				if ( item->giTag != PW_BLUEFLAG && item->giTag != PW_REDFLAG ) {
+					return qfalse;
+				}
+			}
+			if ( g_gametype.integer == GT_CCTF && g_instagib.integer ) {
+				if ( item->giType != IT_TEAM ) {
+					return qfalse;
+				}
+				if ( item->giTag != PW_BLUEFLAG && item->giTag != PW_REDFLAG ) {
+					return qfalse;
+				}
+			}
+			if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+				if ( item->giType == IT_POWERUP ) {
+					if ( item->giTag == PW_REGEN || item->giTag == PW_HASTE ||
+						item->giTag == PW_BATTLESUIT || item->giTag == PW_INVIS ||
+						item->giTag == PW_FLIGHT ) {
+						return qfalse;
+					}
+				}
+			}
 			G_SpawnItem( ent, item );
 			return qtrue;
 		}
@@ -399,6 +454,42 @@ void G_ParseField( const char *key, const char *value, gentity_t *ent ) {
 
 /*
 ===================
+G_PortalFilterDefinedCVar
+===================
+*/
+static qboolean G_PortalFilterDefinedCVar( int idx, gentity_t *ent ) {
+	if ( idx >= 65 && idx <= 69 ) {
+		level.gtPortalEnts[idx - 65] = ent;
+	}
+	return qfalse;
+}
+
+/*
+===================
+G_PortalIsHallBlocked
+===================
+*/
+static qboolean G_PortalIsHallBlocked( int hall ) {
+	int			i;
+	char		cvarName[1024];
+	vmCvar_t	*cv;
+
+	for ( i = (hall * 8) - 7; i <= hall * 8; i++ ) {
+		if ( i <= 9 ) {
+			Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap0%i", i );
+		} else {
+			Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap%i", i );
+		}
+		cv = G_FindCvar( cvarName );
+		if ( cv && strlen( cv->string ) != 0 ) {
+			return qtrue;
+		}
+	}
+	return qfalse;
+}
+
+/*
+===================
 G_SpawnGEntityFromSpawnVars
 
 Spawn an entity and fill in all of the level fields from
@@ -409,13 +500,96 @@ void G_SpawnGEntityFromSpawnVars( void ) {
 	int			i;
 	gentity_t	*ent;
 	char		*s, *value, *gametypeName;
-	static char *gametypeNames[] = {"ffa", "tournament", "single", "team", "ctf", "oneflag", "obelisk", "harvester", "teamtournament"};
+	int			allowOneFlag = 0;
+	static char *gametypeNames[] = {
+		"ffa",
+		"tournament",
+		"single",
+		"team",
+		"ctf",
+		"oneflag",
+		"obelisk",
+		"harvester",
+		"portal",
+		"capturestrike",
+		"cctf",
+		"arena"
+	};
 
 	// get the next free entity
 	ent = G_Spawn();
 
 	for ( i = 0 ; i < level.numSpawnVars ; i++ ) {
 		G_ParseField( level.spawnVars[i][0], level.spawnVars[i][1], ent );
+	}
+
+	// Portal entity filtering: DefinedCVar
+	G_SpawnInt( "DefinedCVar", "0", &i );
+	if ( i ) {
+		if ( i >= 65 ) {
+			if ( G_PortalFilterDefinedCVar( i, ent ) ) {
+				return;
+			}
+		} else {
+			char cvarName[1024];
+			char mapBuf[1024];
+
+			if ( i < 10 ) {
+				Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap0%i", i );
+			} else {
+				Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap%i", i );
+			}
+			trap_Cvar_VariableStringBuffer( cvarName, mapBuf, sizeof( mapBuf ) );
+			G_SplitString( mapBuf, cvarName, 0, ';' );
+			if ( cvarName[0] && !level.portalDisabled[i] ) {
+				G_FreeEntity( ent );
+				return;
+			}
+		}
+	}
+
+	// Portal entity filtering: episode
+	G_SpawnInt( "episode", "0", &i );
+	if ( i ) {
+		char tempBuf[8];
+		int tempEpisode = -1;
+
+		memset( tempBuf, 0, sizeof( tempBuf ) );
+		trap_Cvar_VariableStringBuffer( "p_disablePortalTemp", tempBuf, sizeof( tempBuf ) );
+		if ( p_disableLastPlayedPortals.integer && strlen( tempBuf ) == 1 ) {
+			tempEpisode = atoi( tempBuf );
+		}
+		if ( i >= 1 && i <= 4 ) {
+			char firstMap[64];
+			const char *cvarKey = "p_portalMap01";
+
+			if ( i == 2 ) cvarKey = "p_portalMap09";
+			else if ( i == 3 ) cvarKey = "p_portalMap17";
+			else if ( i == 4 ) cvarKey = "p_portalMap25";
+
+			trap_Cvar_VariableStringBuffer( cvarKey, firstMap, sizeof( firstMap ) );
+			if ( strlen( firstMap ) > 0 && tempEpisode != i ) {
+				G_FreeEntity( ent );
+				return;
+			}
+		}
+	}
+
+	// Portal entity filtering: p_blockHall
+	G_SpawnInt( "p_blockHall", "0", &i );
+	if ( i && G_PortalIsHallBlocked( i ) ) {
+		G_FreeEntity( ent );
+		return;
+	}
+
+	// Portal entity filtering: RandomPortal
+	if ( g_gametype.integer == GT_PORTAL ) {
+		G_SpawnInt( "RandomPortal", "0", &i );
+		G_SpawnString( "classname", "0", &value );
+		if ( i && !strcmp( value, "func_static" ) && p_randomPortal.integer ) {
+			G_FreeEntity( ent );
+			return;
+		}
 	}
 
 	// check for "notsingle" flag
@@ -441,23 +615,58 @@ void G_SpawnGEntityFromSpawnVars( void ) {
 		}
 	}
 
-#ifdef MISSIONPACK
-	G_SpawnInt( "notta", "0", &i );
-	if ( i ) {
-		G_FreeEntity( ent );
-		return;
+	if ( g_gametype.integer == GT_1FCTF ) {
+		if ( G_SpawnString( "gametype", NULL, &value ) ) {
+			s = strstr( value, "oneflag" );
+			if ( !s ) {
+				G_FreeEntity( ent );
+				return;
+			}
+			allowOneFlag = 1;
+		}
 	}
-#else
-	G_SpawnInt( "notq3a", "0", &i );
-	if ( i ) {
-		G_FreeEntity( ent );
-		return;
+
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		G_SpawnInt( "notq3a", "0", &i );
+		if ( i ) {
+			G_SpawnInt( "notq3ayescctf", "0", &i );
+			if ( !i && !allowOneFlag ) {
+				G_FreeEntity( ent );
+				return;
+			}
+		}
+		G_SpawnInt( "notcctf", "0", &i );
+		if ( i && !allowOneFlag ) {
+			G_FreeEntity( ent );
+			return;
+		}
+	} else {
+		G_SpawnInt( "notq3a", "0", &i );
+		if ( i && !allowOneFlag ) {
+			G_FreeEntity( ent );
+			return;
+		}
+		G_SpawnInt( "notq3ayescctf", "0", &i );
+		if ( i && !allowOneFlag ) {
+			G_FreeEntity( ent );
+			return;
+		}
+		if ( G_SpawnString( "classname", NULL, &value ) ) {
+			if ( !strcmp( value, "ammo_nails" ) ||
+				!strcmp( value, "weapon_nailgun" ) ||
+				!strcmp( value, "item_armor_green" ) ) {
+				G_FreeEntity( ent );
+				return;
+			}
+		}
 	}
-#endif
 
 	if( G_SpawnString( "gametype", NULL, &value ) ) {
 		if( g_gametype.integer >= GT_FFA && g_gametype.integer < GT_MAX_GAME_TYPE ) {
 			gametypeName = gametypeNames[g_gametype.integer];
+			if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA || g_gametype.integer == GT_CCTF ) {
+				gametypeName = gametypeNames[GT_CTF];
+			}
 
 			s = strstr( value, gametypeName );
 			if( !s ) {
@@ -490,7 +699,7 @@ char *G_AddSpawnVarToken( const char *string ) {
 
 	l = strlen( string );
 	if ( level.numSpawnVarChars + l + 1 > MAX_SPAWN_VARS_CHARS ) {
-		G_Error( "G_AddSpawnVarToken: MAX_SPAWN_CHARS" );
+		G_Error( "G_AddSpawnVarToken: MAX_SPAWN_VARS" );
 	}
 
 	dest = level.spawnVarChars + level.numSpawnVarChars;
@@ -559,6 +768,33 @@ qboolean G_ParseSpawnVars( void ) {
 
 
 
+static void G_ParseEnableMinigames( const char *str ) {
+	const char	*p;
+	char		tok[64];
+	int			count = 0;
+	int			i, mg;
+
+	memset( level.minigamesEnabled, 0, sizeof( level.minigamesEnabled ) );
+	p = str;
+	while ( *p ) {
+		if ( *p == ',' ) {
+			count++;
+		}
+		p++;
+	}
+	count++;
+
+	for ( i = 0 ; i < count ; i++ ) {
+		G_SplitString( str, tok, i, ',' );
+		mg = atoi( tok );
+		if ( mg >= 7 ) {
+			G_Printf( "In worldspawn: %i is out of range.  Max minigame is %i.\n", mg, 6 );
+		} else if ( mg >= 0 ) {
+			level.minigamesEnabled[mg] = 1;
+		}
+	}
+}
+
 /*QUAKED worldspawn (0 0 0) ?
 
 Every map should have exactly one worldspawn.
@@ -571,7 +807,7 @@ void SP_worldspawn( void ) {
 
 	G_SpawnString( "classname", "", &s );
 	if ( Q_stricmp( s, "worldspawn" ) ) {
-		G_Error( "SP_worldspawn: The first entity isn't 'worldspawn'" );
+		G_Error( "SP_worldspawn: The first entity isn't 'worldspawn', it's '%s'\n", s );
 	}
 
 	// make some data visible to connecting client
@@ -581,6 +817,11 @@ void SP_worldspawn( void ) {
 
 	G_SpawnString( "music", "", &s );
 	trap_SetConfigstring( CS_MUSIC, s );
+
+	if ( p_enablePortal.integer ) {
+		G_SpawnString( "enableMinigames", "0", &s );
+		G_ParseEnableMinigames( s );
+	}
 
 	G_SpawnString( "message", "", &s );
 	trap_SetConfigstring( CS_MESSAGE, s );				// map specific message
@@ -596,6 +837,27 @@ void SP_worldspawn( void ) {
 	G_SpawnString( "enableBreath", "0", &s );
 	trap_Cvar_Set( "g_enableBreath", s );
 
+	if ( g_gametype.integer == GT_CTFS ) {
+		if ( g_ctfs_roundswap.integer == 1 ) {
+			int roundSwap = 0;
+			char info[MAX_INFO_STRING];
+			char *mapname;
+
+			G_SpawnInt( "ctfs_roundswap", "0", &roundSwap );
+			if ( roundSwap ) {
+				level.ctfsRoundSwap = qtrue;
+			}
+			trap_GetConfigstring( CS_SERVERINFO, info, sizeof( info ) );
+			mapname = Info_ValueForKey( info, "mapname" );
+			if ( !strcmp( mapname, "q3wc7" ) || !strcmp( mapname, "q3wcp24" ) ||
+				!strcmp( mapname, "q3wcp8" ) || !strcmp( mapname, "q3wc3" ) ) {
+				level.ctfsRoundSwap = qtrue;
+			}
+		} else if ( g_ctfs_roundswap.integer >= 2 ) {
+			level.ctfsRoundSwap = qtrue;
+		}
+	}
+
 	g_entities[ENTITYNUM_WORLD].s.number = ENTITYNUM_WORLD;
 	g_entities[ENTITYNUM_WORLD].classname = "worldspawn";
 
@@ -604,12 +866,46 @@ void SP_worldspawn( void ) {
 	if ( g_restarted.integer ) {
 		trap_Cvar_Set( "g_restarted", "0" );
 		level.warmupTime = 0;
-	} else if ( g_doWarmup.integer ) { // Turn it on
+	} else if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		level.warmupTime = -1;
+		trap_SetConfigstring( CS_WARMUP, va("%i", level.warmupTime) );
+		G_LogPrintf( "Warmup:\n" );
+	} else if ( g_doWarmup.integer && g_gametype.integer != GT_PORTAL ) { // Turn it on
 		level.warmupTime = -1;
 		trap_SetConfigstring( CS_WARMUP, va("%i", level.warmupTime) );
 		G_LogPrintf( "Warmup:\n" );
 	}
 
+}
+
+static void G_SpawnOneRuneEntity( const char *classname ) {
+	level.numSpawnVars = 0;
+	level.numSpawnVarChars = 0;
+	level.spawnVars[0][0] = G_AddSpawnVarToken( "classname" );
+	level.spawnVars[0][1] = G_AddSpawnVarToken( classname );
+	level.numSpawnVars = 1;
+	G_SpawnGEntityFromSpawnVars();
+}
+
+static void G_SpawnInitialRunes( void ) {
+	G_SpawnOneRuneEntity( "item_hst_cctf" );
+	G_SpawnOneRuneEntity( "item_str_cctf" );
+	G_SpawnOneRuneEntity( "item_reg_cctf" );
+	G_SpawnOneRuneEntity( "item_res_cctf" );
+	if ( g_cctfNewRunes.integer ) {
+		G_SpawnOneRuneEntity( "item_vmp_cctf" );
+		G_SpawnOneRuneEntity( "item_grp_cctf" );
+	}
+	if ( g_runes.integer == 2 ) {
+		G_SpawnOneRuneEntity( "item_str_cctf" );
+		G_SpawnOneRuneEntity( "item_hst_cctf" );
+		G_SpawnOneRuneEntity( "item_res_cctf" );
+		G_SpawnOneRuneEntity( "item_reg_cctf" );
+		if ( g_cctfNewRunes.integer ) {
+			G_SpawnOneRuneEntity( "item_vmp_cctf" );
+			G_SpawnOneRuneEntity( "item_grp_cctf" );
+		}
+	}
 }
 
 
@@ -638,6 +934,10 @@ void G_SpawnEntitiesFromString( void ) {
 		G_SpawnGEntityFromSpawnVars();
 	}	
 
+	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) &&
+		g_runes.integer && !g_instagib.integer ) {
+		G_SpawnInitialRunes();
+	}
+
 	level.spawning = qfalse;			// any future calls to G_Spawn*() will be errors
 }
-

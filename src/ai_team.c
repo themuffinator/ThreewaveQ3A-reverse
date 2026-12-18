@@ -52,7 +52,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "match.h"
 
 // for the voice chats
-#include "../../ui/menudef.h"
+#include "menudef.h"
 
 //ctf task preferences for a client
 typedef struct bot_ctftaskpreference_s
@@ -131,7 +131,7 @@ int BotSortTeamMatesByBaseTravelTime(bot_state_t *bs, int *teammates, int maxtea
 	int traveltimes[MAX_CLIENTS];
 	bot_goal_t *goal = NULL;
 
-	if (gametype == GT_CTF || gametype == GT_1FCTF) {
+	if (gametype == GT_CTF || gametype == GT_1FCTF || gametype == GT_CTFS || gametype == GT_CCTF) {
 		if (BotTeam(bs) == TEAM_RED)
 			goal = &ctf_redflag;
 		else
@@ -1992,6 +1992,8 @@ void BotTeamAI(bot_state_t *bs) {
 			break;
 		}
 		case GT_CTF:
+		case GT_CTFS:
+		case GT_CCTF:
 		{
 			//if the number of team mates changed or the flag status changed
 			//or someone wants to know what to do

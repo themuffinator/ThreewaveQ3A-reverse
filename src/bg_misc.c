@@ -79,6 +79,22 @@ gitem_t	bg_itemlist[] =
 /* sounds */ ""
 	},
 
+/*QUAKED item_armor_green (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"item_armor_green",
+		"sound/misc/arg_pkup.wav",
+		{ "models/powerups/armor/armor_green.md3",
+		0, 0, 0},
+/* icon */		"icons/greenarmoricon",
+/* pickup */	"Light Armor",
+		25,
+		IT_ARMOR,
+		0,
+/* precache */ "",
+/* sounds */ ""
+	},
+
 /*QUAKED item_armor_combat (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
 */
 	{
@@ -336,13 +352,29 @@ gitem_t	bg_itemlist[] =
 	{
 		"weapon_grapplinghook",
 		"sound/misc/w_pkup.wav",
-        { "models/weapons2/grapple/grapple.md3", 
+        { "models/weapons2/grapple/grap.md3", 
 		0, 0, 0},
 /* icon */		"icons/iconw_grapple",
 /* pickup */	"Grappling Hook",
 		0,
 		IT_WEAPON,
 		WP_GRAPPLING_HOOK,
+/* precache */ "",
+/* sounds */ ""
+	},
+
+/*QUAKED weapon_nailgun (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"weapon_nailgun",
+		"sound/misc/w_pkup.wav",
+        { "models/weapons2/nailgun/nailgun.md3",
+		0, 0, 0},
+/* icon */		"icons/iconw_nailgun",
+/* pickup */	"Nailgun",
+		40,
+		IT_WEAPON,
+		WP_NAILGUN,
 /* precache */ "",
 /* sounds */ ""
 	},
@@ -475,6 +507,22 @@ gitem_t	bg_itemlist[] =
 		15,
 		IT_AMMO,
 		WP_BFG,
+/* precache */ "",
+/* sounds */ ""
+	},
+
+/*QUAKED ammo_nails (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"ammo_nails",
+		"sound/misc/am_pkup.wav",
+        { "models/powerups/ammo/nailgunam.md3",
+		0, 0, 0},
+/* icon */		"icons/icona_nailgun",
+/* pickup */	"Nails",
+		30,
+		IT_AMMO,
+		WP_NAILGUN,
 /* precache */ "",
 /* sounds */ ""
 	},
@@ -620,6 +668,111 @@ gitem_t	bg_itemlist[] =
 /* sounds */ "sound/items/flight.wav"
 	},
 
+	//
+	// CCTF RUNES
+	//
+/*QUAKED item_str_cctf (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"item_str_cctf",
+		"sound/cctf/items/str_pickup.wav",
+        { "models/powerups/runes/str.md3",
+		"models/powerups/runes/str_ring.md3",
+		0, 0 },
+/* icon */		"icons/str_icon",
+/* pickup */	"Strength",
+		0,
+		IT_POWERUP,
+		PW_STRENGTH,
+/* precache */ "",
+/* sounds */ ""
+	},
+
+/*QUAKED item_res_cctf (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"item_res_cctf",
+		"sound/cctf/items/res_pickup.wav",
+        { "models/powerups/runes/res.md3",
+		"models/powerups/runes/res_ring.md3",
+		0, 0 },
+/* icon */		"icons/res_icon",
+/* pickup */	"Resistance",
+		0,
+		IT_POWERUP,
+		PW_RESISTANCE,
+/* precache */ "",
+/* sounds */ ""
+	},
+
+/*QUAKED item_hst_cctf (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"item_hst_cctf",
+		"sound/cctf/items/hst_pickup.wav",
+        { "models/powerups/runes/hst.md3",
+		"models/powerups/runes/hst_ring.md3",
+		0, 0 },
+/* icon */		"icons/hst_icon",
+/* pickup */	"Haste",
+		0,
+		IT_POWERUP,
+		PW_HASTE_RUNE,
+/* precache */ "",
+/* sounds */ ""
+	},
+
+/*QUAKED item_reg_cctf (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"item_reg_cctf",
+		"sound/cctf/items/reg_pickup.wav",
+        { "models/powerups/runes/reg.md3",
+		"models/powerups/runes/reg_ring.md3",
+		0, 0 },
+/* icon */		"icons/reg_icon",
+/* pickup */	"Regeneration",
+		0,
+		IT_POWERUP,
+		PW_REGEN_RUNE,
+/* precache */ "",
+/* sounds */ ""
+	},
+
+/*QUAKED item_vmp_cctf (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"item_vmp_cctf",
+		"sound/cctf/items/vmp_pickup.wav",
+        { "models/powerups/runes/vmp.md3",
+		"models/powerups/runes/vmp_ring.md3",
+		0, 0 },
+/* icon */		"icons/vmp_icon",
+/* pickup */	"Vampire",
+		0,
+		IT_POWERUP,
+		PW_VAMPIRE,
+/* precache */ "",
+/* sounds */ ""
+	},
+
+/*QUAKED item_grp_cctf (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"item_grp_cctf",
+		"sound/cctf/items/grp_pickup.wav",
+        { "models/powerups/runes/grp.md3",
+		"models/powerups/runes/grp_ring.md3",
+		0, 0 },
+/* icon */		"icons/grp_icon",
+/* pickup */	"Monkey",
+		0,
+		IT_POWERUP,
+		PW_GRAPPLE_RUNE,
+/* precache */ "",
+/* sounds */ ""
+	},
+
 /*QUAKED team_CTF_redflag (1 0 0) (-16 -16 -16) (16 16 16)
 Only in CTF games
 */
@@ -628,7 +781,7 @@ Only in CTF games
 		NULL,
         { "models/flags/r_flag.md3",
 		0, 0, 0 },
-/* icon */		"icons/iconf_red1",
+/* icon */		"icons/icon_redflag",
 /* pickup */	"Red Flag",
 		0,
 		IT_TEAM,
@@ -645,7 +798,7 @@ Only in CTF games
 		NULL,
         { "models/flags/b_flag.md3",
 		0, 0, 0 },
-/* icon */		"icons/iconf_blu1",
+/* icon */		"icons/icon_blueflag",
 /* pickup */	"Blue Flag",
 		0,
 		IT_TEAM,
@@ -654,180 +807,16 @@ Only in CTF games
 /* sounds */ ""
 	},
 
-#ifdef MISSIONPACK
-/*QUAKED holdable_kamikaze (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
-*/
-	{
-		"holdable_kamikaze", 
-		"sound/items/holdable.wav",
-        { "models/powerups/kamikazi.md3", 
-		0, 0, 0},
-/* icon */		"icons/kamikaze",
-/* pickup */	"Kamikaze",
-		60,
-		IT_HOLDABLE,
-		HI_KAMIKAZE,
-/* precache */ "",
-/* sounds */ "sound/items/kamikazerespawn.wav"
-	},
-
-/*QUAKED holdable_portal (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
-*/
-	{
-		"holdable_portal", 
-		"sound/items/holdable.wav",
-        { "models/powerups/holdable/porter.md3",
-		0, 0, 0},
-/* icon */		"icons/portal",
-/* pickup */	"Portal",
-		60,
-		IT_HOLDABLE,
-		HI_PORTAL,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-/*QUAKED holdable_invulnerability (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
-*/
-	{
-		"holdable_invulnerability", 
-		"sound/items/holdable.wav",
-        { "models/powerups/holdable/invulnerability.md3", 
-		0, 0, 0},
-/* icon */		"icons/invulnerability",
-/* pickup */	"Invulnerability",
-		60,
-		IT_HOLDABLE,
-		HI_INVULNERABILITY,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-/*QUAKED ammo_nails (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
-*/
-	{
-		"ammo_nails",
-		"sound/misc/am_pkup.wav",
-        { "models/powerups/ammo/nailgunam.md3", 
-		0, 0, 0},
-/* icon */		"icons/icona_nailgun",
-/* pickup */	"Nails",
-		20,
-		IT_AMMO,
-		WP_NAILGUN,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-/*QUAKED ammo_mines (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
-*/
-	{
-		"ammo_mines",
-		"sound/misc/am_pkup.wav",
-        { "models/powerups/ammo/proxmineam.md3", 
-		0, 0, 0},
-/* icon */		"icons/icona_proxlauncher",
-/* pickup */	"Proximity Mines",
-		10,
-		IT_AMMO,
-		WP_PROX_LAUNCHER,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-/*QUAKED ammo_belt (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
-*/
-	{
-		"ammo_belt",
-		"sound/misc/am_pkup.wav",
-        { "models/powerups/ammo/chaingunam.md3", 
-		0, 0, 0},
-/* icon */		"icons/icona_chaingun",
-/* pickup */	"Chaingun Belt",
-		100,
-		IT_AMMO,
-		WP_CHAINGUN,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-	//
-	// PERSISTANT POWERUP ITEMS
-	//
-/*QUAKED item_scout (.3 .3 1) (-16 -16 -16) (16 16 16) suspended redTeam blueTeam
-*/
-	{
-		"item_scout",
-		"sound/items/scout.wav",
-        { "models/powerups/scout.md3", 
-		0, 0, 0 },
-/* icon */		"icons/scout",
-/* pickup */	"Scout",
-		30,
-		IT_PERSISTANT_POWERUP,
-		PW_SCOUT,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-/*QUAKED item_guard (.3 .3 1) (-16 -16 -16) (16 16 16) suspended redTeam blueTeam
-*/
-	{
-		"item_guard",
-		"sound/items/guard.wav",
-        { "models/powerups/guard.md3", 
-		0, 0, 0 },
-/* icon */		"icons/guard",
-/* pickup */	"Guard",
-		30,
-		IT_PERSISTANT_POWERUP,
-		PW_GUARD,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-/*QUAKED item_doubler (.3 .3 1) (-16 -16 -16) (16 16 16) suspended redTeam blueTeam
-*/
-	{
-		"item_doubler",
-		"sound/items/doubler.wav",
-        { "models/powerups/doubler.md3", 
-		0, 0, 0 },
-/* icon */		"icons/doubler",
-/* pickup */	"Doubler",
-		30,
-		IT_PERSISTANT_POWERUP,
-		PW_DOUBLER,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-/*QUAKED item_doubler (.3 .3 1) (-16 -16 -16) (16 16 16) suspended redTeam blueTeam
-*/
-	{
-		"item_ammoregen",
-		"sound/items/ammoregen.wav",
-        { "models/powerups/ammo.md3",
-		0, 0, 0 },
-/* icon */		"icons/ammo_regen",
-/* pickup */	"Ammo Regen",
-		30,
-		IT_PERSISTANT_POWERUP,
-		PW_AMMOREGEN,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-	/*QUAKED team_CTF_neutralflag (0 0 1) (-16 -16 -16) (16 16 16)
+/*QUAKED team_CTF_neutralflag (0 0 1) (-16 -16 -16) (16 16 16)
 Only in One Flag CTF games
 */
 	{
 		"team_CTF_neutralflag",
 		NULL,
-        { "models/flags/n_flag.md3",
+        { "models/flags/w_flag.md3",
 		0, 0, 0 },
-/* icon */		"icons/iconf_neutral1",
-/* pickup */	"Neutral Flag",
+/* icon */		"icons/icon_whiteflag",
+/* pickup */	"White Flag",
 		0,
 		IT_TEAM,
 		PW_NEUTRALFLAG,
@@ -835,86 +824,70 @@ Only in One Flag CTF games
 /* sounds */ ""
 	},
 
-	{
-		"item_redcube",
-		"sound/misc/am_pkup.wav",
-        { "models/powerups/orb/r_orb.md3",
-		0, 0, 0 },
-/* icon */		"icons/iconh_rorb",
-/* pickup */	"Red Cube",
-		0,
-		IT_TEAM,
-		0,
-/* precache */ "",
-/* sounds */ ""
-	},
-
-	{
-		"item_bluecube",
-		"sound/misc/am_pkup.wav",
-        { "models/powerups/orb/b_orb.md3",
-		0, 0, 0 },
-/* icon */		"icons/iconh_borb",
-/* pickup */	"Blue Cube",
-		0,
-		IT_TEAM,
-		0,
-/* precache */ "",
-/* sounds */ ""
-	},
-/*QUAKED weapon_nailgun (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+/*QUAKED item_silly (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
 */
 	{
-		"weapon_nailgun", 
-		"sound/misc/w_pkup.wav",
-        { "models/weapons/nailgun/nailgun.md3", 
-		0, 0, 0},
-/* icon */		"icons/iconw_nailgun",
-/* pickup */	"Nailgun",
+		"item_silly",
+		"sound/items/sillyquad.wav",
+        { "models/powerups/instant/qua2.md3",
+		"models/powerups/instant/qua2_ring.md3",
+		0, 0 },
+/* icon */		"icons/sillyquadicon",
+/* pickup */	"Silly Quad",
 		10,
-		IT_WEAPON,
-		WP_NAILGUN,
+		IT_POWERUP,
+		PW_SILLYQUAD,
+/* precache */ "",
+/* sounds */ "sound/items/damage2.wav sound/items/damage3.wav"
+	},
+
+/*QUAKED item_coin_small (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+*/
+	{
+		"item_coin_small",
+		"sound/items/small_coin.wav",
+        { "models/powerups/special/small_coin.md3",
+		0, 0, 0 },
+/* icon */		"icons/coin_icon",
+/* pickup */	"Worthless coin",
+		1,
+		IT_COIN,
+		0,
 /* precache */ "",
 /* sounds */ ""
 	},
 
-/*QUAKED weapon_prox_launcher (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+/*QUAKED item_coin_medium (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
 */
 	{
-		"weapon_prox_launcher", 
-		"sound/misc/w_pkup.wav",
-        { "models/weapons/proxmine/proxmine.md3", 
-		0, 0, 0},
-/* icon */		"icons/iconw_proxlauncher",
-/* pickup */	"Prox Launcher",
-		5,
-		IT_WEAPON,
-		WP_PROX_LAUNCHER,
+		"item_coin_medium",
+		"sound/items/medium_coin.wav",
+        { "models/powerups/special/medium_coin.md3",
+		0, 0, 0 },
+/* icon */		"icons/coin_icon",
+/* pickup */	"Good enough coin",
+		10,
+		IT_COIN,
+		1,
 /* precache */ "",
-/* sounds */ "sound/weapons/proxmine/wstbtick.wav "
-			"sound/weapons/proxmine/wstbactv.wav "
-			"sound/weapons/proxmine/wstbimpl.wav "
-			"sound/weapons/proxmine/wstbimpm.wav "
-			"sound/weapons/proxmine/wstbimpd.wav "
-			"sound/weapons/proxmine/wstbactv.wav"
+/* sounds */ ""
 	},
 
-/*QUAKED weapon_chaingun (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
+/*QUAKED item_coin_big (.3 .3 1) (-16 -16 -16) (16 16 16) suspended
 */
 	{
-		"weapon_chaingun", 
-		"sound/misc/w_pkup.wav",
-        { "models/weapons/vulcan/vulcan.md3", 
-		0, 0, 0},
-/* icon */		"icons/iconw_chaingun",
-/* pickup */	"Chaingun",
-		80,
-		IT_WEAPON,
-		WP_CHAINGUN,
+		"item_coin_big",
+		"sound/items/big_coin.wav",
+        { "models/powerups/special/big_coin.md3",
+		0, 0, 0 },
+/* icon */		"icons/coin_icon",
+/* pickup */	"THE coin",
+		50,
+		IT_COIN,
+		2,
 /* precache */ "",
-/* sounds */ "sound/weapons/vulcan/wvulwind.wav"
+/* sounds */ ""
 	},
-#endif
 
 	// end of list marker
 	{NULL}
@@ -985,6 +958,25 @@ gitem_t	*BG_FindItemForWeapon( weapon_t weapon ) {
 
 /*
 ===============
+BG_FindItemForAmmo
+
+===============
+*/
+gitem_t	*BG_FindItemForAmmo( weapon_t weapon ) {
+	gitem_t	*it;
+
+	for ( it = bg_itemlist + 1 ; it->classname ; it++ ) {
+		if ( it->giType == IT_AMMO && it->giTag == weapon ) {
+			return it;
+		}
+	}
+
+	Com_Error( ERR_DROP, "Couldn't find item for ammo %i", weapon );
+	return NULL;
+}
+
+/*
+===============
 BG_FindItem
 
 ===============
@@ -1036,11 +1028,8 @@ Returns false if the item should not be picked up.
 This needs to be the same for client side prediction and server use.
 ================
 */
-qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const playerState_t *ps ) {
+qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const playerState_t *ps, qboolean lithium ) {
 	gitem_t	*item;
-#ifdef MISSIONPACK
-	int		upperBound;
-#endif
 
 	if ( ent->modelindex < 1 || ent->modelindex >= bg_numItems ) {
 		Com_Error( ERR_DROP, "BG_CanItemBeGrabbed: index out of range" );
@@ -1050,48 +1039,112 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 
 	switch( item->giType ) {
 	case IT_WEAPON:
-		return qtrue;	// weapons are always picked up
+		if ( gametype == GT_CCTF || lithium ) {
+			if ( lithium && gametype == GT_TEAM ) {
+				return qtrue;
+			}
+			if ( !ent->modelindex2 && !ent->otherEntityNum2 &&
+				( ps->stats[STAT_WEAPONS] & ( 1 << item->giTag ) ) ) {
+				return qfalse;
+			}
+			if ( ent->modelindex2 == 2 && ent->clientNum == ps->clientNum ) {
+				return qfalse;
+			}
+		}
+		return qtrue;
 
 	case IT_AMMO:
 		if ( ps->ammo[ item->giTag ] >= 200 ) {
 			return qfalse;		// can't hold any more
 		}
+		if ( gametype == GT_CCTF || lithium ) {
+			if ( ent->modelindex2 == 2 && ent->clientNum == ps->clientNum ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_MACHINEGUN && ps->ammo[WP_MACHINEGUN] >= 200 ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_SHOTGUN && ps->ammo[WP_SHOTGUN] >= 50 ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_GRENADE_LAUNCHER && ps->ammo[WP_GRENADE_LAUNCHER] >= 50 ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_LIGHTNING && ps->ammo[WP_LIGHTNING] >= 160 ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_ROCKET_LAUNCHER && ps->ammo[WP_ROCKET_LAUNCHER] >= 50 ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_RAILGUN && ps->ammo[WP_RAILGUN] >= 50 ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_PLASMAGUN && ps->ammo[WP_PLASMAGUN] >= 110 ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_BFG && ps->ammo[WP_BFG] >= 20 ) {
+				return qfalse;
+			}
+			if ( item->giTag == WP_NAILGUN && ps->ammo[WP_NAILGUN] >= 100 ) {
+				return qfalse;
+			}
+		}
 		return qtrue;
 
 	case IT_ARMOR:
-#ifdef MISSIONPACK
-		if( bg_itemlist[ps->stats[STAT_PERSISTANT_POWERUP]].giTag == PW_SCOUT ) {
-			return qfalse;
-		}
-
-		// we also clamp armor to the maxhealth for handicapping
-		if( bg_itemlist[ps->stats[STAT_PERSISTANT_POWERUP]].giTag == PW_GUARD ) {
-			upperBound = ps->stats[STAT_MAX_HEALTH];
-		}
-		else {
-			upperBound = ps->stats[STAT_MAX_HEALTH] * 2;
-		}
-
-		if ( ps->stats[STAT_ARMOR] >= upperBound ) {
-			return qfalse;
-		}
-#else
 		if ( ps->stats[STAT_ARMOR] >= ps->stats[STAT_MAX_HEALTH] * 2 ) {
+			if ( gametype == GT_CCTF || lithium ) {
+				if ( ps->stats[STAT_ARMOR_TYPE] == 0 &&
+					( !Q_stricmp( item->classname, "item_armor_combat" ) ||
+					  !Q_stricmp( item->classname, "item_armor_body" ) ) ) {
+					return qtrue;
+				}
+				if ( ps->stats[STAT_ARMOR_TYPE] == 1 &&
+					!Q_stricmp( item->classname, "item_armor_body" ) ) {
+					return qtrue;
+				}
+				return qfalse;
+			}
 			return qfalse;
 		}
-#endif
+		if ( gametype == GT_CCTF ) {
+			if ( ent->modelindex2 == 2 && ent->clientNum == ps->clientNum ) {
+				return qfalse;
+			}
+		}
+		if ( item->quantity > 5 ) {
+			if ( ps->stats[STAT_ARMOR_TYPE] == 2 ) {
+				if ( (float)ps->stats[STAT_ARMOR] >= 2.0f * (float)ps->stats[STAT_MAX_HEALTH] ) {
+					return qfalse;
+				}
+			} else if ( item->quantity <= 50 && ps->stats[STAT_ARMOR_TYPE] == 1 ) {
+				if ( (float)ps->stats[STAT_ARMOR] >= 1.0f * (float)ps->stats[STAT_MAX_HEALTH] ) {
+					return qfalse;
+				}
+			} else if ( item->quantity <= 25 && ps->stats[STAT_ARMOR_TYPE] == 0 ) {
+				if ( (float)ps->stats[STAT_ARMOR] >= 0.5f * (float)ps->stats[STAT_MAX_HEALTH] ) {
+					return qfalse;
+				}
+			}
+		}
 		return qtrue;
 
 	case IT_HEALTH:
 		// small and mega healths will go over the max, otherwise
 		// don't pick up if already at max
-#ifdef MISSIONPACK
-		if( bg_itemlist[ps->stats[STAT_PERSISTANT_POWERUP]].giTag == PW_GUARD ) {
-			upperBound = ps->stats[STAT_MAX_HEALTH];
-		}
-		else
-#endif
 		if ( item->quantity == 5 || item->quantity == 100 ) {
+			if ( gametype == GT_CCTF || lithium ) {
+				if ( ps->powerups[PW_REGEN_RUNE] > 0 ) {
+					if ( ps->stats[STAT_HEALTH] >= 225 ) {
+						return qfalse;
+					}
+					return qtrue;
+				}
+				if ( ps->stats[STAT_HEALTH] >= ps->stats[STAT_MAX_HEALTH] + 100 ) {
+					return qfalse;
+				}
+				return qtrue;
+			}
 			if ( ps->stats[STAT_HEALTH] >= ps->stats[STAT_MAX_HEALTH] * 2 ) {
 				return qfalse;
 			}
@@ -1104,66 +1157,72 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 		return qtrue;
 
 	case IT_POWERUP:
+		if ( ps->powerups[PW_STRENGTH] > 0 || ps->powerups[PW_HASTE_RUNE] > 0 ||
+			 ps->powerups[PW_REGEN_RUNE] > 0 || ps->powerups[PW_RESISTANCE] > 0 ||
+			 ps->powerups[PW_VAMPIRE] > 0 || ps->powerups[PW_GRAPPLE_RUNE] > 0 ) {
+			if ( !Q_stricmp( item->classname, "item_str_cctf" ) ||
+				 !Q_stricmp( item->classname, "item_hst_cctf" ) ||
+				 !Q_stricmp( item->classname, "item_res_cctf" ) ||
+				 !Q_stricmp( item->classname, "item_reg_cctf" ) ||
+				 !Q_stricmp( item->classname, "item_vmp_cctf" ) ||
+				 !Q_stricmp( item->classname, "item_grp_cctf" ) ) {
+				return qfalse;
+			}
+		}
+		if ( ps->powerups[ item->giTag ] == -666 ) {
+			return qfalse;
+		}
 		return qtrue;	// powerups are always picked up
 
-#ifdef MISSIONPACK
-	case IT_PERSISTANT_POWERUP:
-		// can only hold one item at a time
-		if ( ps->stats[STAT_PERSISTANT_POWERUP] ) {
-			return qfalse;
-		}
-
-		// check team only
-		if( ( ent->generic1 & 2 ) && ( ps->persistant[PERS_TEAM] != TEAM_RED ) ) {
-			return qfalse;
-		}
-		if( ( ent->generic1 & 4 ) && ( ps->persistant[PERS_TEAM] != TEAM_BLUE ) ) {
-			return qfalse;
-		}
-
-		return qtrue;
-#endif
-
 	case IT_TEAM: // team items, such as flags
-#ifdef MISSIONPACK		
-		if( gametype == GT_1FCTF ) {
+		if ( gametype == GT_1FCTF ) {
 			// neutral flag can always be picked up
-			if( item->giTag == PW_NEUTRALFLAG ) {
+			if ( item->giTag == PW_NEUTRALFLAG ) {
 				return qtrue;
 			}
-			if (ps->persistant[PERS_TEAM] == TEAM_RED) {
-				if (item->giTag == PW_BLUEFLAG  && ps->powerups[PW_NEUTRALFLAG] ) {
+			if ( ps->persistant[PERS_TEAM] == TEAM_RED ) {
+				if ( item->giTag == PW_BLUEFLAG && ps->powerups[PW_NEUTRALFLAG] ) {
 					return qtrue;
 				}
-			} else if (ps->persistant[PERS_TEAM] == TEAM_BLUE) {
-				if (item->giTag == PW_REDFLAG  && ps->powerups[PW_NEUTRALFLAG] ) {
+			} else if ( ps->persistant[PERS_TEAM] == TEAM_BLUE ) {
+				if ( item->giTag == PW_REDFLAG && ps->powerups[PW_NEUTRALFLAG] ) {
 					return qtrue;
 				}
 			}
 		}
-#endif
-		if( gametype == GT_CTF ) {
+		if ( gametype == GT_CTF || gametype == GT_CCTF ) {
+			if ( ( gametype == GT_CCTF || lithium ) &&
+				 ent->modelindex2 == 2 && ent->clientNum == ps->clientNum ) {
+				return qfalse;
+			}
 			// ent->modelindex2 is non-zero on items if they are dropped
 			// we need to know this because we can pick up our dropped flag (and return it)
 			// but we can't pick up our flag at base
-			if (ps->persistant[PERS_TEAM] == TEAM_RED) {
-				if (item->giTag == PW_BLUEFLAG ||
-					(item->giTag == PW_REDFLAG && ent->modelindex2) ||
-					(item->giTag == PW_REDFLAG && ps->powerups[PW_BLUEFLAG]) )
+			if ( ps->persistant[PERS_TEAM] == TEAM_RED ) {
+				if ( item->giTag == PW_BLUEFLAG ||
+					( item->giTag == PW_REDFLAG && ent->modelindex2 ) ||
+					( item->giTag == PW_REDFLAG && ps->powerups[PW_BLUEFLAG] ) )
 					return qtrue;
-			} else if (ps->persistant[PERS_TEAM] == TEAM_BLUE) {
-				if (item->giTag == PW_REDFLAG ||
-					(item->giTag == PW_BLUEFLAG && ent->modelindex2) ||
-					(item->giTag == PW_BLUEFLAG && ps->powerups[PW_REDFLAG]) )
+			} else if ( ps->persistant[PERS_TEAM] == TEAM_BLUE ) {
+				if ( item->giTag == PW_REDFLAG ||
+					( item->giTag == PW_BLUEFLAG && ent->modelindex2 ) ||
+					( item->giTag == PW_BLUEFLAG && ps->powerups[PW_REDFLAG] ) )
 					return qtrue;
 			}
 		}
-
-#ifdef MISSIONPACK
-		if( gametype == GT_HARVESTER ) {
-			return qtrue;
+		if ( gametype == GT_CTFS ) {
+			if ( ps->persistant[PERS_TEAM] == TEAM_RED ) {
+				if ( item->giTag == PW_BLUEFLAG ||
+					( !Q_stricmp( item->classname, "team_CTF_neutralflag" ) && ent->modelindex2 == 1 && ps->powerups[PW_BLUEFLAG] ) ||
+					( item->giTag == PW_REDFLAG && ps->powerups[PW_BLUEFLAG] ) )
+					return qtrue;
+			} else if ( ps->persistant[PERS_TEAM] == TEAM_BLUE ) {
+				if ( item->giTag == PW_REDFLAG ||
+					( !Q_stricmp( item->classname, "team_CTF_neutralflag" ) && ent->modelindex2 == 0 && ps->powerups[PW_REDFLAG] ) ||
+					( item->giTag == PW_BLUEFLAG && ps->powerups[PW_REDFLAG] ) )
+					return qtrue;
+			}
 		}
-#endif
 		return qfalse;
 
 	case IT_HOLDABLE:
@@ -1173,15 +1232,21 @@ qboolean BG_CanItemBeGrabbed( int gametype, const entityState_t *ent, const play
 		}
 		return qtrue;
 
-        case IT_BAD:
-            Com_Error( ERR_DROP, "BG_CanItemBeGrabbed: IT_BAD" );
-        default:
+	case IT_COIN:
+		if ( ent->modelindex2 == ps->clientNum + 1 ) {
+			return qfalse;
+		}
+		return qtrue;
+
+	case IT_BAD:
+		Com_Error( ERR_DROP, "BG_CanItemBeGrabbed: IT_BAD" );
+	default:
 #ifndef Q3_VM
 #ifndef NDEBUG // bk0001204
-          Com_Printf("BG_CanItemBeGrabbed: unknown enum %d\n", item->giType );
+		Com_Printf( "BG_CanItemBeGrabbed: unknown enum %d\n", item->giType );
 #endif
 #endif
-         break;
+		break;
 	}
 
 	return qfalse;
@@ -1514,13 +1579,19 @@ void BG_PlayerStateToEntityState( playerState_t *ps, entityState_t *s, qboolean 
 
 	s->powerups = 0;
 	for ( i = 0 ; i < MAX_POWERUPS ; i++ ) {
-		if ( ps->powerups[ i ] ) {
+		if ( ps->powerups[ i ] > 0 ) {
 			s->powerups |= 1 << i;
 		}
 	}
 
 	s->loopSound = ps->loopSound;
 	s->generic1 = ps->generic1;
+
+	if ( ps->pm_flags & PMF_GRAPPLE_PULL ) {
+		s->otherEntityNum2 = 1;
+	} else {
+		s->otherEntityNum2 = 0;
+	}
 }
 
 /*
@@ -1594,11 +1665,79 @@ void BG_PlayerStateToEntityStateExtraPolate( playerState_t *ps, entityState_t *s
 
 	s->powerups = 0;
 	for ( i = 0 ; i < MAX_POWERUPS ; i++ ) {
-		if ( ps->powerups[ i ] ) {
+		if ( ps->powerups[ i ] > 0 ) {
 			s->powerups |= 1 << i;
 		}
 	}
 
 	s->loopSound = ps->loopSound;
 	s->generic1 = ps->generic1;
+
+	if ( ps->pm_flags & PMF_GRAPPLE_PULL ) {
+		s->otherEntityNum2 = 1;
+	} else {
+		s->otherEntityNum2 = 0;
+	}
+}
+
+static const char *cs_names[] = {
+	"CS_SERVERINFO",
+	"CS_SYSTEMINFO",
+	"CS_MUSIC = 2",
+	"CS_MESSAGE",
+	"CS_MOTD",
+	"CS_WARMUP",
+	"CS_SCORES1",
+	"CS_SCORES2",
+	"CS_VOTE_TIME",
+	"CS_VOTE_STRING",
+	"CS_VOTE_YES",
+	"CS_VOTE_NO",
+	"CS_TEAMVOTE_TIME",
+	"CS_TEAMVOTE_TIME_2",
+	"CS_TEAMVOTE_STRING",
+	"CS_TEAMVOTE_STRING_2",
+	"CS_TEAMVOTE_YES",
+	"CS_TEAMVOTE_YES_2",
+	"CS_TEAMVOTE_NO",
+	"CS_TEAMVOTE_NO_2",
+	"CS_GAME_VERSION",
+	"CS_LEVEL_START_TIME",
+	"CS_INTERMISSION",
+	"CS_FLAGSTATUS",
+	"CS_SHADERSTATE",
+	"CS_BOTINFO",
+	"CS_BOTINFO_2",
+	"CS_ITEMS",
+	"CS_MOTD_EXT",
+	"CS_PAUSED",
+	"CS_MATCHMODE",
+	"CS_LOCKEDTEAMS",
+	"CS_COACHING",
+	"CS_TIMER",
+	"CS_CTFSINFO",
+	"CS_PORTALS",
+	"CS_MODELS",
+	"CS_SOUNDS",
+	"CS_PLAYERS",
+	"CS_LOCATIONS"
+};
+
+const char *BG_ConfigStringName( int index ) {
+	if ( index >= CS_PORTALS && index < CS_MODELS ) {
+		return va( "%s%i", cs_names[CS_PORTALS], index - CS_PORTALS + 1 );
+	}
+	if ( index >= CS_MODELS && index < CS_SOUNDS ) {
+		return va( "%s%i", cs_names[CS_PORTALS + 1], index - CS_MODELS + 1 );
+	}
+	if ( index >= CS_SOUNDS && index < CS_PLAYERS ) {
+		return va( "%s%i", cs_names[CS_PORTALS + 2], index - CS_SOUNDS + 1 );
+	}
+	if ( index >= CS_PLAYERS && index < CS_LOCATIONS ) {
+		return va( "%s%i", cs_names[CS_PORTALS + 3], index - CS_PLAYERS + 1 );
+	}
+	if ( index >= CS_LOCATIONS ) {
+		return va( "%s%i", cs_names[CS_PORTALS + 4], index - CS_LOCATIONS + 1 );
+	}
+	return cs_names[index];
 }

@@ -55,11 +55,11 @@ void AddRemap(const char *oldShader, const char *newShader, float timeOffset) {
 }
 
 const char *BuildShaderStateConfig() {
-	static char	buff[MAX_STRING_CHARS*4];
+	static char	buff[MAX_STRING_CHARS*6];
 	char out[(MAX_QPATH * 2) + 5];
 	int i;
   
-	memset(buff, 0, MAX_STRING_CHARS);
+	memset(buff, 0, sizeof(buff));
 	for (i = 0; i < remapCount; i++) {
 		Com_sprintf(out, (MAX_QPATH * 2) + 5, "%s=%s:%5.2f@", remappedShaders[i].oldShader, remappedShaders[i].newShader, remappedShaders[i].timeOffset);
 		Q_strcat( buff, sizeof( buff ), out);
@@ -192,13 +192,35 @@ Selects a random entity from among the targets
 gentity_t *G_PickTarget (char *targetname)
 {
 	gentity_t	*ent = NULL;
-	int		num_choices = 0;
+	int			num_choices = 0;
 	gentity_t	*choice[MAXCHOICES];
+	char		localName[MAX_TOKEN_CHARS];
+	char		*origTarget;
 
 	if (!targetname)
 	{
 		G_Printf("G_PickTarget called with NULL targetname\n");
 		return NULL;
+	}
+
+	origTarget = targetname;
+	strcpy( localName, targetname );
+	targetname = localName;
+
+	if ( g_gametype.integer == GT_PORTAL ) {
+		if ( strstr( targetname, "p_portalMap" ) ) {
+			vmCvar_t *cv = G_FindCvar( targetname );
+			if ( !cv || !G_PortalCvarHasValue( cv ) ) {
+				G_Printf( "%s not properly defined.\n", targetname );
+			} else {
+				char mapBuf[MAX_TOKEN_CHARS];
+				G_SplitString( cv->string, mapBuf, 0, ';' );
+				Com_sprintf( targetname, 11, "minigame%i", p_miniGame.integer );
+			}
+		}
+		if ( strstr( targetname, "p_episode" ) ) {
+			Com_sprintf( targetname, 11, "minigame%i", p_miniGame.integer );
+		}
 	}
 
 	while(1)
@@ -217,6 +239,7 @@ gentity_t *G_PickTarget (char *targetname)
 		return NULL;
 	}
 
+	targetname = origTarget;
 	return choice[rand() % num_choices];
 }
 

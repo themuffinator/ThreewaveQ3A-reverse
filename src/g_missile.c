@@ -76,6 +76,7 @@ void G_ExplodeMissile( gentity_t *ent ) {
 	dir[2] = 1;
 
 	ent->s.eType = ET_GENERAL;
+	ent->s.otherEntityNum2 = ent->r.ownerNum;
 	G_AddEvent( ent, EV_MISSILE_MISS, DirToByte( dir ) );
 
 	ent->freeAfterEvent = qtrue;
@@ -381,6 +382,9 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 			VectorCopy(trace->endpos, v);
 			G_AddEvent( nent, EV_MISSILE_MISS, DirToByte( trace->plane.normal ) );
 			ent->enemy = NULL;
+			ent->enemy = other;
+			nent->s.weapon = ent->s.weapon;
+			nent->s.otherEntityNum2 = ent->r.ownerNum;
 		}
 
 		SnapVectorTowards( v, ent->s.pos.trBase );	// save net bandwidth
@@ -397,7 +401,22 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 		ent->nextthink = level.time + FRAMETIME;
 
 		ent->parent->client->ps.pm_flags |= PMF_GRAPPLE_PULL;
+		ent->parent->client->ps.pm_flags |= PMF_GRAPPLE_RELEASE;
 		VectorCopy( ent->r.currentOrigin, ent->parent->client->ps.grapplePoint);
+
+		if ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) {
+			float dz = ent->parent->r.currentOrigin[2] - ent->r.currentOrigin[2];
+			if ( dz > 0 && dz < 100 &&
+				trace->plane.normal[0] == 0 && trace->plane.normal[1] == 0 && trace->plane.normal[2] > 0 ) {
+				ent->parent->hookedToFloor = qtrue;
+				ent->parent->client->ps.pm_flags |= PMF_GRAPPLE_FLOOR;
+			} else {
+				ent->parent->hookedToFloor = qfalse;
+				ent->parent->client->ps.pm_flags &= ~PMF_GRAPPLE_FLOOR;
+			}
+			ent->count = 0;
+			ent->parent->client->hookMinDist = 1e9f;
+		}
 
 		trap_LinkEntity( ent );
 		trap_LinkEntity( nent );
@@ -417,12 +436,20 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 		G_AddEvent( ent, EV_MISSILE_MISS, DirToByte( trace->plane.normal ) );
 	}
 
+	ent->s.otherEntityNum2 = ent->r.ownerNum;
+
 	ent->freeAfterEvent = qtrue;
 
 	// change over to a normal entity right at the point of impact
 	ent->s.eType = ET_GENERAL;
 
-	SnapVectorTowards( trace->endpos, ent->s.pos.trBase );	// save net bandwidth
+	if ( g_gametype.integer == GT_ARENA ) {
+		trace->endpos[0] = (int)( trace->endpos[0] + 0.5f + ( trace->endpos[0] < 0 ? -1 : 0 ) );
+		trace->endpos[1] = (int)( trace->endpos[1] + 0.5f + ( trace->endpos[1] < 0 ? -1 : 0 ) );
+		trace->endpos[2] = (int)( trace->endpos[2] + 0.5f + ( trace->endpos[2] < 0 ? -1 : 0 ) );
+	} else {
+		SnapVectorTowards( trace->endpos, ent->s.pos.trBase );	// save net bandwidth
+	}
 
 	G_SetOrigin( ent, trace->endpos );
 
@@ -448,6 +475,23 @@ void G_RunMissile( gentity_t *ent ) {
 	vec3_t		origin;
 	trace_t		tr;
 	int			passent;
+
+	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && !g_offhandGrapple.integer ) {
+		if ( ent->parent && ent->parent->client &&
+			ent->parent->client->ps.weaponstate == WEAPON_DROPPING &&
+			ent->parent->client->hook == ent ) {
+			ent->parent->client->hook = NULL;
+			G_FreeEntity( ent );
+			return;
+		}
+	}
+
+	if ( g_offhandGrapple.integer && !strcmp( ent->classname, "hook" ) ) {
+		if ( ent->parent && ent->parent->client && ent->parent->client->hook != ent ) {
+			G_FreeEntity( ent );
+			return;
+		}
+	}
 
 	// get current position
 	BG_EvaluateTrajectory( &ent->s.pos, level.time, origin );
@@ -481,15 +525,29 @@ void G_RunMissile( gentity_t *ent ) {
 	trap_LinkEntity( ent );
 
 	if ( tr.fraction != 1 ) {
+		if ( ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) &&
+			( tr.surfaceFlags & SURF_NOGRAPPLE ) ) {
+			if ( ent->parent && ent->parent->client && ent->parent->client->hook == ent ) {
+				Weapon_HookRelease( ent );
+				return;
+			}
+		}
+
 		// never explode or bounce on sky
 		if ( tr.surfaceFlags & SURF_NOIMPACT ) {
 			// If grapple, reset owner
-			if (ent->parent && ent->parent->client && ent->parent->client->hook == ent) {
-				ent->parent->client->hook = NULL;
+			if ( ent->parent && ent->parent->client && ent->parent->client->hook == ent ) {
+				Weapon_HookRelease( ent );
+			} else {
+				G_FreeEntity( ent );
 			}
-			G_FreeEntity( ent );
 			return;
 		}
+
+		if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && ent->s.weapon == WP_NAILGUN ) {
+			ent->r.svFlags = SVF_USE_CURRENT_ORIGIN;
+		}
+
 		G_MissileImpact( ent, &tr );
 		if ( ent->s.eType != ET_MISSILE ) {
 			return;		// exploded
@@ -530,6 +588,7 @@ gentity_t *fire_plasma (gentity_t *self, vec3_t start, vec3_t dir) {
 	bolt->s.eType = ET_MISSILE;
 	bolt->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	bolt->s.weapon = WP_PLASMAGUN;
+	bolt->s.generic1 = self->s.number;
 	bolt->r.ownerNum = self->s.number;
 	bolt->parent = self;
 	bolt->damage = 20;
@@ -571,6 +630,7 @@ gentity_t *fire_grenade (gentity_t *self, vec3_t start, vec3_t dir) {
 	bolt->s.eType = ET_MISSILE;
 	bolt->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	bolt->s.weapon = WP_GRENADE_LAUNCHER;
+	bolt->s.generic1 = self->s.number;
 	bolt->s.eFlags = EF_BOUNCE_HALF;
 	bolt->r.ownerNum = self->s.number;
 	bolt->parent = self;
@@ -653,6 +713,7 @@ gentity_t *fire_rocket (gentity_t *self, vec3_t start, vec3_t dir) {
 	bolt->s.eType = ET_MISSILE;
 	bolt->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	bolt->s.weapon = WP_ROCKET_LAUNCHER;
+	bolt->s.generic1 = self->s.number;
 	bolt->r.ownerNum = self->s.number;
 	bolt->parent = self;
 	bolt->damage = 100;
@@ -680,13 +741,14 @@ fire_grapple
 */
 gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 	gentity_t	*hook;
+	float		speed;
 
 	VectorNormalize (dir);
 
 	hook = G_Spawn();
 	hook->classname = "hook";
 	hook->nextthink = level.time + 10000;
-	hook->think = Weapon_HookFree;
+	hook->think = Weapon_HookRelease;
 	hook->s.eType = ET_MISSILE;
 	hook->r.svFlags = SVF_USE_CURRENT_ORIGIN;
 	hook->s.weapon = WP_GRAPPLING_HOOK;
@@ -695,12 +757,20 @@ gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 	hook->clipmask = MASK_SHOT;
 	hook->parent = self;
 	hook->target_ent = NULL;
+	hook->damage = 0;
 
 	hook->s.pos.trType = TR_LINEAR;
-	hook->s.pos.trTime = level.time - MISSILE_PRESTEP_TIME;		// move a bit on the very first frame
+	hook->s.pos.trTime = level.time - 100;		// move a bit on the very first frame
 	hook->s.otherEntityNum = self->s.number; // use to match beam in client
 	VectorCopy( start, hook->s.pos.trBase );
-	VectorScale( dir, 800, hook->s.pos.trDelta );
+	if ( self->client && self->client->ps.powerups[PW_HASTE_RUNE] > 0 ) {
+		speed = 910.0f;
+	} else if ( self->client && self->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) {
+		speed = 1000.0f;
+	} else {
+		speed = 900.0f;
+	}
+	VectorScale( dir, speed, hook->s.pos.trDelta );
 	SnapVector( hook->s.pos.trDelta );			// save net bandwidth
 	VectorCopy (start, hook->r.currentOrigin);
 
@@ -710,19 +780,23 @@ gentity_t *fire_grapple (gentity_t *self, vec3_t start, vec3_t dir) {
 }
 
 
-#ifdef MISSIONPACK
 /*
 =================
 fire_nail
 =================
 */
-#define NAILGUN_SPREAD	500
+#define NAILGUN_SPREAD	125
 
 gentity_t *fire_nail( gentity_t *self, vec3_t start, vec3_t forward, vec3_t right, vec3_t up ) {
 	gentity_t	*bolt;
 	vec3_t		dir;
 	vec3_t		end;
-	float		r, u, scale;
+	float		r, u;
+	float		roff = 0, uoff = 0;
+
+	VectorNormalize( forward );
+	VectorNormalize( right );
+	VectorNormalize( up );
 
 	bolt = G_Spawn();
 	bolt->classname = "nail";
@@ -733,32 +807,55 @@ gentity_t *fire_nail( gentity_t *self, vec3_t start, vec3_t forward, vec3_t righ
 	bolt->s.weapon = WP_NAILGUN;
 	bolt->r.ownerNum = self->s.number;
 	bolt->parent = self;
-	bolt->damage = 20;
-	bolt->methodOfDeath = MOD_NAIL;
+	bolt->damage = 22;
+	bolt->methodOfDeath = MOD_NAILGUN;
+	bolt->splashMethodOfDeath = MOD_NAILGUN;
 	bolt->clipmask = MASK_SHOT;
 	bolt->target_ent = NULL;
 
 	bolt->s.pos.trType = TR_LINEAR;
 	bolt->s.pos.trTime = level.time;
-	VectorCopy( start, bolt->s.pos.trBase );
+
+	switch ( self->client->pers.nailCount % 4 ) {
+	case 0:
+		roff = 10.0f;
+		uoff = 0.0f;
+		break;
+	case 1:
+		roff = 0.0f;
+		uoff = 10.0f;
+		break;
+	case 2:
+		roff = -10.0f;
+		uoff = 0.0f;
+		break;
+	case 3:
+		roff = 0.0f;
+		uoff = -10.0f;
+		break;
+	}
+
+	VectorMA( start, roff, right, start );
+	VectorMA( start, uoff, up, start );
 
 	r = random() * M_PI * 2.0f;
-	u = sin(r) * crandom() * NAILGUN_SPREAD * 16;
-	r = cos(r) * crandom() * NAILGUN_SPREAD * 16;
-	VectorMA( start, 8192 * 16, forward, end);
-	VectorMA (end, r, right, end);
-	VectorMA (end, u, up, end);
+	u = sin( r ) * crandom() * NAILGUN_SPREAD * 16;
+	r = cos( r ) * crandom() * NAILGUN_SPREAD * 16;
+	VectorMA( start, 8192 * 16, forward, end );
+	VectorMA( end, r, right, end );
+	VectorMA( end, u, up, end );
 	VectorSubtract( end, start, dir );
 	VectorNormalize( dir );
 
-	scale = 555 + random() * 1800;
-	VectorScale( dir, scale, bolt->s.pos.trDelta );
+	VectorCopy( start, bolt->s.pos.trBase );
+	VectorScale( dir, 2800.0f, bolt->s.pos.trDelta );
 	SnapVector( bolt->s.pos.trDelta );
-
 	VectorCopy( start, bolt->r.currentOrigin );
 
 	return bolt;
-}	
+}
+
+#ifdef MISSIONPACK
 
 
 /*

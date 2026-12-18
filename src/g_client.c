@@ -102,6 +102,133 @@ qboolean SpotWouldTelefrag( gentity_t *spot ) {
 
 /*
 ================
+SpotInSolid
+================
+*/
+qboolean SpotInSolid( gentity_t *from, gentity_t *to ) {
+	trace_t	tr;
+	vec3_t	mins;
+
+	VectorCopy( playerMins, mins );
+	mins[2] += 10;
+	trap_Trace( &tr, from->s.origin, mins, playerMaxs, to->s.origin, ENTITYNUM_NONE, MASK_SOLID );
+	if ( tr.fraction < 1.0f ) {
+		return qtrue;
+	}
+	return qfalse;
+}
+
+/*
+================
+SpotOutsideWorld
+================
+*/
+qboolean SpotOutsideWorld( gentity_t *spot ) {
+	trace_t	tr;
+	vec3_t	end;
+
+	VectorCopy( spot->s.origin, end );
+	end[2] -= 100;
+	trap_Trace( &tr, spot->s.origin, NULL, NULL, end, ENTITYNUM_NONE, MASK_SOLID );
+	if ( tr.fraction >= 1.0f ) {
+		return qtrue;
+	}
+	return qfalse;
+}
+
+/*
+================
+SelectPortalSpawnPoint
+================
+*/
+gentity_t *SelectPortalSpawnPoint( team_t team, int teamstate, vec3_t origin, vec3_t angles, const char *targetname, qboolean checkTelefrag ) {
+	gentity_t	*spot;
+	gentity_t	*spots[32];
+	int			count;
+	int			selection;
+
+	spot = NULL;
+	count = 0;
+
+	while ( ( spot = G_Find( spot, FOFS( targetname ), targetname ) ) != NULL ) {
+		if ( checkTelefrag && SpotWouldTelefrag( spot ) ) {
+			continue;
+		}
+		spots[count] = spot;
+		count++;
+		if ( count == 32 ) {
+			break;
+		}
+	}
+
+	if ( count == 0 && checkTelefrag ) {
+		return SelectPortalSpawnPoint( team, teamstate, origin, angles, targetname, qfalse );
+	}
+	if ( count == 0 ) {
+		return SelectCTFSpawnPoint( team, teamstate, origin, angles, NULL );
+	}
+
+	selection = rand() % count;
+	VectorCopy( spots[selection]->s.origin, origin );
+	origin[2] += 9;
+	VectorCopy( spots[selection]->s.angles, angles );
+	return spots[selection];
+}
+
+/*
+================
+G_GiveMinigameWeapons
+================
+*/
+void G_GiveMinigameWeapons( gentity_t *ent ) {
+	switch ( p_miniGame.integer ) {
+	case 0:
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		break;
+	case 1:
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_SHOTGUN );
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
+		ent->client->ps.ammo[WP_SHOTGUN] = -1;
+		ent->client->ps.ammo[WP_RAILGUN] = -1;
+		break;
+	case 2:
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_RAILGUN );
+		ent->client->ps.ammo[WP_RAILGUN] = -1;
+		break;
+	case 3:
+		ent->client->ps.ammo[WP_MACHINEGUN] = 75;
+		ent->client->ps.powerups[PW_HASTE] += 1000000000;
+		break;
+	case 4:
+		ent->client->ps.stats[STAT_PERSISTANT_POWERUP] = 0;
+		ent->client->ps.persistant[PERS_SCORE] = 0;
+		ent->client->ps.powerups[PW_REGEN] += 1000000000;
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_SHOTGUN );
+		ent->client->ps.ammo[WP_SHOTGUN] = 50;
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_ROCKET_LAUNCHER );
+		ent->client->ps.ammo[WP_ROCKET_LAUNCHER] = 50;
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
+		ent->client->ps.ammo[WP_RAILGUN] = 50;
+		ent->client->ps.weapon = WP_ROCKET_LAUNCHER;
+		break;
+	case 5:
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		break;
+	case 6:
+		ent->client->ps.weapon = WP_NONE;
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_RAILGUN );
+		ent->client->ps.ammo[WP_RAILGUN] = -1;
+		ent->client->ps.weapon = WP_RAILGUN;
+		break;
+	default:
+		break;
+	}
+}
+
+/*
+================
 SelectNearestDeathmatchSpawnPoint
 
 Find the spot that we DON'T want to use
@@ -509,6 +636,40 @@ void respawn( gentity_t *ent ) {
 
 /*
 ================
+RespawnToSpectator
+
+Used in CTFS and Arena when a player dies during a live round
+================
+*/
+void RespawnToSpectator( gentity_t *ent ) {
+	int			i;
+	int			clientNum;
+
+	CopyToBodyQue( ent );
+	ent->client->sess.sessionTeam = TEAM_SPECTATOR;
+	ent->client->pers.roundDead = 1;
+
+	clientNum = ent - g_entities;
+	for ( i = 0; i < level.maxclients; i++ ) {
+		if ( level.clients[i].pers.connected != CON_CONNECTED ) {
+			continue;
+		}
+		if ( level.clients[i].sess.sessionTeam == TEAM_SPECTATOR &&
+			level.clients[i].sess.spectatorState == SPECTATOR_FOLLOW &&
+			level.clients[i].sess.spectatorClient == clientNum ) {
+			StopFollowing( &g_entities[i] );
+			Cmd_FollowCycle_f( &g_entities[i], 1 );
+		}
+	}
+
+	if ( !( ent->r.svFlags & SVF_BOT ) ) {
+		ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+		Cmd_FollowCycle_f( ent, 1 );
+	}
+}
+
+/*
+================
 TeamCount
 
 Returns number of players on a team
@@ -589,7 +750,6 @@ ForceClientSkin
 Forces a client's skin (for teamplay)
 ===========
 */
-/*
 static void ForceClientSkin( gclient_t *client, char *model, const char *skin ) {
 	char *p;
 
@@ -600,7 +760,6 @@ static void ForceClientSkin( gclient_t *client, char *model, const char *skin ) 
 	Q_strcat(model, MAX_QPATH, "/");
 	Q_strcat(model, MAX_QPATH, skin);
 }
-*/
 
 /*
 ===========
@@ -709,9 +868,24 @@ void ClientUserinfoChanged( int clientNum ) {
 	char	redTeam[MAX_INFO_STRING];
 	char	blueTeam[MAX_INFO_STRING];
 	char	userinfo[MAX_INFO_STRING];
+	char	color[6];
+	char	csBuf[MAX_INFO_STRING];
 
 	ent = g_entities + clientNum;
 	client = ent->client;
+
+	if ( g_safeFloodProtect.integer && client ) {
+		if ( level.time - client->pers.userinfoFloodTime < 1000 ) {
+			client->pers.userinfoFloodCount++;
+			if ( client->pers.userinfoFloodCount > 10 ) {
+				trap_SendServerCommand( -1, va( "print \"%s is flooding userinfo\n\"", client->pers.netname ) );
+				trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d", clientNum ) );
+			}
+		} else {
+			client->pers.userinfoFloodTime = level.time;
+			client->pers.userinfoFloodCount = 0;
+		}
+	}
 
 	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
 
@@ -753,36 +927,19 @@ void ClientUserinfoChanged( int clientNum ) {
 	}
 
 	// set max health
-#ifdef MISSIONPACK
-	if (client->ps.powerups[PW_GUARD]) {
-		client->pers.maxHealth = 200;
-	} else {
-		health = atoi( Info_ValueForKey( userinfo, "handicap" ) );
-		client->pers.maxHealth = health;
-		if ( client->pers.maxHealth < 1 || client->pers.maxHealth > 100 ) {
-			client->pers.maxHealth = 100;
-		}
-	}
-#else
 	health = atoi( Info_ValueForKey( userinfo, "handicap" ) );
 	client->pers.maxHealth = health;
 	if ( client->pers.maxHealth < 1 || client->pers.maxHealth > 100 ) {
 		client->pers.maxHealth = 100;
 	}
-#endif
 	client->ps.stats[STAT_MAX_HEALTH] = client->pers.maxHealth;
 
-	// set model
-	if( g_gametype.integer >= GT_TEAM ) {
-		Q_strncpyz( model, Info_ValueForKey (userinfo, "team_model"), sizeof( model ) );
-		Q_strncpyz( headModel, Info_ValueForKey (userinfo, "team_headmodel"), sizeof( headModel ) );
-	} else {
-		Q_strncpyz( model, Info_ValueForKey (userinfo, "model"), sizeof( model ) );
-		Q_strncpyz( headModel, Info_ValueForKey (userinfo, "headmodel"), sizeof( headModel ) );
-	}
+	// set model (retail always reads model/headmodel)
+	Q_strncpyz( model, Info_ValueForKey (userinfo, "model"), sizeof( model ) );
+	Q_strncpyz( headModel, Info_ValueForKey (userinfo, "headmodel"), sizeof( headModel ) );
 
 	// bots set their team a few frames later
-	if (g_gametype.integer >= GT_TEAM && g_entities[clientNum].r.svFlags & SVF_BOT) {
+	if (g_gametype.integer >= GT_TEAM && (g_entities[clientNum].r.svFlags & SVF_BOT)) {
 		s = Info_ValueForKey( userinfo, "team" );
 		if ( !Q_stricmp( s, "red" ) || !Q_stricmp( s, "r" ) ) {
 			team = TEAM_RED;
@@ -792,44 +949,35 @@ void ClientUserinfoChanged( int clientNum ) {
 			// pick the team with the least number of players
 			team = PickTeam( clientNum );
 		}
-	}
-	else {
+	} else {
 		team = client->sess.sessionTeam;
 	}
 
-/*	NOTE: all client side now
+	if ( !( g_entities[clientNum].r.svFlags & SVF_BOT ) ) {
+		level.scoreDirty = qfalse;
+	}
 
-	// team
-	switch( team ) {
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		team = client->sess.realTeam;
+	}
+
+	switch ( team ) {
 	case TEAM_RED:
-		ForceClientSkin(client, model, "red");
-//		ForceClientSkin(client, headModel, "red");
+		ForceClientSkin( client, model, "red" );
+		ForceClientSkin( client, headModel, "red" );
 		break;
 	case TEAM_BLUE:
-		ForceClientSkin(client, model, "blue");
-//		ForceClientSkin(client, headModel, "blue");
+		ForceClientSkin( client, model, "blue" );
+		ForceClientSkin( client, headModel, "blue" );
+		break;
+	default:
 		break;
 	}
-	// don't ever use a default skin in teamplay, it would just waste memory
-	// however bots will always join a team but they spawn in as spectator
-	if ( g_gametype.integer >= GT_TEAM && team == TEAM_SPECTATOR) {
-		ForceClientSkin(client, model, "red");
-//		ForceClientSkin(client, headModel, "red");
+	if ( g_gametype.integer >= GT_TEAM && team == TEAM_SPECTATOR ) {
+		ForceClientSkin( client, model, "red" );
+		ForceClientSkin( client, headModel, "red" );
 	}
-*/
 
-#ifdef MISSIONPACK
-	if (g_gametype.integer >= GT_TEAM) {
-		client->pers.teamInfo = qtrue;
-	} else {
-		s = Info_ValueForKey( userinfo, "teamoverlay" );
-		if ( ! *s || atoi( s ) != 0 ) {
-			client->pers.teamInfo = qtrue;
-		} else {
-			client->pers.teamInfo = qfalse;
-		}
-	}
-#else
 	// teamInfo
 	s = Info_ValueForKey( userinfo, "teamoverlay" );
 	if ( ! *s || atoi( s ) != 0 ) {
@@ -837,16 +985,58 @@ void ClientUserinfoChanged( int clientNum ) {
 	} else {
 		client->pers.teamInfo = qfalse;
 	}
-#endif
-	/*
-	s = Info_ValueForKey( userinfo, "cg_pmove_fixed" );
+
+	// grapple model (0..2)
+	s = Info_ValueForKey( userinfo, "cg_grapplemodel" );
+	if ( !*s || ( atoi( s ) >= 0 && atoi( s ) <= 2 ) ) {
+		client->pers.grappleModel = atoi( s );
+	} else {
+		client->pers.grappleModel = 0;
+	}
+
+	// autoradio
+	s = Info_ValueForKey( userinfo, "cg_autoradio" );
+	if ( s[0] >= '0' && s[0] <= '9' ) {
+		client->pers.autoradio = atoi( s );
+	} else {
+		client->pers.autoradio = 0;
+	}
+
+	// echo / network settings
+	client->pers.echoNudge = atoi( Info_ValueForKey( userinfo, "echo_nudge" ) );
+	client->pers.echoRate = atoi( Info_ValueForKey( userinfo, "rate" ) );
+	client->pers.echoPackets = atoi( Info_ValueForKey( userinfo, "echo_packets" ) );
+	client->pers.echoSnaps = atoi( Info_ValueForKey( userinfo, "snaps" ) );
+
+	// admin password
+	s = Info_ValueForKey( userinfo, "adminpassword" );
+	if ( *s ) {
+		if ( strlen( g_adminpassword.string ) > 0 ) {
+			if ( !strcmp( s, g_adminpassword.string ) ) {
+				client->pers.admin = qtrue;
+			} else {
+				client->pers.admin = qfalse;
+			}
+		}
+	} else {
+		client->pers.admin = qfalse;
+	}
+
+	// radio voice (0..3)
+	s = Info_ValueForKey( userinfo, "cg_radioVoice" );
+	if ( !*s || ( atoi( s ) >= 0 && atoi( s ) <= 3 ) ) {
+		client->pers.radioVoice = atoi( s );
+	} else {
+		client->pers.radioVoice = 0;
+	}
+
+	// grapple prediction
+	s = Info_ValueForKey( userinfo, "cg_predictGrapple" );
 	if ( !*s || atoi( s ) == 0 ) {
-		client->pers.pmoveFixed = qfalse;
+		client->pers.predictGrapple = qfalse;
+	} else {
+		client->pers.predictGrapple = qtrue;
 	}
-	else {
-		client->pers.pmoveFixed = qtrue;
-	}
-	*/
 
 	// team task (0 = none, 1 = offence, 2 = defence)
 	teamTask = atoi(Info_ValueForKey(userinfo, "teamtask"));
@@ -860,20 +1050,51 @@ void ClientUserinfoChanged( int clientNum ) {
 	strcpy(redTeam, Info_ValueForKey( userinfo, "g_redteam" ));
 	strcpy(blueTeam, Info_ValueForKey( userinfo, "g_blueteam" ));
 
-	// send over a subset of the userinfo keys so other clients can
-	// print scoreboards, display models, and play custom sounds
-	if ( ent->r.svFlags & SVF_BOT ) {
-		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
-			client->pers.netname, team, model, headModel, c1, c2, 
-			client->pers.maxHealth, client->sess.wins, client->sess.losses,
-			Info_ValueForKey( userinfo, "skill" ), teamTask, teamLeader );
-	} else {
-		s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
-			client->pers.netname, client->sess.sessionTeam, model, headModel, redTeam, blueTeam, c1, c2, 
-			client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader);
+	Q_strncpyz( color, Info_ValueForKey( userinfo, "color" ), sizeof( color ) );
+	if ( !strlen( color ) ) {
+		Q_strncpyz( color, "0", sizeof( color ) );
 	}
 
-	trap_SetConfigstring( CS_PLAYERS+clientNum, s );
+	// send over a subset of the userinfo keys so other clients can
+	// print scoreboards, display models, and play custom sounds
+	// Note: Threewave carries client->pers.grappleModel in \tt\ for human clients
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		if ( ent->r.svFlags & SVF_BOT ) {
+			s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
+				client->pers.netname, team, model, headModel, c1, c2,
+				client->pers.maxHealth, client->sess.wins, client->sess.losses,
+				Info_ValueForKey( userinfo, "skill" ), 0, teamLeader );
+		} else {
+			s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
+				client->pers.netname, team, model, headModel, redTeam, blueTeam, c1, c2,
+				client->pers.maxHealth, client->sess.wins, client->sess.losses,
+				client->pers.grappleModel, teamLeader );
+		}
+	} else {
+		if ( ent->r.svFlags & SVF_BOT ) {
+			s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d",
+				client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
+				client->pers.maxHealth, client->sess.wins, client->sess.losses,
+				Info_ValueForKey( userinfo, "skill" ), 0, teamLeader );
+		} else {
+			s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\g_redteam\\%s\\g_blueteam\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d",
+				client->pers.netname, client->sess.sessionTeam, model, headModel, redTeam, blueTeam, c1, c2,
+				client->pers.maxHealth, client->sess.wins, client->sess.losses,
+				client->pers.grappleModel, teamLeader );
+		}
+	}
+
+	if ( ent->r.svFlags & SVF_BOT ) {
+		s = va( "%s\\voicetype\\%d", s, -1 );
+		s = va( "%s\\c\\%s", s, "77777" );
+	} else {
+		s = va( "%s\\voicetype\\%d", s, client->pers.radioVoice );
+		s = va( "%s\\c\\%s", s, color );
+	}
+
+	memset( csBuf, 0, sizeof( csBuf ) );
+	Q_strncpyz( csBuf, s, sizeof( csBuf ) );
+	trap_SetConfigstring( CS_PLAYERS+clientNum, csBuf );
 
 	// this is not the userinfo, more like the configstring actually
 	G_LogPrintf( "ClientUserinfoChanged: %i %s\n", clientNum, s );
@@ -902,49 +1123,63 @@ restarts.
 */
 char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 	char		*value;
-//	char		*areabits;
 	gclient_t	*client;
 	char		userinfo[MAX_INFO_STRING];
 	gentity_t	*ent;
+	char		*ipStr;
+	char		*guidStr;
+	char		ipBuf[32];
+	char		*colon;
+	int			i;
 
 	ent = &g_entities[ clientNum ];
 
 	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
 
- 	// IP filtering
- 	// https://zerowing.idsoftware.com/bugzilla/show_bug.cgi?id=500
- 	// recommanding PB based IP / GUID banning, the builtin system is pretty limited
- 	// check to see if they are on the banned IP list
+	// check to see if they are on the banned IP list
 	value = Info_ValueForKey (userinfo, "ip");
 	if ( G_FilterPacket( value ) ) {
-		return "You are banned from this server.";
+		return "Banned.";
 	}
 
-  // we don't check password for bots and local client
-  // NOTE: local client <-> "ip" "localhost"
-  //   this means this client is not running in our current process
-	if ( !( ent->r.svFlags & SVF_BOT ) && (strcmp(value, "localhost") != 0)) {
-		// check for a password
-		value = Info_ValueForKey (userinfo, "password");
+	// check for a password (bots bypass)
+	value = Info_ValueForKey (userinfo, "password");
+	if ( !isBot ) {
 		if ( g_password.string[0] && Q_stricmp( g_password.string, "none" ) &&
 			strcmp( g_password.string, value) != 0) {
 			return "Invalid password";
 		}
 	}
 
+	ipStr = Info_ValueForKey( userinfo, "ip" );
+	guidStr = Info_ValueForKey( userinfo, "cl_guid" );
+	G_LogPrintf( "Client Connect Using IP Address: %s (%s)\n", ipStr, guidStr );
+
 	// they can connect
 	ent->client = level.clients + clientNum;
 	client = ent->client;
 
-//	areabits = client->areabits;
-
 	memset( client, 0, sizeof(*client) );
 
 	client->pers.connected = CON_CONNECTING;
+	client->isBot = isBot;
+	Q_strncpyz( client->pers.ip, ipStr, sizeof( client->pers.ip ) );
+	Q_strncpyz( client->pers.guid, guidStr, sizeof( client->pers.guid ) );
 
 	// read or initialize the session data
 	if ( firstTime || level.newSession ) {
 		G_InitSessionData( client, userinfo );
+
+		memset( ipBuf, 0, sizeof( ipBuf ) );
+		strcpy( ipBuf, Info_ValueForKey( userinfo, "ip" ) );
+		if ( strlen( ipBuf ) > 5 && ipBuf[0] != ' ' ) {
+			colon = strstr( ipBuf, ":" );
+			if ( colon ) {
+				*colon = '\0';
+			}
+			trap_Cvar_Set( va( "ip%i", clientNum ), ipBuf );
+		}
+		trap_SendServerCommand( clientNum, "motd" );
 	}
 	G_ReadSessionData( client );
 
@@ -956,9 +1191,15 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 		}
 	}
 
+	client->pers.userinfoFloodTime = 0;
+	for ( i = 0; i < 6; i++ ) {
+		client->runeDropTimes[i] = 0;
+	}
+
 	// get and distribute relevent paramters
 	G_LogPrintf( "ClientConnect: %i\n", clientNum );
 	ClientUserinfoChanged( clientNum );
+	client->pers.userinfoFloodTime = 0;
 
 	// don't do the "xxx connected" messages if they were caried over from previous level
 	if ( firstTime ) {
@@ -972,11 +1213,6 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 
 	// count current clients and rank for scoreboard
 	CalculateRanks();
-
-	// for statistics
-//	client->areabits = areabits;
-//	if ( !client->areabits )
-//		client->areabits = G_Alloc( (trap_AAS_PointReachabilityAreaIndex( NULL ) + 7) / 8 );
 
 	return NULL;
 }
@@ -995,9 +1231,11 @@ void ClientBegin( int clientNum ) {
 	gclient_t	*client;
 	gentity_t	*tent;
 	int			flags;
+	int			savedPersistant[MAX_PERSISTANT];
+	qboolean	keepPers = qfalse;
+	int			i;
 
 	ent = g_entities + clientNum;
-
 	client = level.clients + clientNum;
 
 	if ( ent->r.linked ) {
@@ -1008,8 +1246,17 @@ void ClientBegin( int clientNum ) {
 	ent->pain = 0;
 	ent->client = client;
 
+	if ( client->keepPersistant ) {
+		keepPers = qtrue;
+		client->keepPersistant = qfalse;
+		for ( i = 0; i < MAX_PERSISTANT; i++ ) {
+			savedPersistant[i] = client->ps.persistant[i];
+		}
+	} else {
+		client->pers.enterTime = level.time;
+	}
+
 	client->pers.connected = CON_CONNECTED;
-	client->pers.enterTime = level.time;
 	client->pers.teamState.state = TEAM_BEGIN;
 
 	// save eflags around this, because changing teams will
@@ -1021,6 +1268,20 @@ void ClientBegin( int clientNum ) {
 	memset( &client->ps, 0, sizeof( client->ps ) );
 	client->ps.eFlags = flags;
 
+	if ( keepPers ) {
+		for ( i = 0; i < MAX_PERSISTANT; i++ ) {
+			client->ps.persistant[i] = savedPersistant[i];
+		}
+	}
+
+	if ( g_matchMode.integer && level.warmupTime < 0 &&
+		client->sess.sessionTeam != TEAM_SPECTATOR &&
+		( g_entities[clientNum].r.svFlags & SVF_BOT ) ) {
+		client->ready = qtrue;
+	}
+
+	client->inactivityTime = 0;
+
 	// locate ent at a spawn point
 	ClientSpawn( ent );
 
@@ -1029,10 +1290,26 @@ void ClientBegin( int clientNum ) {
 		tent = G_TempEntity( ent->client->ps.origin, EV_PLAYER_TELEPORT_IN );
 		tent->s.clientNum = ent->s.clientNum;
 
-		if ( g_gametype.integer != GT_TOURNAMENT  ) {
-			trap_SendServerCommand( -1, va("print \"%s" S_COLOR_WHITE " entered the game\n\"", client->pers.netname) );
+		if ( g_gametype.integer != GT_TOURNAMENT ) {
+			team_t dispTeam;
+
+			if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+				dispTeam = client->sess.realTeam;
+			} else {
+				dispTeam = client->sess.sessionTeam;
+			}
+			trap_SendServerCommand( -1, va( "print \"%s^7 entered the game (%s)\n\"",
+				client->pers.netname,
+				( dispTeam == TEAM_RED ) ? "^1RED^7" : "^4BLUE^7" ) );
 		}
+	} else {
+		client->lastFollowClient = -1;
 	}
+
+	if ( g_matchMode.integer && client->sess.coachTeam ) {
+		G_SetupCoach( ent, client->sess.coachTeam );
+	}
+
 	G_LogPrintf( "ClientBegin: %i\n", clientNum );
 
 	// count current clients and rank for scoreboard
@@ -1056,10 +1333,13 @@ void ClientSpawn(gentity_t *ent) {
 	clientPersistant_t	saved;
 	clientSession_t		savedSess;
 	int		persistant[MAX_PERSISTANT];
+	int		events[MAX_PS_EVENTS];
 	gentity_t	*spawnPoint;
 	int		flags;
 	int		savedPing;
-//	char	*savedAreaBits;
+	qboolean savedIsBot;
+	qboolean savedReady;
+	int		savedInactivity;
 	int		accuracy_hits, accuracy_shots;
 	int		eventSequence;
 	char	userinfo[MAX_INFO_STRING];
@@ -1070,15 +1350,53 @@ void ClientSpawn(gentity_t *ent) {
 	// find a spawn point
 	// do it before setting health back up, so farthest
 	// ranging doesn't count this client
-	if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
-		spawnPoint = SelectSpectatorSpawnPoint ( 
-						spawn_origin, spawn_angles);
-	} else if (g_gametype.integer >= GT_CTF ) {
-		// all base oriented team games use the CTF spawn points
-		spawnPoint = SelectCTFSpawnPoint ( 
-						client->sess.sessionTeam, 
-						client->pers.teamState.state, 
-						spawn_origin, spawn_angles);
+	if ( g_gametype.integer == GT_CTFS ) {
+		client->sess.sessionTeam = client->sess.realTeam;
+		if ( client->sess.realTeam == TEAM_SPECTATOR ) {
+			spawnPoint = SelectSpectatorSpawnPoint( spawn_origin, spawn_angles );
+		} else {
+			spawnPoint = SelectCTFSpawnPoint( client->sess.realTeam, TEAM_BEGIN, spawn_origin, spawn_angles, NULL );
+		}
+	} else if ( g_gametype.integer == GT_ARENA ) {
+		client->sess.sessionTeam = client->sess.realTeam;
+		if ( client->sess.realTeam == TEAM_SPECTATOR ) {
+			spawnPoint = SelectSpectatorSpawnPoint( spawn_origin, spawn_angles );
+		} else {
+			team_t rTeam = ( rand() % 2 == 0 ) ? TEAM_RED : TEAM_BLUE;
+			int rState = ( rand() % 2 == 0 ) ? TEAM_BEGIN : TEAM_ACTIVE;
+			spawnPoint = SelectCTFSpawnPoint( rTeam, rState, spawn_origin, spawn_angles, NULL );
+		}
+	} else if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
+		spawnPoint = SelectSpectatorSpawnPoint( spawn_origin, spawn_angles );
+	} else if ( g_gametype.integer >= GT_CTF ) {
+		if ( g_gametype.integer == GT_PORTAL ) {
+			spawnPoint = NULL;
+			if ( ent->inMinigame == 1 ) {
+				char targetname[256];
+				Com_sprintf( targetname, sizeof( targetname ), "%s_%i", "CTX_MINIGAME", p_miniGame.integer );
+				spawnPoint = SelectPortalSpawnPoint( client->sess.sessionTeam, client->pers.teamState.state,
+					spawn_origin, spawn_angles, targetname, qtrue );
+			} else if ( level.portalVoteState == 2 ) {
+				spawnPoint = SelectPortalSpawnPoint( client->sess.sessionTeam, client->pers.teamState.state,
+					spawn_origin, spawn_angles, "CTX_GAMETYPE_VOTING", qtrue );
+			} else if ( level.portalVoteState == 0 ) {
+				spawnPoint = SelectPortalSpawnPoint( client->sess.sessionTeam, client->pers.teamState.state,
+					spawn_origin, spawn_angles, "CTX_MAIN_VOTING", qtrue );
+			}
+			if ( !spawnPoint ) {
+				spawnPoint = SelectCTFSpawnPoint( client->sess.sessionTeam, client->pers.teamState.state,
+					spawn_origin, spawn_angles, NULL );
+			}
+			if ( ent->inMinigame == 1 && p_miniGame.integer == 0 ) {
+				ent->client->ps.ammo[WP_MACHINEGUN] = 0;
+			}
+		} else {
+			// all base oriented team games use the CTF spawn points
+			spawnPoint = SelectCTFSpawnPoint(
+				client->sess.sessionTeam,
+				client->pers.teamState.state,
+				spawn_origin, spawn_angles, ent );
+		}
 	} else {
 		do {
 			// the first spawn should be at a good looking spot
@@ -1106,7 +1424,12 @@ void ClientSpawn(gentity_t *ent) {
 
 		} while ( 1 );
 	}
-	client->pers.teamState.state = TEAM_ACTIVE;
+
+	if ( g_gametype.integer == GT_CTFS ) {
+		client->pers.teamState.state = TEAM_BEGIN;
+	} else {
+		client->pers.teamState.state = TEAM_ACTIVE;
+	}
 
 	// always clear the kamikaze flag
 	ent->s.eFlags &= ~EF_KAMIKAZE;
@@ -1117,15 +1440,19 @@ void ClientSpawn(gentity_t *ent) {
 	flags ^= EF_TELEPORT_BIT;
 
 	// clear everything but the persistant data
-
 	saved = client->pers;
 	savedSess = client->sess;
 	savedPing = client->ps.ping;
-//	savedAreaBits = client->areabits;
+	savedIsBot = client->isBot;
+	savedReady = client->ready;
+	savedInactivity = client->inactivityTime;
 	accuracy_hits = client->accuracy_hits;
 	accuracy_shots = client->accuracy_shots;
 	for ( i = 0 ; i < MAX_PERSISTANT ; i++ ) {
 		persistant[i] = client->ps.persistant[i];
+	}
+	for ( i = 0 ; i < MAX_PS_EVENTS ; i++ ) {
+		events[i] = client->ps.events[i];
 	}
 	eventSequence = client->ps.eventSequence;
 
@@ -1134,13 +1461,19 @@ void ClientSpawn(gentity_t *ent) {
 	client->pers = saved;
 	client->sess = savedSess;
 	client->ps.ping = savedPing;
-//	client->areabits = savedAreaBits;
+	client->isBot = savedIsBot;
+	client->ready = savedReady;
+	client->inactivityTime = savedInactivity;
 	client->accuracy_hits = accuracy_hits;
 	client->accuracy_shots = accuracy_shots;
 	client->lastkilled_client = -1;
+	ent->lastHurtTime = -1;
 
 	for ( i = 0 ; i < MAX_PERSISTANT ; i++ ) {
 		client->ps.persistant[i] = persistant[i];
+	}
+	for ( i = 0 ; i < MAX_PS_EVENTS ; i++ ) {
+		client->ps.events[i] = events[i];
 	}
 	client->ps.eventSequence = eventSequence;
 	// increment the spawncount so the client will detect the respawn
@@ -1158,6 +1491,10 @@ void ClientSpawn(gentity_t *ent) {
 	// clear entity values
 	client->ps.stats[STAT_MAX_HEALTH] = client->pers.maxHealth;
 	client->ps.eFlags = flags;
+
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		client->hadMegaHealth = qtrue;
+	}
 
 	ent->s.groundEntityNum = ENTITYNUM_NONE;
 	ent->client = &level.clients[index];
@@ -1179,16 +1516,82 @@ void ClientSpawn(gentity_t *ent) {
 	client->ps.stats[STAT_WEAPONS] = ( 1 << WP_MACHINEGUN );
 	if ( g_gametype.integer == GT_TEAM ) {
 		client->ps.ammo[WP_MACHINEGUN] = 50;
+	} else if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		client->ps.ammo[WP_MACHINEGUN] = 50;
 	} else {
 		client->ps.ammo[WP_MACHINEGUN] = 100;
 	}
 
+	client->ps.stats[STAT_PERSISTANT_POWERUP] = -1;
 	client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_GAUNTLET );
 	client->ps.ammo[WP_GAUNTLET] = -1;
 	client->ps.ammo[WP_GRAPPLING_HOOK] = -1;
 
+	if ( g_gametype.integer == GT_PORTAL ) {
+		if ( ent->inMinigame == 1 ) {
+			G_GiveMinigameWeapons( ent );
+		} else {
+			client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		}
+	}
+
 	// health will count down towards max_health
 	ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH] + 25;
+
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		ent->health = client->ps.stats[STAT_HEALTH] = client->ps.stats[STAT_MAX_HEALTH];
+	}
+
+	if ( g_gametype.integer == GT_CCTF || ( level.isLithium && g_gametype.integer != GT_PORTAL ) ) {
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_GRAPPLING_HOOK );
+		if ( g_instagib.integer && !level.isLithium ) {
+			client->ps.stats[STAT_WEAPONS] = 0;
+			client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_GRAPPLING_HOOK );
+			client->ps.ammo[WP_GRAPPLING_HOOK] = -1;
+			client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
+			client->ps.ammo[WP_RAILGUN] = -1;
+		}
+		if ( g_offhandGrapple.integer ) {
+			client->ps.stats[STAT_WEAPONS] &= ~( 1 << WP_GRAPPLING_HOOK );
+			client->ps.stats[STAT_OFFHAND_STATE] = 0;
+		}
+	}
+
+	if ( g_gametype.integer == GT_CTFS ) {
+		client->ps.ammo[WP_MACHINEGUN] = 200;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_SHOTGUN );
+		client->ps.ammo[WP_SHOTGUN] = 30;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_GRENADE_LAUNCHER );
+		client->ps.ammo[WP_GRENADE_LAUNCHER] = 10;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_LIGHTNING );
+		client->ps.ammo[WP_LIGHTNING] = 120;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_ROCKET_LAUNCHER );
+		client->ps.ammo[WP_ROCKET_LAUNCHER] = 25;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_PLASMAGUN );
+		client->ps.ammo[WP_PLASMAGUN] = 60;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
+		client->ps.ammo[WP_RAILGUN] = 25;
+		ent->health = client->ps.stats[STAT_HEALTH] = 100;
+		client->ps.stats[STAT_ARMOR] = 100;
+	}
+
+	if ( g_gametype.integer == GT_ARENA ) {
+		client->ps.ammo[WP_MACHINEGUN] = 200;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_SHOTGUN );
+		client->ps.ammo[WP_SHOTGUN] = 40;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_GRENADE_LAUNCHER );
+		client->ps.ammo[WP_GRENADE_LAUNCHER] = 20;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_LIGHTNING );
+		client->ps.ammo[WP_LIGHTNING] = 200;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_ROCKET_LAUNCHER );
+		client->ps.ammo[WP_ROCKET_LAUNCHER] = 50;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_PLASMAGUN );
+		client->ps.ammo[WP_PLASMAGUN] = 200;
+		client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
+		client->ps.ammo[WP_RAILGUN] = 50;
+		ent->health = client->ps.stats[STAT_HEALTH] = 100;
+		client->ps.stats[STAT_ARMOR] = 100;
+	}
 
 	G_SetOrigin( ent, spawn_origin );
 	VectorCopy( spawn_origin, client->ps.origin );
@@ -1208,7 +1611,6 @@ void ClientSpawn(gentity_t *ent) {
 		// force the base weapon up
 		client->ps.weapon = WP_MACHINEGUN;
 		client->ps.weaponstate = WEAPON_READY;
-
 	}
 
 	// don't allow full run speed for a bit
@@ -1216,7 +1618,9 @@ void ClientSpawn(gentity_t *ent) {
 	client->ps.pm_time = 100;
 
 	client->respawnTime = level.time;
-	client->inactivityTime = level.time + g_inactivity.integer * 1000;
+	if ( !client->inactivityTime ) {
+		client->inactivityTime = level.time + g_inactivity.integer * 1000;
+	}
 	client->latched_buttons = 0;
 
 	// set default animations
@@ -1231,13 +1635,29 @@ void ClientSpawn(gentity_t *ent) {
 
 		// select the highest weapon number available, after any
 		// spawn given items have fired
-		client->ps.weapon = 1;
+		client->ps.weapon = WP_GAUNTLET;
 		for ( i = WP_NUM_WEAPONS - 1 ; i > 0 ; i-- ) {
+			if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && i == WP_GRAPPLING_HOOK ) {
+				continue;
+			}
 			if ( client->ps.stats[STAT_WEAPONS] & ( 1 << i ) ) {
 				client->ps.weapon = i;
 				break;
 			}
 		}
+	}
+
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		client->ps.weapon = WP_ROCKET_LAUNCHER;
+	}
+	if ( g_gametype.integer == GT_PORTAL && p_miniGame.integer == 0 && ent->inMinigame == 1 ) {
+		client->ps.weapon = WP_GAUNTLET;
+	}
+	if ( g_gametype.integer == GT_PORTAL && p_miniGame.integer == 2 && ent->inMinigame == 1 ) {
+		client->ps.weapon = WP_RAILGUN;
+	}
+	if ( g_gametype.integer == GT_CCTF && g_instagib.integer ) {
+		client->ps.weapon = WP_RAILGUN;
 	}
 
 	// run a client frame to drop exactly to the floor,
@@ -1287,12 +1707,27 @@ void ClientDisconnect( int clientNum ) {
 		return;
 	}
 
-	// stop any following clients
+	if ( g_gametype.integer == GT_PORTAL ) {
+		G_PortalRemoveVote( ent->votedPortal, -1 );
+		ent->votedPortal = 0;
+		if ( ent->votedGametype > 0 ) {
+			G_PortalRemoveVote( ent->votedGametype, -1 );
+			ent->votedGametype = -1;
+		}
+		ent->inMinigame = 0;
+	}
+
+	// stop or cycle any following clients
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		if ( level.clients[i].sess.sessionTeam == TEAM_SPECTATOR
 			&& level.clients[i].sess.spectatorState == SPECTATOR_FOLLOW
 			&& level.clients[i].sess.spectatorClient == clientNum ) {
-			StopFollowing( &g_entities[i] );
+			if ( ( g_matchMode.integer && level.clients[i].sess.coachTeam ) ||
+				g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+				Cmd_FollowCycle_f( &g_entities[i], 1 );
+			} else {
+				StopFollowing( &g_entities[i] );
+			}
 		}
 	}
 
@@ -1304,14 +1739,12 @@ void ClientDisconnect( int clientNum ) {
 
 		// They don't get to take powerups with them!
 		// Especially important for stuff like CTF flags
-		TossClientItems( ent );
-#ifdef MISSIONPACK
-		TossClientPersistantPowerups( ent );
-		if( g_gametype.integer == GT_HARVESTER ) {
-			TossClientCubes( ent );
+		if ( g_gametype.integer != GT_PORTAL || ent->inMinigame != 1 ) {
+			TossClientItems( ent );
 		}
-#endif
-
+		if ( g_gametype.integer == GT_PORTAL && ent->inMinigame == 1 && p_miniGame.integer == 0 ) {
+			TossClientItems( ent );
+		}
 	}
 
 	G_LogPrintf( "ClientDisconnect: %i\n", clientNum );
@@ -1339,6 +1772,6 @@ void ClientDisconnect( int clientNum ) {
 	if ( ent->r.svFlags & SVF_BOT ) {
 		BotAIShutdownClient( clientNum, qfalse );
 	}
+
+	level.scoreDirty = qtrue;
 }
-
-
