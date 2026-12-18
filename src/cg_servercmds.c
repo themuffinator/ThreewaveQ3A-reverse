@@ -1110,8 +1110,6 @@ CG_VoiceChatListForClient
 */
 voiceChatList_t *CG_VoiceChatListForClient( int clientNum ) {
 	clientInfo_t *ci;
-	int voiceChatNum, i, j, k, gender;
-	char filename[MAX_QPATH], headModelName[MAX_QPATH];
 
 	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
 		clientNum = 0;
@@ -1127,82 +1125,6 @@ voiceChatList_t *CG_VoiceChatListForClient( int clientNum ) {
 	}
 
 	return &voiceChatLists[ ci->gender ];
-
-	for ( k = 0; k < 2; k++ ) {
-		if ( k == 0 ) {
-			if (ci->headModelName[0] == '*') {
-				Com_sprintf( headModelName, sizeof(headModelName), "%s/%s", ci->headModelName+1, ci->headSkinName );
-			}
-			else {
-				Com_sprintf( headModelName, sizeof(headModelName), "%s/%s", ci->headModelName, ci->headSkinName );
-			}
-		}
-		else {
-			if (ci->headModelName[0] == '*') {
-				Com_sprintf( headModelName, sizeof(headModelName), "%s", ci->headModelName+1 );
-			}
-			else {
-				Com_sprintf( headModelName, sizeof(headModelName), "%s", ci->headModelName );
-			}
-		}
-		// find the voice file for the head model the client uses
-		for ( i = 0; i < MAX_HEADMODELS; i++ ) {
-			if (!Q_stricmp(headModelVoiceChat[i].headmodel, headModelName)) {
-				break;
-			}
-		}
-		if (i < MAX_HEADMODELS) {
-			return &voiceChatLists[headModelVoiceChat[i].voiceChatNum];
-		}
-		// find a <headmodelname>.vc file
-		for ( i = 0; i < MAX_HEADMODELS; i++ ) {
-			if (!strlen(headModelVoiceChat[i].headmodel)) {
-				Com_sprintf(filename, sizeof(filename), "scripts/%s.vc", headModelName);
-				voiceChatNum = CG_HeadModelVoiceChats(filename);
-				if (voiceChatNum == -1)
-					break;
-				Com_sprintf(headModelVoiceChat[i].headmodel, sizeof ( headModelVoiceChat[i].headmodel ),
-							"%s", headModelName);
-				headModelVoiceChat[i].voiceChatNum = voiceChatNum;
-				return &voiceChatLists[headModelVoiceChat[i].voiceChatNum];
-			}
-		}
-	}
-	gender = ci->gender;
-	for (k = 0; k < 2; k++) {
-		// just pick the first with the right gender
-		for ( i = 0; i < MAX_VOICEFILES; i++ ) {
-			if (strlen(voiceChatLists[i].name)) {
-				if (voiceChatLists[i].gender == gender) {
-					// store this head model with voice chat for future reference
-					for ( j = 0; j < MAX_HEADMODELS; j++ ) {
-						if (!strlen(headModelVoiceChat[j].headmodel)) {
-							Com_sprintf(headModelVoiceChat[j].headmodel, sizeof ( headModelVoiceChat[j].headmodel ),
-									"%s", headModelName);
-							headModelVoiceChat[j].voiceChatNum = i;
-							break;
-						}
-					}
-					return &voiceChatLists[i];
-				}
-			}
-		}
-		// fall back to male gender because we don't have neuter in the mission pack
-		if (gender == GENDER_MALE)
-			break;
-		gender = GENDER_MALE;
-	}
-	// store this head model with voice chat for future reference
-	for ( j = 0; j < MAX_HEADMODELS; j++ ) {
-		if (!strlen(headModelVoiceChat[j].headmodel)) {
-			Com_sprintf(headModelVoiceChat[j].headmodel, sizeof ( headModelVoiceChat[j].headmodel ),
-					"%s", headModelName);
-			headModelVoiceChat[j].voiceChatNum = 0;
-			break;
-		}
-	}
-	// just return the first voice chat list
-	return &voiceChatLists[0];
 }
 
 #define MAX_VOICECHATBUFFER		32
@@ -1475,9 +1397,7 @@ static void CG_ServerCommand( void ) {
 		if ( !cg.demoPlayback ) {
 			int forced = atoi( CG_Argv( 1 ) );
 			if ( cg_autoScreenshot.integer || forced ) {
-				char shotName[MAX_QPATH];
-				CG_BuildDemoName( shotName, sizeof( shotName ) );
-				trap_SendConsoleCommand( va( "screenshotJPEG %s\n", shotName ) );
+				trap_SendConsoleCommand( va( "screenshotJPEG %s\n", CG_BuildDemoName() ) );
 			}
 		}
 		return;
@@ -1515,9 +1435,15 @@ static void CG_ServerCommand( void ) {
 		return;
 	}
 
-  if ( Q_stricmp (cmd, "remapShader") == 0 ) {
-		if (trap_Argc() == 4) {
-			trap_R_RemapShader(CG_Argv(1), CG_Argv(2), CG_Argv(3));
+	if ( Q_stricmpn( cmd, "remapShader", 11 ) == 0 ) {
+		if ( trap_Argc() == 4 ) {
+			char shader1[MAX_QPATH];
+			char shader2[MAX_QPATH];
+
+			Q_strncpyz( shader1, CG_Argv( 1 ), sizeof( shader1 ) );
+			Q_strncpyz( shader2, CG_Argv( 2 ), sizeof( shader2 ) );
+			trap_R_RemapShader( shader1, shader2, CG_Argv( 3 ) );
+			return;
 		}
 	}
 

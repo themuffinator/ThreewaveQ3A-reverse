@@ -1045,18 +1045,20 @@ static void CG_RegisterGraphics( void ) {
 
 	cgs.media.deferShader = trap_R_RegisterShaderNoMip( "gfx/2d/defer.tga" );
 
-	cgs.media.scoreboardName = trap_R_RegisterShaderNoMip( "menu/tab/name.tga" );
-	cgs.media.scoreboardPing = trap_R_RegisterShaderNoMip( "menu/tab/ping.tga" );
-	cgs.media.scoreboardScore = trap_R_RegisterShaderNoMip( "menu/tab/score.tga" );
-	cgs.media.scoreboardTime = trap_R_RegisterShaderNoMip( "menu/tab/time.tga" );
-	cgs.media.scoreboardRedTop = trap_R_RegisterShaderNoMip( "scoreboard/redTop" );
-	cgs.media.scoreboardBlueTop = trap_R_RegisterShaderNoMip( "scoreboard/blueTop" );
-	cgs.media.scoreboardWhiteTop = trap_R_RegisterShaderNoMip( "scoreboard/whiteTop" );
-	cgs.media.scoreboardRedBg = trap_R_RegisterShaderNoMip( "scoreboard/redBg" );
-	cgs.media.scoreboardBlueBg = trap_R_RegisterShaderNoMip( "scoreboard/blueBg" );
-	cgs.media.scoreboardWhiteBg = trap_R_RegisterShaderNoMip( "scoreboard/whiteBg" );
-	cgs.media.scoreboardReady = trap_R_RegisterShaderNoMip( "scoreboard/readypic" );
-	cgs.media.scoreboardSkull = trap_R_RegisterShaderNoMip( "gfx/scoreboard/skull.tga" );
+	if ( cgs.gametype < GT_TEAM || cgs.gametype == GT_PORTAL ) {
+		cgs.media.scoreboardWhiteBg = trap_R_RegisterShader( "scoreboard/whiteBg" );
+		cgs.media.scoreboardWhiteTop = trap_R_RegisterShaderNoMip( "scoreboard/whiteTop" );
+		cgs.media.scoreboardReady = trap_R_RegisterShaderNoMip( "scoreboard/readypic" );
+	} else {
+		cgs.media.scoreboardRedBg = trap_R_RegisterShader( "scoreboard/redBg" );
+		cgs.media.scoreboardBlueBg = trap_R_RegisterShader( "scoreboard/blueBg" );
+		cgs.media.scoreboardRedTop = trap_R_RegisterShaderNoMip( "scoreboard/redTop" );
+		cgs.media.scoreboardBlueTop = trap_R_RegisterShaderNoMip( "scoreboard/blueTop" );
+		cgs.media.scoreboardReady = trap_R_RegisterShaderNoMip( "scoreboard/readypic" );
+	}
+	if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
+		cgs.media.scoreboardSkull = trap_R_RegisterShaderNoMip( "gfx/scoreboard/skull.tga" );
+	}
 
 	cgs.media.smokePuffShader = trap_R_RegisterShader( "smokePuff" );
 	cgs.media.smokePuffRageProShader = trap_R_RegisterShader( "smokePuffRagePro" );
@@ -1107,30 +1109,30 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.battleWeaponShader = trap_R_RegisterShader("powerups/battleWeapon" );
 	cgs.media.invisShader = trap_R_RegisterShader("powerups/invisibility" );
 	cgs.media.regenShader = trap_R_RegisterShader("powerups/regen" );
-	cgs.media.runeShader[PW_STRENGTH] = trap_R_RegisterShader("runes/str" );
-	cgs.media.runeShader[PW_RESISTANCE] = trap_R_RegisterShader("runes/res" );
-	cgs.media.runeShader[PW_HASTE_RUNE] = trap_R_RegisterShader("runes/hst" );
-	cgs.media.runeShader[PW_REGEN_RUNE] = trap_R_RegisterShader("runes/reg" );
-	cgs.media.runeShader[PW_VAMPIRE] = trap_R_RegisterShader("runes/vmp" );
-	cgs.media.runeShader[PW_GRAPPLE_RUNE] = trap_R_RegisterShader("runes/grp" );
-	cgs.media.runeWeaponShader[PW_STRENGTH] = trap_R_RegisterShader("runes/strW" );
-	cgs.media.runeWeaponShader[PW_RESISTANCE] = trap_R_RegisterShader("runes/resW" );
-	cgs.media.runeWeaponShader[PW_HASTE_RUNE] = trap_R_RegisterShader("runes/hstW" );
-	cgs.media.runeWeaponShader[PW_REGEN_RUNE] = trap_R_RegisterShader("runes/regW" );
-	cgs.media.runeWeaponShader[PW_VAMPIRE] = trap_R_RegisterShader("runes/vmpW" );
-	cgs.media.runeWeaponShader[PW_GRAPPLE_RUNE] = trap_R_RegisterShader("runes/grpW" );
+	if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
+		cgs.media.runeShader[PW_STRENGTH] = trap_R_RegisterShader("runes/str" );
+		cgs.media.runeShader[PW_RESISTANCE] = trap_R_RegisterShader("runes/res" );
+		cgs.media.runeShader[PW_HASTE_RUNE] = trap_R_RegisterShader("runes/hst" );
+		cgs.media.runeShader[PW_REGEN_RUNE] = trap_R_RegisterShader("runes/reg" );
+		cgs.media.runeShader[PW_VAMPIRE] = trap_R_RegisterShader("runes/vmp" );
+		cgs.media.runeShader[PW_GRAPPLE_RUNE] = trap_R_RegisterShader("runes/grp" );
+		cgs.media.runeWeaponShader[PW_STRENGTH] = trap_R_RegisterShader("runes/strW" );
+		cgs.media.runeWeaponShader[PW_RESISTANCE] = trap_R_RegisterShader("runes/resW" );
+		cgs.media.runeWeaponShader[PW_HASTE_RUNE] = trap_R_RegisterShader("runes/hstW" );
+		cgs.media.runeWeaponShader[PW_REGEN_RUNE] = trap_R_RegisterShader("runes/regW" );
+		cgs.media.runeWeaponShader[PW_VAMPIRE] = trap_R_RegisterShader("runes/vmpW" );
+		cgs.media.runeWeaponShader[PW_GRAPPLE_RUNE] = trap_R_RegisterShader("runes/grpW" );
+	}
 	cgs.media.hastePuffShader = trap_R_RegisterShader("hasteSmokePuff" );
 
 #ifdef MISSIONPACK
 	if ( BG_IsFlagGametype( cgs.gametype ) || cgs.gametype == GT_HARVESTER || cg_buildScript.integer ) {
-#else
-	if ( BG_IsFlagGametype( cgs.gametype ) || cg_buildScript.integer ) {
-#endif
 		cgs.media.redCubeModel = trap_R_RegisterModel( "models/powerups/orb/r_orb.md3" );
 		cgs.media.blueCubeModel = trap_R_RegisterModel( "models/powerups/orb/b_orb.md3" );
 		cgs.media.redCubeIcon = trap_R_RegisterShader( "icons/skull_red" );
 		cgs.media.blueCubeIcon = trap_R_RegisterShader( "icons/skull_blue" );
 	}
+#endif
 
 #ifdef MISSIONPACK
 	if ( BG_IsFlagGametype( cgs.gametype ) || cgs.gametype == GT_HARVESTER || cg_buildScript.integer ) {
@@ -1197,8 +1199,12 @@ static void CG_RegisterGraphics( void ) {
 
 	cgs.media.armorModel = trap_R_RegisterModel( "models/powerups/armor/armor_yel.md3" );
 	cgs.media.armorIcon  = trap_R_RegisterShaderNoMip( "icons/iconr_yellow" );
-	cgs.media.quadRedWeaponShader = trap_R_RegisterShader( "powerups/quadRedWeapon" );
-	cgs.media.whiteFlagModel = trap_R_RegisterModel( "models/flags/w_flag.md3" );
+	if ( cgs.gametype >= GT_TEAM ) {
+		cgs.media.quadRedWeaponShader = trap_R_RegisterShader( "powerups/quadRedWeapon" );
+	}
+	if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_1FCTF ) {
+		cgs.media.whiteFlagModel = trap_R_RegisterModel( "models/flags/w_flag.md3" );
+	}
 
 	cgs.media.machinegunBrassModel = trap_R_RegisterModel( "models/weapons2/shells/m_shell.md3" );
 	cgs.media.shotgunBrassModel = trap_R_RegisterModel( "models/weapons2/shells/s_shell.md3" );
@@ -1242,10 +1248,10 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.invulnerabilityJuicedModel = trap_R_RegisterModel( "models/powerups/shield/juicer.md3" );
 	cgs.media.medkitUsageModel = trap_R_RegisterModel( "models/powerups/regen.md3" );
 	cgs.media.heartShader = trap_R_RegisterShaderNoMip( "ui/assets/statusbar/selectedhealth.tga" );
+	cgs.media.invulnerabilityPowerupModel = trap_R_RegisterModel( "models/powerups/shield/shield.md3" );
 
 #endif
 
-	cgs.media.invulnerabilityPowerupModel = trap_R_RegisterModel( "models/powerups/shield/shield.md3" );
 	cgs.media.medalImpressive = trap_R_RegisterShaderNoMip( "medal_impressive" );
 	cgs.media.medalExcellent = trap_R_RegisterShaderNoMip( "medal_excellent" );
 	cgs.media.medalGauntlet = trap_R_RegisterShaderNoMip( "medal_gauntlet" );
@@ -1264,12 +1270,11 @@ static void CG_RegisterGraphics( void ) {
 	for ( i = 1 ; i < bg_numItems ; i++ ) {
 		if ( items[ i ] == '1' || cg_buildScript.integer ) {
 			CG_LoadGraphicsStep();
-			CG_LoadingItem( i );
 			CG_RegisterItemVisuals( i );
 		}
 	}
 
-	if ( cgs.gametype == GT_ARENA ) {
+	if ( cgs.gametype == GT_PORTAL ) {
 		CG_RegisterWeapon( WP_RAILGUN );
 		CG_RegisterWeapon( WP_SHOTGUN );
 	}
@@ -1355,17 +1360,21 @@ static void CG_RegisterGraphics( void ) {
 
 #endif
 	// Threewave graphics assets
-	cgs.media.fistRedShader = trap_R_RegisterShaderNoMip( "gfx/status/fist_red.tga" );
-	cgs.media.fistBlueShader = trap_R_RegisterShaderNoMip( "gfx/status/fist_blue.tga" );
-	cgs.media.defenseRedShader = trap_R_RegisterShaderNoMip( "gfx/defenseR.tga" );
-	cgs.media.defenseBlueShader = trap_R_RegisterShaderNoMip( "gfx/defenseB.tga" );
+	if ( cgs.gametype == GT_CTFS ) {
+		cgs.media.fistRedShader = trap_R_RegisterShaderNoMip( "gfx/status/fist_red.tga" );
+		cgs.media.fistBlueShader = trap_R_RegisterShaderNoMip( "gfx/status/fist_blue.tga" );
+		cgs.media.defenseRedShader = trap_R_RegisterShaderNoMip( "gfx/defenseR.tga" );
+		cgs.media.defenseBlueShader = trap_R_RegisterShaderNoMip( "gfx/defenseB.tga" );
+	}
 	cgs.media.clockShader = trap_R_RegisterShaderNoMip( "gfx/clock.tga" );
 	cgs.media.teamRedShader = trap_R_RegisterShaderNoMip( "gfx/status/team_red.tga" );
 	cgs.media.teamBlueShader = trap_R_RegisterShaderNoMip( "gfx/status/team_blue.tga" );
-	cgs.media.greenArmorModel = trap_R_RegisterModel( "models/powerups/armor/armor_green.md3" );
-	cgs.media.greenArmorIcon = trap_R_RegisterShaderNoMip( "icons/greenarmoricon" );
-	cgs.media.redArmorModel = trap_R_RegisterModel( "models/powerups/armor/armor_red.md3" );
-	cgs.media.redArmorIcon = trap_R_RegisterShaderNoMip( "icons/iconr_red" );
+	if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
+		cgs.media.greenArmorModel = trap_R_RegisterModel( "models/powerups/armor/armor_green.md3" );
+		cgs.media.greenArmorIcon = trap_R_RegisterShaderNoMip( "icons/greenarmoricon" );
+		cgs.media.redArmorModel = trap_R_RegisterModel( "models/powerups/armor/armor_red.md3" );
+		cgs.media.redArmorIcon = trap_R_RegisterShaderNoMip( "icons/iconr_red" );
+	}
 	cgs.media.goldFlareShader = trap_R_RegisterShaderNoMip( "models/special/gold_flare" );
 	cgs.media.runeTrailShader = trap_R_RegisterShaderNoMip( "effects/runetrail" );
 	if ( cgs.gametype < GT_TEAM || cgs.gametype == GT_PORTAL ) {

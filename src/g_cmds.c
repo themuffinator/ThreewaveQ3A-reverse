@@ -1085,13 +1085,6 @@ void Cmd_Kill_f( gentity_t *ent ) {
 	player_die( ent, ent, ent, 100000, MOD_SUICIDE );
 }
 
-void G_AutoRadioEvent( gentity_t *ent, const char *cmd ) {
-	if ( !ent || !ent->client || !ent->client->pers.autoradio ) {
-		return;
-	}
-	trap_SendServerCommand( ent - g_entities, cmd );
-}
-
 /*
 =================
 Cmd_Drop_f (fn#687)
@@ -3100,8 +3093,8 @@ void G_ToggleMatchMode( void ) {
 		level.warmupTime = -1;
 		trap_SetConfigstring( CS_WARMUP, va( "%i", level.warmupTime ) );
 		trap_SendServerCommand( -1, "print \"^2Admin: Matchmode is now ^3ON^2.\n\"" );
-		level.paused = qfalse;
-		level.pauseTime = 0;
+		level.lastMatchScoreboardTime = 0;
+		level.matchReadyDone = qfalse;
 		trap_Cvar_Set( "g_lockedTeams", "0" );
 		trap_Cvar_Set( "g_coaching", "0" );
 		trap_SendConsoleCommand( EXEC_APPEND, "map_restart 0\n" );
@@ -3292,6 +3285,8 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 			} else {
 				trap_SendServerCommand( clientNum, "print \"^2Admin: Bad value.\n\"" );
 			}
+		} else {
+			Cmd_AdminClients_f( clientNum );
 		}
 		return;
 	}
@@ -3304,7 +3299,7 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 				trap_Cvar_VariableStringBuffer( va( "ip%i", targetNum ), ipBuf, sizeof( ipBuf ) );
 				if ( ipBuf[0] && G_CmdIsDigit( ipBuf[0] ) ) {
 					trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", ipBuf ) );
-					G_Printf( "%s has been banned.\n", ipBuf );
+					G_Printf( "%s has been banned.\n", arg1 );
 					trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", targetCl->pers.netname ) );
 				} else {
 					trap_SendServerCommand( clientNum, "print \"^2Admin: Client doesnt have valid IP.\n\"" );
@@ -3321,20 +3316,26 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 		if ( trap_Argc() > 1 ) {
 			trap_Argv( 1, arg1, sizeof( arg1 ) );
 			val = atoi( arg1 );
-			if ( val >= 0 && val < level.maxclients && level.clients[val].pers.connected == CON_CONNECTED ) {
-				trap_Cvar_VariableStringBuffer( va( "ip%i", val ), ipBuf, sizeof( ipBuf ) );
-				if ( ipBuf[0] && G_CmdIsDigit( ipBuf[0] ) ) {
-					trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", ipBuf ) );
-					G_Printf( "%s has been banned.\n", ipBuf );
-					trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d\n", val ) );
+			if ( val >= 0 && val < level.maxclients ) {
+				if ( level.clients[val].pers.connected == CON_CONNECTED ) {
+					trap_Cvar_VariableStringBuffer( va( "ip%i", val ), ipBuf, sizeof( ipBuf ) );
+					if ( ipBuf[0] && G_CmdIsDigit( ipBuf[0] ) ) {
+						trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", ipBuf ) );
+						G_Printf( "%s has been banned.\n", arg1 );
+						trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d\n", val ) );
+					} else {
+						trap_SendServerCommand( clientNum, "print \"^2Admin: Client doesnt have valid IP.\n\"" );
+					}
 				} else {
-					trap_SendServerCommand( clientNum, "print \"^2Admin: Client doesnt have valid IP.\n\"" );
+					trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client #%s.\n\"", arg1 ) );
 				}
 			} else {
-				trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client #%s.\n\"", arg1 ) );
+				trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_clientban <client_num>.\n\"" );
+				Cmd_AdminClients_f( clientNum );
 			}
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_clientban <client_num>.\n\"" );
+			Cmd_AdminClients_f( clientNum );
 		}
 		return;
 	}
@@ -3374,14 +3375,14 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 		if ( trap_Argc() > 1 ) {
 			char nextBuf[MAX_STRING_CHARS];
 			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			if ( g_gametype.integer == GT_PORTAL ) {
+			if ( g_gametype.integer == GT_PORTAL && p_defaultGametype.integer >= 0 ) {
 				trap_SendConsoleCommand( EXEC_APPEND, va( "g_gametype %i\n", p_defaultGametype.integer ) );
 			}
 			trap_Cvar_VariableStringBuffer( "nextmap", nextBuf, sizeof( nextBuf ) );
-			if ( p_enablePortal.integer == 1 ) {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap vstr gotoportal\n", arg1 ) );
-			} else if ( nextBuf[0] ) {
+			if ( nextBuf[0] ) {
 				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap \"%s\"\n", arg1, nextBuf ) );
+			} else if ( g_gametype.integer == GT_PORTAL && p_enablePortal.integer == 2 ) {
+				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap vstr gotoportal\n", arg1 ) );
 			} else {
 				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s\n", arg1 ) );
 			}
@@ -3392,31 +3393,32 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 	}
 	if ( !Q_stricmp( cmd, "adm_restart" ) ) {
 		trap_SendConsoleCommand( EXEC_APPEND, "map_restart 0\n" );
+		level.restarted = qtrue;
 		return;
 	}
 	if ( !Q_stricmp( cmd, "adm_ready" ) ) {
 		int i;
 		for ( i = 0; i < level.maxclients; i++ ) {
-			if ( level.clients[i].pers.connected == CON_CONNECTED ) {
-				level.clients[i].ready = qtrue;
-				level.clients[i].readyToExit = qtrue;
+			if ( g_entities[i].client != NULL ) {
+				g_entities[i].client->ready = qtrue;
 			}
 		}
 		return;
 	}
 	if ( !Q_stricmp( cmd, "adm_forceteam" ) ) {
-		if ( trap_Argc() < 3 ) {
+		char teamArg[8];
+		if ( trap_Argc() != 3 ) {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage:adm_forceteam <clientnum> <team>\n\"" );
 			return;
 		}
 		trap_Argv( 1, arg1, sizeof( arg1 ) );
-		trap_Argv( 2, arg2, sizeof( arg2 ) );
+		trap_Argv( 2, teamArg, sizeof( teamArg ) );
 		val = atoi( arg1 );
-		if ( val < 0 || val >= level.maxclients || level.clients[val].pers.connected != CON_CONNECTED ) {
+		if ( val < 0 || val >= MAX_CLIENTS || !g_entities[val].client ) {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client %d\n\"", val ) );
 			return;
 		}
-		SetTeam( &g_entities[val], arg2 );
+		SetTeam( &g_entities[val], teamArg );
 		return;
 	}
 	if ( !Q_stricmp( cmd, "adm_screenshot" ) ) {

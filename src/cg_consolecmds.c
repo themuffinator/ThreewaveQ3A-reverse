@@ -83,8 +83,6 @@ static void CG_Viewpos_f (void) {
 		(int)cg.refdefViewAngles[YAW]);
 }
 
-#define REPORTITEM_MAX_DIST 256.0f
-
 void CG_ExecuteEventCommand( const char *eventName ) {
 	char buffer[256];
 
@@ -152,14 +150,12 @@ static void CG_Radio_f( void ) {
 }
 
 static void CG_RadioIgnore_f( void ) {
+	char buf[8];
 	int clientNum;
 
-	if ( trap_Argc() < 2 ) {
-		return;
-	}
-
-	clientNum = atoi( CG_Argv( 1 ) );
-	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+	trap_Args( buf, sizeof( buf ) );
+	clientNum = atoi( buf );
+	if ( clientNum < 0 || clientNum >= cgs.maxclients ) {
 		return;
 	}
 
@@ -167,14 +163,12 @@ static void CG_RadioIgnore_f( void ) {
 }
 
 static void CG_RadioUnignore_f( void ) {
+	char buf[8];
 	int clientNum;
 
-	if ( trap_Argc() < 2 ) {
-		return;
-	}
-
-	clientNum = atoi( CG_Argv( 1 ) );
-	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+	trap_Args( buf, sizeof( buf ) );
+	clientNum = atoi( buf );
+	if ( clientNum < 0 || clientNum >= cgs.maxclients ) {
 		return;
 	}
 
@@ -186,13 +180,9 @@ static void CG_RadioIgnoreList_f( void ) {
 
 	CG_Printf( "Radio ignore list:\n" );
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
-		if ( !cg.radioIgnore[i] ) {
-			continue;
+		if ( cg.radioIgnore[i] ) {
+			CG_Printf( "(%i) %s\n", i, cgs.clientinfo[i].cleanName );
 		}
-		if ( !cgs.clientinfo[i].infoValid ) {
-			continue;
-		}
-		CG_Printf( "(%i) %s\n", i, cgs.clientinfo[i].name );
 	}
 }
 
@@ -206,154 +196,107 @@ static void CG_RadioUnignoreAll_f( void ) {
 
 static void CG_ReportItem_f( void ) {
 	int i;
-	float bestDistSq;
-	int bestIndex;
-	vec3_t delta;
+	float bestDist = 1000000.0f;
+	gitem_t *bestItem = NULL;
 
-	if ( !cg.snap ) {
-		return;
-	}
-	if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR ) {
-		return;
-	}
-
-	bestDistSq = REPORTITEM_MAX_DIST * REPORTITEM_MAX_DIST;
-	bestIndex = -1;
-
-	for ( i = 0; i < MAX_GENTITIES; i++ ) {
-		centity_t *cent = &cg_entities[i];
+	for ( i = 0; i < cg.snap->numEntities; i++ ) {
+		centity_t *cent = &cg_entities[cg.snap->entities[i].number];
 		entityState_t *es = &cent->currentState;
+		gitem_t *item;
+		trace_t tr;
+		float dist;
 
 		if ( es->eType != ET_ITEM ) {
 			continue;
 		}
-		if ( !es->modelindex || ( es->eFlags & EF_NODRAW ) ) {
-			continue;
-		}
-		if ( es->modelindex < 1 || es->modelindex >= bg_numItems ) {
+		item = &bg_itemlist[es->modelindex];
+		if ( !( ( item->giType == IT_HEALTH && item->quantity > 40 ) ||
+				( item->giType == IT_ARMOR && item->quantity > 20 ) ||
+				item->giType == IT_WEAPON ||
+				item->giType == IT_AMMO ||
+				item->giType == IT_HOLDABLE ||
+				item->giType == IT_POWERUP ) ) {
 			continue;
 		}
 
-		VectorSubtract( cent->lerpOrigin, cg.predictedPlayerState.origin, delta );
-		{
-			float distSq = VectorLengthSquared( delta );
-			if ( distSq < bestDistSq ) {
-				bestDistSq = distSq;
-				bestIndex = i;
-			}
+		CG_Trace( &tr, cg.refdef.vieworg, NULL, NULL, cent->lerpOrigin, -1, CONTENTS_SOLID );
+		if ( tr.fraction != 1.0f ) {
+			continue;
+		}
+
+		dist = Distance( cg.refdef.vieworg, cent->lerpOrigin );
+		if ( dist < bestDist ) {
+			bestDist = dist;
+			bestItem = item;
 		}
 	}
 
-	if ( bestIndex == -1 ) {
+	if ( !bestItem ) {
 		return;
 	}
 
-	{
-		centity_t *cent = &cg_entities[bestIndex];
-		gitem_t *item = &bg_itemlist[cent->currentState.modelindex];
-		const char *itemName = item->pickup_name;
-		const char *eventName;
-
-		if ( !itemName || !itemName[0] ) {
-			itemName = item->classname;
-		}
-		if ( !itemName ) {
-			itemName = "item";
-		}
-
-		if ( item->giType == IT_HEALTH && !Q_stricmp( item->classname, "item_health_mega" ) ) {
-			eventName = "event_megaavail";
-		} else if ( item->giType == IT_ARMOR ) {
-			eventName = "event_armoravail";
-		} else if ( item->giType == IT_PERSISTANT_POWERUP ) {
-			eventName = "event_runeavail";
-		} else {
-			eventName = "event_itemavail";
-		}
-
-		CG_ExecuteEventItemCommand( eventName, itemName );
+	if ( !Q_stricmp( bestItem->classname, "item_health_mega" ) ) {
+		CG_ExecuteEventItemCommand( "event_megaavail", bestItem->pickup_name );
+	} else if ( bestItem->giType == IT_ARMOR && bestItem->quantity > 10 ) {
+		CG_ExecuteEventItemCommand( "event_armoravail", bestItem->pickup_name );
+	} else if ( bestItem->giType == IT_POWERUP &&
+				( bestItem->giTag == PW_STRENGTH || bestItem->giTag == PW_RESISTANCE ||
+				  bestItem->giTag == PW_HASTE_RUNE || bestItem->giTag == PW_REGEN_RUNE ||
+				  bestItem->giTag == PW_VAMPIRE || bestItem->giTag == PW_GRAPPLE_RUNE ) ) {
+		CG_ExecuteEventItemCommand( "event_runeavail", bestItem->pickup_name );
+	} else {
+		CG_ExecuteEventItemCommand( "event_itemavail", bestItem->pickup_name );
 	}
 }
 
-static void CG_CleanDemoComponent( const char *in, char *out, int outSize ) {
-	char temp[MAX_QPATH];
-	int len;
-	int i;
-
-	if ( !in ) {
-		in = "";
-	}
-
-	Q_strncpyz( temp, in, sizeof( temp ) );
-	Q_CleanStr( temp );
-
-	len = 0;
-	for ( i = 0; temp[i] && len < outSize - 1; i++ ) {
-		unsigned char c = (unsigned char)temp[i];
-
-		if ( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) || c == '-' || c == '_' ) {
-			out[len++] = (char)c;
-		} else {
-			out[len++] = '_';
-		}
-	}
-	out[len] = '\0';
-
-	if ( !out[0] ) {
-		Q_strncpyz( out, "unknown", outSize );
-	}
-}
-
-void CG_BuildDemoName( char *name, int nameSize ) {
+char *CG_BuildDemoName( void ) {
+	char name1[64];
+	char name2[64];
+	char *p;
 	qtime_t tm;
-	const char *mapPath;
-	const char *mapBase;
-	char mapName[MAX_QPATH];
-	char gameType[MAX_QPATH];
-	char playerName[MAX_QPATH];
 
-	mapPath = cgs.mapname[0] ? cgs.mapname : "";
-	mapBase = COM_SkipPath( (char *)mapPath );
-	if ( mapBase[0] ) {
-		COM_StripExtension( mapBase, mapName );
-	} else {
-		Q_strncpyz( mapName, "unknown", sizeof( mapName ) );
+	strncpy( name1, cgs.clientinfo[cg.clientNum].name, 64 );
+	name1[63] = '\0';
+	Q_CleanStr( name1 );
+	for ( p = name1; *p; p++ ) {
+		if ( !Q_isalpha( *p ) && ( *p < '0' || *p > '9' ) ) {
+			*p = '_';
+		}
 	}
 
-	CG_CleanDemoComponent( CG_GametypeShortName( cgs.gametype ), gameType, sizeof( gameType ) );
-	CG_CleanDemoComponent( mapName, mapName, sizeof( mapName ) );
-	if ( cg.snap ) {
-		CG_CleanDemoComponent( cgs.clientinfo[cg.snap->ps.clientNum].name, playerName, sizeof( playerName ) );
-	} else {
-		CG_CleanDemoComponent( cgs.clientinfo[cg.clientNum].name, playerName, sizeof( playerName ) );
+	strncpy( name2, cgs.clientinfo[cg.snap->ps.clientNum].name, 64 );
+	name2[63] = '\0';
+	Q_CleanStr( name2 );
+	for ( p = name2; *p; p++ ) {
+		if ( !Q_isalpha( *p ) && ( *p < '0' || *p > '9' ) ) {
+			*p = '_';
+		}
 	}
 
 	trap_RealTime( &tm );
-	Com_sprintf( name, nameSize, "%s-%s-(%s)%i.%i.%i-%i.%i.%i",
-		gameType, mapName, playerName,
+	return va( "%s-%s-(%s)%i.%i.%i-%i.%i.%i",
+		name1, CG_GametypeShortName( cgs.gametype ), name2,
 		tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
 		tm.tm_hour, tm.tm_min, tm.tm_sec );
 }
 
 static void CG_StartRecording_f( void ) {
-	char demoName[MAX_QPATH];
-
-	if ( !cg.snap ) {
+	if ( cgs.recordingDemo ) {
 		return;
 	}
-
-	CG_BuildDemoName( demoName, sizeof( demoName ) );
-	trap_SendConsoleCommand( va( "stoprecord; g_synchronousClients 1; wait; record %s; wait; g_synchronousClients 0;\n", demoName ) );
+	cgs.recordingDemo = qtrue;
+	trap_SendConsoleCommand( va( "stoprecord; g_synchronousClients 1; wait; record %s; wait; g_synchronousClients 0;\n", CG_BuildDemoName() ) );
 }
 
 static void CG_StopRecording_f( void ) {
 	trap_SendConsoleCommand( "stoprecord;\n" );
+	cgs.recordingDemo = qfalse;
 }
 
 static void CG_FireWeapon_f( void ) {
-	int i;
+	int i = 1;
 	int weapon;
-	int argc;
+	qboolean fired = qfalse;
 
 	if ( !cg.snap ) {
 		return;
@@ -362,25 +305,18 @@ static void CG_FireWeapon_f( void ) {
 		return;
 	}
 
-	argc = trap_Argc();
-	if ( argc < 2 ) {
-		return;
-	}
-
-	for ( i = 1; i < argc; i++ ) {
-		weapon = atoi( CG_Argv( i ) );
+	while ( !fired && ( weapon = atoi( CG_Argv( i++ ) ) ) ) {
 		if ( weapon <= WP_NONE || weapon >= WP_NUM_WEAPONS ) {
 			continue;
 		}
 		if ( !( cg.snap->ps.stats[STAT_WEAPONS] & ( 1 << weapon ) ) ) {
 			continue;
 		}
-		if ( weapon != WP_GAUNTLET && !cg.snap->ps.ammo[weapon] ) {
+		if ( !cg.snap->ps.ammo[weapon] ) {
 			continue;
 		}
-
 		trap_SendConsoleCommand( va( "weapon %i; wait 2; +attack;", weapon ) );
-		return;
+		fired = qtrue;
 	}
 }
 
@@ -719,12 +655,6 @@ CG_StartOrbit_f
 */
 
 static void CG_StartOrbit_f( void ) {
-	char var[MAX_TOKEN_CHARS];
-
-	trap_Cvar_VariableStringBuffer( "developer", var, sizeof( var ) );
-	if ( !atoi(var) ) {
-		return;
-	}
 	if (cg_cameraOrbit.value != 0) {
 		trap_Cvar_Set ("cg_cameraOrbit", "0");
 		trap_Cvar_Set("cg_thirdPerson", "0");

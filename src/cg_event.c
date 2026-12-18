@@ -573,6 +573,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 		DEBUGNAME("EV_FALL_MEDIUM");
 		// use normal pain sound
 		trap_S_StartSound( NULL, es->number, CHAN_VOICE, CG_CustomSound( es->number, "*pain100_1.wav" ) );
+		cent->pe.painTime = cg.time;	// don't play a pain sound right after this
 		if ( clientNum == cg.predictedPlayerState.clientNum ) {
 			// smooth landing z changes
 			cg.landChange = -16;
@@ -893,7 +894,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 	case EV_ITEM_RESPAWN:
 		DEBUGNAME("EV_ITEM_RESPAWN");
 		cent->miscTime = cg.time;	// scale up from this
-		if ( cgs.gametype != GT_ARENA ) {
+		if ( cgs.gametype != GT_PORTAL ) {
 			trap_S_StartSound (NULL, es->number, CHAN_AUTO, cgs.media.respawnSound );
 		}
 		break;
@@ -1288,9 +1289,6 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 			cg.vampireTime = cg.time + 1000;
 			break;
 		}
-		break;
-
-	case EV_GRP_CCTF:
 		break;
 
 	case EV_HOLYSHIT:

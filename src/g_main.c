@@ -38,11 +38,6 @@ typedef struct {
 gentity_t		g_entities[MAX_GENTITIES];
 gclient_t		g_clients[MAX_CLIENTS];
 
-static int		lastMatchMode = -1;
-static int		lastLockedTeams = -1;
-static int		lastCoaching = -1;
-static int		lastPaused = -1;
-
 // Highscore working table (reloaded per type 1..3)
 static qboolean	hsIsNew[10];
 static float	hsScore[10];
@@ -435,18 +430,6 @@ int vmMain( int command, int arg0, int arg1, int arg2, int arg3, int arg4, int a
 	}
 
 	return -1;
-}
-
-static void G_EchoServerInfo( void ) {
-	char		buffer[MAX_CVAR_VALUE_STRING];
-
-	trap_Cvar_VariableStringBuffer( "sv_fps", buffer, sizeof( buffer ) );
-	if ( !buffer[0] ) {
-		Q_strncpyz( buffer, "20", sizeof( buffer ) );
-	}
-
-	trap_Cvar_Set( "echo_svfps", buffer );
-	trap_Cvar_Set( "echo_version", GAME_VERSION );
 }
 
 /*
@@ -1356,8 +1339,9 @@ static void G_PortalSetupMapGametypes( int portalNum ) {
 		eVal = Info_ValueForKey( cs, "e" );
 		if ( G_IsValidPortalGametype( level.portalGametypes[i] & 255 ) ) {
 			aVal = Info_ValueForKey( cs, "a" );
+			(void)aVal;
 			trap_SetConfigstring( CS_PORTALS + 64 + i,
-				va( "\\e\\%s\\g\\%i\\a\\%i\\v\\0", eVal, level.portalGametypes[i], atoi( aVal ) ) );
+				va( "\\e\\%s\\g\\%i\\a\\%i\\v\\0", eVal, level.portalGametypes[i], 1 ) );
 		} else {
 			trap_SetConfigstring( CS_PORTALS + 64 + i,
 				va( "\\e\\%s\\g\\0\\a\\0\\v\\0", eVal ) );
@@ -1494,12 +1478,12 @@ void G_DescribeServer( void ) {
 	trap_Cvar_VariableStringBuffer( "sv_hostname", hostname, sizeof( hostname ) );
 	p = hostname;
 
-	if ( !Q_stricmpn( hostname, "[PORT]", 6 ) ||
-		 !Q_stricmpn( hostname, "[VCTF]", 6 ) ||
-		 !Q_stricmpn( hostname, "[CTFS]", 6 ) ||
-		 !Q_stricmpn( hostname, "[ARNA]", 6 ) ||
-		 !Q_stricmpn( hostname, "[CCTF]", 6 ) ||
-		 !Q_stricmpn( hostname, "[INST]", 6 ) ) {
+	if ( !Q_strncmp( hostname, "[PORT]", 6 ) ||
+		 !Q_strncmp( hostname, "[VCTF]", 6 ) ||
+		 !Q_strncmp( hostname, "[CTFS]", 6 ) ||
+		 !Q_strncmp( hostname, "[ARNA]", 6 ) ||
+		 !Q_strncmp( hostname, "[CCTF]", 6 ) ||
+		 !Q_strncmp( hostname, "[INST]", 6 ) ) {
 		p += 7;
 	}
 
@@ -1549,7 +1533,7 @@ void G_RespawnMissingRune( powerup_t pw ) {
 		return;
 	}
 	G_Printf( "Missing %s! respawning it\n", item->pickup_name );
-	Drop_Item( NULL, item, 0 );
+	SpawnNewRune( NULL, item );
 }
 
 void G_RespawnMissingFlag( powerup_t pw ) {
@@ -1636,13 +1620,8 @@ void G_ActivateBonusQuad( int team ) {
 }
 
 static void G_CheckCCTFBonusQuad( void ) {
-	if ( g_gametype.integer != GT_CCTF ) {
-		return;
-	}
-	if ( g_instagib.integer ) {
-		return;
-	}
-	if ( g_cctfBonusQuadTime.integer <= 0 || level.warmupTime ) {
+	if ( g_cctfBonusQuadTime.integer == 0 || g_instagib.integer != 0 ||
+		 g_gametype.integer != GT_CCTF || level.intermissiontime ) {
 		return;
 	}
 
@@ -1661,8 +1640,11 @@ static void G_CheckCCTFBonusQuad( void ) {
 			level.bonusQuadBlue->r.svFlags |= SVF_NOCLIENT;
 			level.bonusQuadBlue->s.eFlags |= EF_NODRAW;
 			level.bonusQuadBlue->r.contents = 0;
-			level.bonusQuadBlue->nextthink = 0;
-			level.bonusQuadBlue->think = NULL;
+			if ( level.bonusQuadBlue->think == G_BonusQuadWarningThink ||
+				 level.bonusQuadBlue->think == RespawnItem ) {
+				level.bonusQuadBlue->nextthink = 0;
+				level.bonusQuadBlue->think = NULL;
+			}
 			trap_LinkEntity( level.bonusQuadBlue );
 		}
 	}
@@ -1682,47 +1664,41 @@ static void G_CheckCCTFBonusQuad( void ) {
 			level.bonusQuadRed->r.svFlags |= SVF_NOCLIENT;
 			level.bonusQuadRed->s.eFlags |= EF_NODRAW;
 			level.bonusQuadRed->r.contents = 0;
-			level.bonusQuadRed->nextthink = 0;
-			level.bonusQuadRed->think = NULL;
+			if ( level.bonusQuadRed->think == G_BonusQuadWarningThink ||
+				 level.bonusQuadRed->think == RespawnItem ) {
+				level.bonusQuadRed->nextthink = 0;
+				level.bonusQuadRed->think = NULL;
+			}
 			trap_LinkEntity( level.bonusQuadRed );
 		}
 	}
 }
 
-void G_CheckMissingItems( void ) {
-	int		i;
-	qboolean hasRed = qfalse, hasBlue = qfalse, hasNeutral = qfalse;
-	gentity_t *ent;
+static void G_TrackMissingItems( gentity_t *ent ) {
+	int k;
 
-	if ( level.time < level.missingItemCheckTime ) {
-		return;
-	}
-	level.missingItemCheckTime = level.time + 5000;
-
-	if ( !BG_IsFlagGametype( g_gametype.integer ) ) {
-		return;
-	}
-
-	for ( i = 0; i < level.maxclients; i++ ) {
-		if ( level.clients[i].pers.connected != CON_CONNECTED ) {
-			continue;
+	if ( ent->client ) {
+		for ( k = 0; k < 6; k++ ) {
+			if ( ent->client->ps.powerups[PW_STRENGTH + k] > 0 ) {
+				level.lastSeenRune[k] = level.time;
+			}
 		}
-		if ( level.clients[i].ps.powerups[PW_REDFLAG] > 0 ) hasRed = qtrue;
-		if ( level.clients[i].ps.powerups[PW_BLUEFLAG] > 0 ) hasBlue = qtrue;
-		if ( level.clients[i].ps.powerups[PW_NEUTRALFLAG] > 0 ) hasNeutral = qtrue;
-	}
-	for ( i = MAX_CLIENTS, ent = &g_entities[MAX_CLIENTS]; i < level.num_entities; i++, ent++ ) {
-		if ( !ent->inuse || !ent->item ) continue;
-		if ( ent->item->giTag == PW_REDFLAG ) hasRed = qtrue;
-		if ( ent->item->giTag == PW_BLUEFLAG ) hasBlue = qtrue;
-		if ( ent->item->giTag == PW_NEUTRALFLAG ) hasNeutral = qtrue;
-	}
-
-	if ( g_gametype.integer == GT_1FCTF ) {
-		if ( !hasNeutral ) G_RespawnMissingFlag( PW_NEUTRALFLAG );
-	} else {
-		if ( !hasRed ) G_RespawnMissingFlag( PW_REDFLAG );
-		if ( !hasBlue ) G_RespawnMissingFlag( PW_BLUEFLAG );
+		for ( k = 0; k < 3; k++ ) {
+			if ( ent->client->ps.powerups[PW_REDFLAG + k] > 0 ) {
+				level.lastSeenFlag[k] = level.time;
+			}
+		}
+	} else if ( ent->item ) {
+		if ( ent->item->giType == IT_POWERUP ) {
+			if ( ent->item->giTag >= PW_STRENGTH && ent->item->giTag <= PW_GRAPPLE_RUNE &&
+				 ent->nextthink - level.time <= 60000 && ent->think == FinishSpawningRune ) {
+				level.lastSeenRune[ent->item->giTag - PW_STRENGTH] = level.time;
+			}
+		} else if ( ent->item->giType == IT_TEAM ) {
+			if ( ent->item->giTag >= PW_REDFLAG && ent->item->giTag <= PW_NEUTRALFLAG ) {
+				level.lastSeenFlag[ent->item->giTag - PW_REDFLAG] = level.time;
+			}
+		}
 	}
 }
 
@@ -1812,69 +1788,6 @@ void G_LoadArenaConfig( void ) {
 		p++;
 	}
 }
-
-static void G_UpdateMatchConfigstrings( void ) {
-	if ( lastMatchMode != g_matchMode.integer ) {
-		trap_SetConfigstring( CS_MATCHMODE, va( "%i", g_matchMode.integer ) );
-		lastMatchMode = g_matchMode.integer;
-	}
-	if ( lastLockedTeams != g_lockedTeams.integer ) {
-		trap_SetConfigstring( CS_LOCKEDTEAMS, va( "%i", g_lockedTeams.integer ) );
-		lastLockedTeams = g_lockedTeams.integer;
-	}
-	if ( lastCoaching != g_coaching.integer ) {
-		trap_SetConfigstring( CS_COACHING, va( "%i", g_coaching.integer ) );
-		lastCoaching = g_coaching.integer;
-	}
-	if ( lastPaused != level.paused ) {
-		trap_SetConfigstring( CS_PAUSED, level.paused ? "1" : "0" );
-		lastPaused = level.paused;
-	}
-}
-
-void G_ClearReadyFlags( void ) {
-	int i;
-	gclient_t *cl;
-
-	for ( i = 0; i < g_maxclients.integer; i++ ) {
-		cl = level.clients + i;
-		if ( cl->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
-		cl->readyToExit = qfalse;
-	}
-}
-
-static qboolean G_MatchAllReady( void ) {
-	int i;
-	int total = 0;
-	int ready = 0;
-	gclient_t *cl;
-
-	for ( i = 0; i < g_maxclients.integer; i++ ) {
-		cl = level.clients + i;
-		if ( cl->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
-		if ( g_entities[i].r.svFlags & SVF_BOT ) {
-			continue;
-		}
-		if ( cl->sess.sessionTeam == TEAM_SPECTATOR ) {
-			continue;
-		}
-		total++;
-		if ( cl->readyToExit ) {
-			ready++;
-		}
-	}
-
-	if ( total == 0 ) {
-		return qfalse;
-	}
-
-	return ready == total;
-}
-
 
 void QDECL G_Printf( const char *fmt, ... ) {
 	va_list		argptr;
@@ -2001,6 +1914,15 @@ void G_RegisterCvars( void ) {
 	}
 
 	level.warmupModificationCount = g_warmup.modificationCount;
+
+	{
+		char svfps[16];
+		trap_Cvar_VariableStringBuffer( "sv_fps", svfps, sizeof( svfps ) );
+		if ( strcmp( echo_svfps.string, svfps ) != 0 ) {
+			trap_Cvar_Set( "echo_svfps", svfps );
+		}
+		trap_Cvar_Set( "echo_version", GAME_VERSION );
+	}
 }
 
 static int G_CheckServerInfoCvars( void ) {
@@ -2161,8 +2083,6 @@ void G_UpdateCvars( void ) {
 	if (remapped) {
 		G_RemapTeamShaders();
 	}
-
-	G_UpdateMatchConfigstrings();
 }
 
 /*
@@ -2182,7 +2102,6 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 
 	G_RegisterCvars();
 	G_SetServerData();
-	G_EchoServerInfo();
 
 	G_ProcessIPBans();
 	G_InitMemory();
@@ -2202,10 +2121,6 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	level.paused = qfalse;
 	level.pauseTime = 0;
 	level.pauseResumeTime = 0;
-	lastMatchMode = -1;
-	lastLockedTeams = -1;
-	lastCoaching = -1;
-	lastPaused = -1;
 
 	level.snd_fry = G_SoundIndex("sound/player/fry.wav");	// FIXME standing in lava / slime
 
@@ -2943,7 +2858,7 @@ void ExitLevel (void) {
 					cl = &level.clients[level.sortedClients[i]];
 					cl->sess.sessionTeam = (team_t)team;
 					cl->sess.realTeam = (team_t)team;
-					if ( i != 1 || ( num % 2 ) != 0 ) {
+					if ( i != 1 || ( num % 2 ) == 0 ) {
 						team = OtherTeam( team );
 					}
 				}
@@ -3292,12 +3207,10 @@ void CheckExitRules( void ) {
 		if ( G_CountConnectedClients( qfalse ) == 0 ) {
 			if ( !level.emptyServerPortalTime ) {
 				level.emptyServerPortalTime = level.time + 120000;
-			} else if ( level.time >= level.emptyServerPortalTime ) {
+			} else if ( level.emptyServerPortalTime < level.time ) {
 				G_ResetDisabledPortalTemp();
 				G_GotoPortal();
 			}
-		} else {
-			level.emptyServerPortalTime = 0;
 		}
 	}
 
@@ -4013,6 +3926,7 @@ static void CheckArena( void ) {
 			level.roundNextStartTime = level.time + 100;
 			level.roundWinner = TEAM_BLUE;
 			level.teamScores[TEAM_BLUE]++;
+			level.scoreDirty = qtrue;
 			CalculateRanks();
 			return;
 		}
@@ -4020,6 +3934,7 @@ static void CheckArena( void ) {
 			level.roundNextStartTime = level.time + 100;
 			level.roundWinner = TEAM_RED;
 			level.teamScores[TEAM_RED]++;
+			level.scoreDirty = qtrue;
 			CalculateRanks();
 			return;
 		}
@@ -4076,12 +3991,6 @@ void CheckTournament( void ) {
 		// if all players have arrived, start the countdown
 		if ( level.warmupTime < 0 ) {
 			if ( level.numPlayingClients == 2 ) {
-				if ( g_matchMode.integer && !G_MatchAllReady() ) {
-					return;
-				}
-				if ( g_matchMode.integer ) {
-					G_ClearReadyFlags();
-				}
 				// fudge by -1 to account for extra delays
 				level.warmupTime = level.time + ( g_warmup.integer - 1 ) * 1000;
 				trap_SetConfigstring( CS_WARMUP, va("%i", level.warmupTime) );
@@ -4102,8 +4011,13 @@ void CheckTournament( void ) {
 		qboolean	notEnough = qfalse;
 
 		if ( g_gametype.integer > GT_TEAM ) {
-			counts[TEAM_BLUE] = TeamCount( -1, TEAM_BLUE );
-			counts[TEAM_RED] = TeamCount( -1, TEAM_RED );
+			if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+				counts[TEAM_BLUE] = Team_PlayerCount( TEAM_BLUE );
+				counts[TEAM_RED] = Team_PlayerCount( TEAM_RED );
+			} else {
+				counts[TEAM_BLUE] = TeamCount( -1, TEAM_BLUE );
+				counts[TEAM_RED] = TeamCount( -1, TEAM_RED );
+			}
 
 			if (counts[TEAM_RED] < 1 || counts[TEAM_BLUE] < 1) {
 				notEnough = qtrue;
@@ -4118,7 +4032,27 @@ void CheckTournament( void ) {
 				trap_SetConfigstring( CS_WARMUP, va("%i", level.warmupTime) );
 				G_LogPrintf( "Warmup:\n" );
 			}
+			if ( g_gametype.integer == GT_CTFS ) {
+				trap_SetConfigstring( CS_TIMER, va( "duration\\%d\\start\\0", g_ctfsRoundTimeLimit.integer ) );
+			}
 			return; // still waiting for team members
+		}
+
+		if ( g_matchMode.integer && !level.matchReadyDone ) {
+			level.warmupTime = -2;
+			trap_SetConfigstring( CS_WARMUP, va( "%i", level.warmupTime ) );
+			if ( Team_BlueReady() && Team_RedReady() ) {
+				level.matchReadyDone = qtrue;
+				trap_SetConfigstring( CS_MATCHMODE, "3" );
+				Team_RespawnPlayersForMatch();
+			} else {
+				if ( level.time - level.lastMatchScoreboardTime > 1000 ) {
+					SendScoreboardMessageToAllClients();
+					trap_SetConfigstring( CS_MATCHMODE, "2" );
+					level.lastMatchScoreboardTime = level.time;
+				}
+				return;
+			}
 		}
 
 		if ( level.warmupTime == 0 ) {
@@ -4133,14 +4067,12 @@ void CheckTournament( void ) {
 
 		// if all players have arrived, start the countdown
 		if ( level.warmupTime < 0 ) {
-			if ( g_matchMode.integer && !G_MatchAllReady() ) {
-				return;
-			}
-			if ( g_matchMode.integer ) {
-				G_ClearReadyFlags();
-			}
 			// fudge by -1 to account for extra delays
 			level.warmupTime = level.time + ( g_warmup.integer - 1 ) * 1000;
+			if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
+				 level.warmupTime - level.time <= 9000 ) {
+				level.warmupTime = level.time + 9000;
+			}
 			trap_SetConfigstring( CS_WARMUP, va("%i", level.warmupTime) );
 			return;
 		}
@@ -4411,6 +4343,14 @@ int start, end;
 				level.roundFlagHoldBonusTime += delta;
 			}
 		}
+		if ( g_gametype.integer == GT_CCTF ) {
+			if ( level.bonusQuadRedTime ) {
+				level.bonusQuadRedTime += delta;
+			}
+			if ( level.bonusQuadBlueTime ) {
+				level.bonusQuadBlueTime += delta;
+			}
+		}
 		if ( level.warmupTime > 0 ) {
 			level.warmupTime += delta;
 		}
@@ -4443,8 +4383,8 @@ int start, end;
 					}
 				}
 				ent->client->inactivityTime += delta;
-				ent->client->timeResidual += delta;
 				ent->client->airOutTime += delta;
+				ent->pain_debounce_time += delta;
 			}
 			if ( ent->timestamp ) {
 				ent->timestamp += delta;
@@ -4462,9 +4402,6 @@ int start, end;
 	// get any cvar changes
 	G_UpdateCvars();
 
-	G_CheckCCTFBonusQuad();
-	G_CheckMissingItems();
-
 	//
 	// go through all allocated objects
 	//
@@ -4475,15 +4412,19 @@ int start, end;
 			continue;
 		}
 
+		if ( g_gametype.integer == GT_CCTF || g_gametype.integer == GT_CTF ||
+			 g_gametype.integer == GT_1FCTF || level.isLithium ) {
+			G_TrackMissingItems( ent );
+		}
+
 		// clear events that are too old
 		if ( level.time - ent->eventTime > EVENT_VALID_MSEC ) {
 			if ( ent->s.event ) {
 				ent->s.event = 0;	// &= EV_EVENT_BITS;
 				if ( ent->client ) {
 					ent->client->ps.externalEvent = 0;
-					// predicted events should never be set to zero
-					//ent->client->ps.events[0] = 0;
-					//ent->client->ps.events[1] = 0;
+					ent->client->ps.events[0] = 0;
+					ent->client->ps.events[1] = 0;
 				}
 			}
 			if ( ent->freeAfterEvent ) {
@@ -4529,6 +4470,22 @@ int start, end;
 		G_RunThink( ent );
 	}
 end = trap_Milliseconds();
+
+	if ( g_gametype.integer == GT_CCTF || g_gametype.integer == GT_CTF ||
+		 g_gametype.integer == GT_1FCTF || level.isLithium ) {
+		for ( i = 0; i < 6; i++ ) {
+			if ( level.lastSeenRune[i] && level.time > level.lastSeenRune[i] + 60000 ) {
+				G_RespawnMissingRune( (powerup_t)( PW_STRENGTH + i ) );
+			}
+		}
+		for ( i = 0; i < 3; i++ ) {
+			if ( level.lastSeenFlag[i] && level.time > level.lastSeenFlag[i] + 5000 ) {
+				G_RespawnMissingFlag( (powerup_t)( PW_REDFLAG + i ) );
+			}
+		}
+	}
+
+	G_CheckCCTFBonusQuad();
 
 start = trap_Milliseconds();
 	// perform final fixups on the players

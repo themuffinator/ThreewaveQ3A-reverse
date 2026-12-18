@@ -531,19 +531,21 @@ void G_SpawnGEntityFromSpawnVars( void ) {
 				return;
 			}
 		} else {
-			char cvarName[1024];
-			char mapBuf[1024];
+			char		cvarName[1024];
+			vmCvar_t	*cv;
 
 			if ( i < 10 ) {
 				Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap0%i", i );
 			} else {
 				Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap%i", i );
 			}
-			trap_Cvar_VariableStringBuffer( cvarName, mapBuf, sizeof( mapBuf ) );
-			G_SplitString( mapBuf, cvarName, 0, ';' );
-			if ( cvarName[0] && !level.portalDisabled[i] ) {
-				G_FreeEntity( ent );
-				return;
+			cv = G_FindCvar( cvarName );
+			if ( cv ) {
+				G_SplitString( cv->string, cvarName, 0, ';' );
+				if ( cvarName[0] && !level.portalDisabled[i] ) {
+					G_FreeEntity( ent );
+					return;
+				}
 			}
 		}
 	}
@@ -560,15 +562,15 @@ void G_SpawnGEntityFromSpawnVars( void ) {
 			tempEpisode = atoi( tempBuf );
 		}
 		if ( i >= 1 && i <= 4 ) {
-			char firstMap[64];
+			vmCvar_t *cv;
 			const char *cvarKey = "p_portalMap01";
 
 			if ( i == 2 ) cvarKey = "p_portalMap09";
 			else if ( i == 3 ) cvarKey = "p_portalMap17";
 			else if ( i == 4 ) cvarKey = "p_portalMap25";
 
-			trap_Cvar_VariableStringBuffer( cvarKey, firstMap, sizeof( firstMap ) );
-			if ( strlen( firstMap ) > 0 && tempEpisode != i ) {
+			cv = G_FindCvar( cvarKey );
+			if ( cv && strlen( cv->string ) > 0 && tempEpisode != i ) {
 				G_FreeEntity( ent );
 				return;
 			}

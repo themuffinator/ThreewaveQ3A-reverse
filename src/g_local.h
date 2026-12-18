@@ -441,6 +441,8 @@ typedef struct {
 	int			pauseElapsed;
 	int			pauseTotal;
 	int			pauseResumeTime;
+	int			lastMatchScoreboardTime;
+	qboolean	matchReadyDone;
 	int			cctfBonusQuadTime;
 	qboolean	isLithium;
 	qboolean	ctfsRoundSwap;
@@ -475,7 +477,8 @@ typedef struct {
 	int			bonusQuadRedTime;
 	int			bonusQuadBlueTime;
 	int			bonusQuadCheckTime;
-	int			missingItemCheckTime;
+	int			lastSeenRune[6];
+	int			lastSeenFlag[3];
 	int			emptyServerPortalTime;
 	int			emptyMatchModeTime;
 
@@ -681,13 +684,15 @@ void G_RespawnMissingRune( powerup_t pw );
 void G_RespawnMissingFlag( powerup_t pw );
 void G_SpawnBonusQuad( team_t team );
 void G_ActivateBonusQuad( int team );
-void G_CheckMissingItems( void );
 void G_DescribeServer( void );
 void G_LoadArenaConfig( void );
 void G_GotoPortal( void );
 void G_FixLocationName( const char *in, char *out );
 int Team_AliveCount( int team );
 int Team_PlayerCount( int team );
+qboolean Team_BlueReady( void );
+qboolean Team_RedReady( void );
+void Team_RespawnPlayersForMatch( void );
 qboolean Team_AllRedDead( void );
 qboolean Team_AllBlueDead( void );
 void Team_RespawnAllPlayers( void );
@@ -704,7 +709,6 @@ qboolean SpotInSolid( gentity_t *from, gentity_t *to );
 qboolean SpotOutsideWorld( gentity_t *spot );
 void G_InitPortal( void );
 void SP_func_portal( gentity_t *ent );
-void G_AutoRadioEvent( gentity_t *ent, const char *cmd );
 
 //
 // g_utils.c
@@ -754,7 +758,6 @@ void TossClientPersistantPowerups( gentity_t *self );
 #ifdef MISSIONPACK
 void TossClientCubes( gentity_t *self );
 #endif
-void G_ClearReadyFlags( void );
 
 // damage flags
 #define DAMAGE_RADIUS				0x00000001	// damage was indirect

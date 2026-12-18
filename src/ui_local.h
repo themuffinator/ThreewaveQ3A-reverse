@@ -523,6 +523,7 @@ extern vec4_t		listbar_color;
 extern vec4_t		text_color_disabled; 
 extern vec4_t		text_color_normal;
 extern vec4_t		text_color_highlight;
+extern vec4_t		pulse_color;
 
 extern char	*ui_medalNames[];
 extern char	*ui_medalPicNames[];
@@ -607,7 +608,6 @@ extern void UI_MapCallVote( void );
 extern void ConfirmMenu_Cache( void );
 extern void UI_ConfirmMenu( const char *question, void (*draw)( void ), void (*action)( qboolean result ) );
 extern void UI_ConfirmMenu_Style( const char *question, int style, void (*draw)( void ), void (*action)( qboolean result ) );
-extern void UI_Message( const char **lines );
 
 //
 // ui_setup.c

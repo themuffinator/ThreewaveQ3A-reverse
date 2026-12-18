@@ -959,7 +959,6 @@ static void Render_MenuInit( void ) {
 	s_render.synceveryframe.generic.name      = "Sync Every Frame:";
 	s_render.synceveryframe.generic.flags     = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
 	s_render.synceveryframe.generic.callback  = Render_Event;
-	s_render.synceveryframe.generic.statusbar = Preferences_StatusBar;
 	s_render.synceveryframe.generic.id        = ID_SYNCEVERYFRAME;
 	s_render.synceveryframe.generic.x         = PREFERENCES_X_POS;
 	s_render.synceveryframe.generic.y         = y;
@@ -986,9 +985,9 @@ static void Render_MenuInit( void ) {
 	Menu_AddItem( &s_render.menu, &s_render.highqualitysky );
 	Menu_AddItem( &s_render.menu, &s_render.overbright );
 	Menu_AddItem( &s_render.menu, &s_render.blood );
+	Menu_AddItem( &s_render.menu, &s_render.synceveryframe );
 	Menu_AddItem( &s_render.menu, &s_render.fov );
 	Menu_AddItem( &s_render.menu, &s_render.zoomfov );
-	Menu_AddItem( &s_render.menu, &s_render.synceveryframe );
 	Menu_AddItem( &s_render.menu, &s_render.coloredliquids );
 
 	Menu_AddItem( &s_render.menu, &s_render.back );

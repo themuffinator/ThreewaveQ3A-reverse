@@ -261,6 +261,27 @@ qboolean G_TryPushingProxMine( gentity_t *check, gentity_t *pusher, vec3_t move,
 	return ret;
 }
 
+static void G_TryPushingGrapple( gentity_t *check, gentity_t *pusher, vec3_t move, vec3_t amove ) {
+	vec3_t	matrix[3], transpose[3];
+	vec3_t	org, org2, move2;
+
+	G_CreateRotationMatrix( amove, transpose );
+	G_TransposeMatrix( transpose, matrix );
+
+	VectorSubtract( check->s.pos.trBase, pusher->r.currentOrigin, org );
+	VectorCopy( org, org2 );
+	G_RotatePoint( org2, matrix );
+	VectorSubtract( org2, org, move2 );
+
+	VectorAdd( check->s.pos.trBase, move, check->s.pos.trBase );
+	VectorAdd( check->s.pos.trBase, move2, check->s.pos.trBase );
+	VectorCopy( check->s.pos.trBase, check->r.currentOrigin );
+	if ( check->parent && check->parent->client ) {
+		VectorCopy( check->s.pos.trBase, check->parent->client->ps.grapplePoint );
+	}
+	trap_LinkEntity( check );
+}
+
 void G_ExplodeMissile( gentity_t *ent );
 
 /*
@@ -327,6 +348,16 @@ qboolean G_MoverPush( gentity_t *pusher, vec3_t move, vec3_t amove, gentity_t **
 	// see if any solid entities are inside the final position
 	for ( e = 0 ; e < listedEntities ; e++ ) {
 		check = &g_entities[ entityList[ e ] ];
+
+		if ( check->s.eType == ET_MISSILE && !strcmp( check->classname, "hook" ) ) {
+			continue;
+		}
+		if ( check->s.eType == ET_GRAPPLE ) {
+			if ( check->enemy == pusher ) {
+				G_TryPushingGrapple( check, pusher, move, amove );
+			}
+			continue;
+		}
 
 #ifdef MISSIONPACK
 		if ( check->s.eType == ET_MISSILE ) {

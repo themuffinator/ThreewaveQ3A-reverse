@@ -414,8 +414,6 @@ typedef struct {
 	qboolean		deferred;
 
 	qboolean		newAnims;		// true if using the new mission pack animations
-	qboolean		fixedlegs;		// true if legs yaw is always the same as torso yaw
-	qboolean		fixedtorso;		// true if torso never changes yaw
 
 	vec3_t			headOffset;		// move head in icon views
 	footstep_t		footsteps;
@@ -1253,6 +1251,7 @@ typedef struct {
 	portalInfo_t	portals[MAX_PORTALS];
 	highscoreEntry_t highscores[3][MAX_HIGHSCORES];
 	qboolean		highscoresValid[3];
+	qboolean		recordingDemo;
 
 	qboolean  newHud;
 
@@ -1760,7 +1759,7 @@ void CG_DrawSizedString( int x, int y, const char *s, int charSize, vec4_t color
 void CG_DrawString( int x, int y, const char *s, int charWidth, int charHeight, vec4_t color );
 void CG_DrawTinyString( int x, int y, const char *s, vec4_t color );
 qboolean CG_LoadOrbbClient( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName );
-void CG_BuildDemoName( char *name, int nameSize );
+char *CG_BuildDemoName( void );
 int trap_RealTime( qtime_t *qtime );
 
 //

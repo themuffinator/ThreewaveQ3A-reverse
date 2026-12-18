@@ -187,6 +187,7 @@ typedef struct {
 	menutext_s			banner;
 	menutext_s			practice;
 	menubitmap_s		grlogo;
+	menutext_s			grname;
 
 	menulist_s			master;
 	menulist_s			gametype;
@@ -1141,6 +1142,7 @@ static void RecentServers_MenuInit( void ) {
 	int			type;
 	int			y;
 	static char	statusbuffer[MAX_STATUSLENGTH];
+	static char	grname_buf[64];
 
 	memset( &g_recentservers, 0, sizeof( recentservers_t ) );
 
@@ -1167,13 +1169,21 @@ static void RecentServers_MenuInit( void ) {
 	g_recentservers.grlogo.width         = 32;
 	g_recentservers.grlogo.height        = 64;
 
+	g_recentservers.grname.generic.type  = MTYPE_TEXT;
+	g_recentservers.grname.generic.flags = QMF_HIDDEN;
+	g_recentservers.grname.generic.x     = g_recentservers.grlogo.generic.x + g_recentservers.grlogo.width / 2;
+	g_recentservers.grname.generic.y     = g_recentservers.grlogo.generic.y + g_recentservers.grlogo.height + 2;
+	g_recentservers.grname.string        = grname_buf;
+	g_recentservers.grname.style         = UI_CENTER|UI_SMALLFONT;
+	g_recentservers.grname.color         = menu_text_color;
+
 	g_recentservers.practice.generic.type  = MTYPE_TEXT;
 	g_recentservers.practice.generic.flags = QMF_HIDDEN;
 	g_recentservers.practice.generic.x     = 546;
 	g_recentservers.practice.generic.y     = 46;
 	g_recentservers.practice.string        = "practice";
 	g_recentservers.practice.style         = UI_CENTER|UI_SMALLFONT;
-	g_recentservers.practice.color         = text_color_normal;
+	g_recentservers.practice.color         = menu_text_color;
 
 	y = 80;
 	g_recentservers.master.generic.type     = MTYPE_SPINCONTROL;
@@ -1239,7 +1249,7 @@ static void RecentServers_MenuInit( void ) {
 
 	g_recentservers.mappic.generic.type  = MTYPE_BITMAP;
 	g_recentservers.mappic.generic.flags = QMF_LEFT_JUSTIFY|QMF_INACTIVE;
-	g_recentservers.mappic.generic.x     = 72;
+	g_recentservers.mappic.generic.x     = 256;
 	g_recentservers.mappic.generic.y     = 80;
 	g_recentservers.mappic.width         = 128;
 	g_recentservers.mappic.height        = 96;
@@ -1369,12 +1379,8 @@ static void RecentServers_MenuInit( void ) {
 
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.banner );
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.grlogo );
+	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.grname );
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.practice );
-
-	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.gametype );
-	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.sortkey );
-	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.showfull );
-	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.showempty );
 
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.mappic );
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.list );
@@ -1384,7 +1390,7 @@ static void RecentServers_MenuInit( void ) {
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.up );
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.down );
 
-	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.remove );
+	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.save );
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.back );
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.refresh );
 	Menu_AddItem( &g_recentservers.menu, (void*) &g_recentservers.go );

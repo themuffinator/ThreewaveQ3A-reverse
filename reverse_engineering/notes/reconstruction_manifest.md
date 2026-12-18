@@ -7,12 +7,12 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with zero warnings/error
 
 | Module | Retail QVM Size | Built QVM Size | Cvars (Retail / Built / Diffs) | Compiled `.lit` Strings (Matched / Retail) |
 | --- | ---: | ---: | --- | --- |
-| `qagame` | 717,404 B | 666,728 B | 173 / 173 (0 diffs) | 1,929 / 1,957 (98.57%) |
-| `cgame` | 461,312 B | 454,168 B | 132 / 132 (0 diffs) | 1,838 / 1,839 (99.95%) |
-| `ui` | 538,684 B | 524,612 B | 228 / 228 (0 diffs) | 2,442 / 2,447 (99.80%) |
-| **Total** | **1,717,400 B** | **1,645,508 B** | **533 / 533 (0 diffs)** | **6,209 / 6,243 (99.46%)** |
+| `qagame` | 717,404 B | 668,800 B | 173 / 173 (0 diffs) | 1,930 / 1,957 (98.62%) |
+| `cgame` | 461,312 B | 447,456 B | 132 / 132 (0 diffs) | 1,837 / 1,839 (99.89%) |
+| `ui` | 538,684 B | 527,420 B | 228 / 228 (0 diffs) | 2,443 / 2,447 (99.84%) |
+| **Total** | **1,717,400 B** | **1,643,676 B** | **533 / 533 (0 diffs)** | **6,210 / 6,243 (99.47%)** |
 
-*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match across all 3 modules; `cgame` console `commands[]` 36/36 exact match and BSS within 80 B of retail (`6,744,308` vs `6,744,388` B). Remaining compiled `.lit` deltas are dead/unreachable retail code (`fn#36..38` portal shader remap helpers in `qagame`, unused `{"DM","Team","Enemy"}` table in `ui`), Q3A 1.27g vs 1.32b SDK differences (`\x01` in `bg_lib.c`, bot AI strings, `G_Alloc` `%u`), and benign formatting refactoring.)*
+*(Additional structural parity: `bg_itemlist` 49/49 exact field-for-field match across all 3 modules; `cgame` console `commands[]` 36/36 exact match, BSS within 604 B of retail (`6,743,784` vs `6,744,388` B), and only 1 extra `.lit` string (`Q_strncpyz: NULL dest`); `ui` `.lit` segment within +4 B of retail (`48,528` vs `48,524` B), BSS within 3,436 B (`1,568,692` vs `1,572,128` B), and 0 missing runtime `.lit` strings. Remaining compiled `.lit` deltas are dead/unreachable retail code (`fn#36..38` portal shader remap helpers in `qagame`, unreachable `scripts/%s.vc` in `cgame`, unused `{"DM","Team","Enemy"}` table in `ui`), Q3A 1.27g vs 1.32b SDK differences (`\x01` in `bg_lib.c`, bot AI strings, `G_Alloc` `%u`), and benign formatting refactoring.)*
 
 ## Reconstructed ThreewaveQ3A Modules & Features
 

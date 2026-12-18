@@ -2378,13 +2378,40 @@ static void UIE_PlayerInfo_LoadModel( model_t *m ) {
 	const char *bodyStr;
 	const char *headStr;
 	const char *fallback;
+	vec3_t viewAngles;
+	vec3_t moveAngles;
 	int i;
 
-	if ( !s_sfxCached ) {
-		UIE_PlayerInfo_Cache();
+	if ( m->bForceUpdate ) {
+		VectorCopy( m->playerinfo.viewAngles, viewAngles );
+		VectorCopy( m->playerinfo.moveAngles, moveAngles );
+	} else {
+		VectorClear( viewAngles );
+		VectorClear( moveAngles );
+		viewAngles[YAW] = 150.0f;
 	}
 
+	s_timedAnim = ANIM_IDLE;
+
 	memset( &m->playerinfo, 0, sizeof( playerInfo_t ) );
+
+	s_tauntSound = 0;
+	s_jumpSound = 0;
+	s_landSound = 0;
+	s_deathSound[0] = 0;
+	s_deathSound[1] = 0;
+	s_deathSound[2] = 0;
+	s_weaponChangeSound = 0;
+	s_footstepType = 0;
+	for ( i = 0; i < 4; i++ ) {
+		s_footstepSounds[i] = 0;
+	}
+
+	VectorCopy( viewAngles, m->viewangles );
+	VectorCopy( moveAngles, m->moveangles );
+	VectorCopy( viewAngles, m->playerinfo.viewAngles );
+	VectorCopy( moveAngles, m->playerinfo.moveAngles );
+	m->bUnknownModel = qfalse;
 
 	switch ( UIE_PlayerInfo_GetTeamModel() ) {
 	case MODELTYPE_TEAM:
@@ -2401,7 +2428,15 @@ static void UIE_PlayerInfo_LoadModel( model_t *m ) {
 		break;
 	}
 
-	UI_RegisterClientModelnameEx( m, bodyStr, headStr );
+	if ( !UI_RegisterClientModelnameEx( m, bodyStr, headStr ) ) {
+		m->bForceUpdate = qfalse;
+		return;
+	}
+
+	if ( !s_sfxCached ) {
+		UIE_PlayerInfo_Cache();
+	}
+
 	m->playerinfo.weapon = s_lastWeapon;
 	m->playerinfo.currentWeapon = m->playerinfo.weapon;
 	m->playerinfo.lastWeapon = m->playerinfo.weapon;

@@ -83,10 +83,10 @@ void G_PrintClient( gentity_t *ent, const char *cmd ) {
 	if ( !ent || !ent->client ) {
 		return;
 	}
-	if ( ent->client->lastMessageTime > level.time ) {
+	if ( ent->client->lastMessageTime && ent->client->lastMessageTime > level.time ) {
 		return;
 	}
-	ent->client->lastMessageTime = level.time + 2000;
+	ent->client->lastMessageTime = level.time + 3000;
 	trap_SendServerCommand( ent - g_entities, cmd );
 }
 

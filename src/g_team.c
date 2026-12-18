@@ -750,6 +750,53 @@ qboolean Team_AllRedDead( void ) {
 	return qtrue;
 }
 
+qboolean Team_BlueReady( void ) {
+	int			i;
+	gentity_t	*ent;
+
+	for ( i = 0; i < g_maxclients.integer; i++ ) {
+		ent = &g_entities[i];
+		if ( !ent->client || ent->client->pers.connected == CON_DISCONNECTED || !ent->inuse ) {
+			continue;
+		}
+		if ( ent->client->sess.sessionTeam == TEAM_BLUE && !ent->client->ready ) {
+			return qfalse;
+		}
+	}
+	return qtrue;
+}
+
+qboolean Team_RedReady( void ) {
+	int			i;
+	gentity_t	*ent;
+
+	for ( i = 0; i < g_maxclients.integer; i++ ) {
+		ent = &g_entities[i];
+		if ( !ent->client || ent->client->pers.connected == CON_DISCONNECTED || !ent->inuse ) {
+			continue;
+		}
+		if ( ent->client->sess.sessionTeam == TEAM_RED && !ent->client->ready ) {
+			return qfalse;
+		}
+	}
+	return qtrue;
+}
+
+void Team_RespawnPlayersForMatch( void ) {
+	int			i;
+	gentity_t	*ent;
+
+	for ( i = 0; i < g_maxclients.integer; i++ ) {
+		ent = &g_entities[i];
+		if ( !ent->client || ent->client->pers.connected == CON_DISCONNECTED || !ent->inuse ) {
+			continue;
+		}
+		if ( ent->client->sess.sessionTeam == TEAM_RED || ent->client->sess.sessionTeam == TEAM_BLUE ) {
+			ClientSpawn( ent );
+		}
+	}
+}
+
 void Team_RespawnAllPlayers( void ) {
 	int			i;
 	gentity_t	*ent;
