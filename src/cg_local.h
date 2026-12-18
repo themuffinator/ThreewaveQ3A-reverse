@@ -314,6 +314,7 @@ typedef struct {
 	qboolean		perfect;
 	int				team;
 	int				damageGiven;
+	int				damageTaken;
 	float			efficiency;
 	int				ready;
 	int				coachTeam;
@@ -333,12 +334,12 @@ typedef struct {
 
 #define MAX_HIGHSCORES		10
 
-typedef struct {
-	int				isNew;
-	float			fscore;
-	char			name[40];
-	char			date[12];
-} highscoreEntry_t;
+typedef enum {
+	CTFS_NONE,
+	CTFS_START_ROUND,
+	CTFS_END_ROUND,
+	CTFS_FIGHT
+} ctfsInfoType_t;
 
 typedef struct {
 	int				clientNum;
@@ -581,7 +582,10 @@ typedef struct {
 	qboolean	hookPressed;
 
 	// Threewave HUD / CTFS / Arena / Radio / MOTD / Pause / Stats state
+	int			matchMode;
 	int			paused;
+	qboolean	lockedTeams;
+	qboolean	coaching;
 	int			pauseResumeTime;
 	int			motdStartTime;
 	int			forceModelReloadTime;
@@ -692,11 +696,6 @@ typedef struct {
 	int			soundBufferOut;
 	int			soundTime;
 	qhandle_t	soundBuffer[MAX_SOUNDBUFFER];
-
-	// for voice chat buffer
-	int			voiceChatTime;
-	int			voiceChatBufferIn;
-	int			voiceChatBufferOut;
 
 	// warmup countdown
 	int			warmup;
@@ -1237,13 +1236,6 @@ typedef struct {
 	int				loadingClientTotal;
 	int				firstFrameTime;
 
-	qboolean		matchMode;
-	qboolean		lockedTeams;
-	qboolean		coaching;
-
-	scoreStats_t	scoreStats;
-	highscoreEntry_t highscores[3][MAX_HIGHSCORES];
-	qboolean		highscoresValid[3];
 	qboolean		recordingDemo;
 
 	qboolean  newHud;
@@ -1286,6 +1278,13 @@ typedef struct {
 
 	// media
 	cgMedia_t		media;
+
+	int				highscoreNew[3][MAX_HIGHSCORES];
+	float			highscoreScore[3][MAX_HIGHSCORES];
+	char			highscoreName[3][MAX_HIGHSCORES][40];
+	char			highscoreDate[3][MAX_HIGHSCORES][12];
+
+	scoreStats_t	scoreStats;
 
 } cgs_t;
 

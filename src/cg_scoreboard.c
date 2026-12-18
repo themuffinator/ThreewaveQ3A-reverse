@@ -1011,13 +1011,13 @@ qboolean CG_DrawScoreboard( void ) {
 		x = 325;
 		CG_DrawCornerFrames( x, y, w, h );
 
-		if ( cgs.matchMode != 1 && cgs.matchMode != 2 ) {
+		if ( cg.matchMode != 1 && cg.matchMode != 2 ) {
 			CG_DrawStatsTable();
 		}
 
-		if ( cgs.matchMode != 0 ) {
-			CG_DrawPic( 6.0f, 400.0f, 24.0f, 24.0f, cgs.media.teamLockedShaders[cgs.lockedTeams] );
-			CG_DrawPic( 6.0f, 430.0f, 24.0f, 24.0f, cgs.media.teamCoachingShaders[cgs.coaching] );
+		if ( cg.matchMode != 0 ) {
+			CG_DrawPic( 6.0f, 400.0f, 24.0f, 24.0f, cgs.media.teamLockedShaders[cg.lockedTeams] );
+			CG_DrawPic( 6.0f, 430.0f, 24.0f, 24.0f, cgs.media.teamCoachingShaders[cg.coaching] );
 		}
 	} else {
 		// FFA / Tourney / Portal panel
@@ -1112,28 +1112,26 @@ qboolean CG_DrawHighscores( void ) {
 		y += 19;
 
 		for ( j = 0; j < MAX_HIGHSCORES; j++ ) {
-			highscoreEntry_t *e = &cgs.highscores[i][j];
-
 			if ( j > 4 && i == 2 ) {
 				continue;
 			}
 
-			prefix = e->isNew ? "^3" : "^7";
+			prefix = cgs.highscoreNew[i][j] ? "^3" : "^7";
 
-			if ( e->fscore != 0.0f ) {
+			if ( cgs.highscoreScore[i][j] != 0.0f ) {
 				if ( i == 0 ) {
-					CG_DrawString( x + 7, y, va( "%s%6i", prefix, (int)e->fscore ), 6, 10, colorWhite );
+					CG_DrawString( x + 7, y, va( "%s%6i", prefix, (int)cgs.highscoreScore[i][j] ), 6, 10, colorWhite );
 				} else if ( i == 1 ) {
-					CG_DrawString( x + 7, y, va( "%s%3.2f", prefix, e->fscore / 100.0f ), 6, 10, colorWhite );
+					CG_DrawString( x + 7, y, va( "%s%3.2f", prefix, cgs.highscoreScore[i][j] / 100.0f ), 6, 10, colorWhite );
 				} else if ( i == 2 ) {
-					CG_DrawString( x + 7, y, va( "%s%4.2fs", prefix, e->fscore / 100.0f ), 6, 10, colorWhite );
+					CG_DrawString( x + 7, y, va( "%s%4.2fs", prefix, cgs.highscoreScore[i][j] / 100.0f ), 6, 10, colorWhite );
 				}
 			}
 
-			CG_DrawString( nameX, y, va( "%s%s", prefix, e->name ), 6, 10, colorWhite );
+			CG_DrawString( nameX, y, va( "%s%s", prefix, cgs.highscoreName[i][j] ), 6, 10, colorWhite );
 
-			if ( strcmp( e->date, "YYYY/MM/DD" ) != 0 ) {
-				CG_DrawString( dateX, y, va( "%s%s", prefix, e->date ), 6, 10, colorWhite );
+			if ( strcmp( cgs.highscoreDate[i][j], "YYYY/MM/DD" ) != 0 ) {
+				CG_DrawString( dateX, y, va( "%s%s", prefix, cgs.highscoreDate[i][j] ), 6, 10, colorWhite );
 			}
 
 			y += stepY;

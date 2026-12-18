@@ -46,7 +46,6 @@ static const orderTask_t validOrders[] = {
 
 static const int numValidOrders = sizeof(validOrders) / sizeof(orderTask_t);
 
-#ifdef MISSIONPACK // bk001204
 static int CG_ValidOrder(const char *p) {
 	int i;
 	for (i = 0; i < numValidOrders; i++) {
@@ -56,7 +55,190 @@ static int CG_ValidOrder(const char *p) {
 	}
 	return -1;
 }
-#endif
+
+void CG_RemapPortalShader( int portalIndex ) {
+	if ( portalIndex < 64 ) {
+		if ( strcmp( "none", portals[portalIndex + 1].mapName ) != 0 ) {
+			if ( portals[portalIndex + 1].active ) {
+				trap_R_RemapShader( va( "textures/q3start/pm%s%i", ( portalIndex + 1 ) > 9 ? "" : "0", portalIndex + 1 ),
+					va( "levelshots/%s", portals[portalIndex + 1].mapName ), "0.001" );
+			} else {
+				trap_R_RemapShader( va( "textures/q3start/pm%s%i", ( portalIndex + 1 ) > 9 ? "" : "0", portalIndex + 1 ),
+					va( "levelshots/%s_disabled", portals[portalIndex + 1].mapName ), "0.0" );
+			}
+		} else {
+			trap_R_RemapShader( va( "textures/q3start/pm%s%i", ( portalIndex + 1 ) > 9 ? "" : "0", portalIndex + 1 ),
+				"textures/q3start/x.tga", "0.0" );
+		}
+	} else if ( portalIndex >= 64 && portalIndex < MAX_PORTALS ) {
+		if ( portals[portalIndex + 1].active ) {
+			trap_R_RemapShader( va( "textures/q3start/gv%i", portalIndex - 64 + 1 ),
+				va( "textures/q3start/gt%i.tga", portals[portalIndex + 1].gametype & 255 ), "0.0" );
+		} else {
+			trap_R_RemapShader( va( "textures/q3start/gv%i", portalIndex - 64 + 1 ),
+				"textures/q3start/gvx.tga", "0.0" );
+		}
+	}
+}
+
+static void CG_PortalGametypeMods( int gtFlags, char *out ) {
+	memset( out, 0, MAX_STRING_CHARS );
+	if ( gtFlags & 256 ) {
+		strcat( out, "^3[^7Lithium^3]" );
+	}
+	if ( gtFlags & 512 ) {
+		strcat( out, "^3[^7Offhand^3]" );
+	}
+	if ( gtFlags & 1024 ) {
+		strcat( out, "^3[^7InstaGib^3]" );
+	}
+	if ( gtFlags & 2048 ) {
+		strcat( out, "^3[^7No Runes^3]" );
+	}
+}
+
+void CG_ParsePortalInfo( int portalIndex ) {
+	const char		*info;
+
+	info = CG_ConfigString( CS_PORTALS + portalIndex );
+	portals[portalIndex + 1].portalNum = portalIndex + 1;
+	portals[portalIndex + 1].entityNum = atoi( Info_ValueForKey( info, "e" ) );
+	portals[portalIndex + 1].active = atoi( Info_ValueForKey( info, "a" ) ) ? qtrue : qfalse;
+	portals[portalIndex + 1].votes = atoi( Info_ValueForKey( info, "v" ) );
+
+	if ( portalIndex < 64 ) {
+		Q_strncpyz( portals[portalIndex + 1].mapName, Info_ValueForKey( info, "m" ), sizeof( portals[portalIndex + 1].mapName ) );
+		if ( strcmp( "none", portals[portalIndex + 1].mapName ) != 0 ) {
+			portals[portalIndex + 1].levelshot = trap_R_RegisterShaderNoMip( va( "levelshots/%s", portals[portalIndex + 1].mapName ) );
+		}
+		Q_strncpyz( portals[portalIndex + 1].author, "none", sizeof( portals[portalIndex + 1].author ) );
+		Q_strncpyz( portals[portalIndex + 1].longName, "none", sizeof( portals[portalIndex + 1].longName ) );
+		portals[portalIndex + 1].gametype = -1;
+	} else if ( portalIndex >= 64 && portalIndex < MAX_PORTALS ) {
+		portals[portalIndex + 1].gametype = atoi( Info_ValueForKey( info, "g" ) );
+		switch ( portals[portalIndex + 1].gametype & 255 ) {
+		case GT_FFA:
+			Q_strncpyz( portals[portalIndex + 1].longName, "Free for all", sizeof( portals[portalIndex + 1].longName ) );
+			CG_PortalGametypeMods( portals[portalIndex + 1].gametype, portals[portalIndex + 1].author );
+			break;
+		case GT_TOURNAMENT:
+			Q_strncpyz( portals[portalIndex + 1].longName, "Head to head", sizeof( portals[portalIndex + 1].longName ) );
+			CG_PortalGametypeMods( portals[portalIndex + 1].gametype, portals[portalIndex + 1].author );
+			break;
+		case GT_TEAM:
+			Q_strncpyz( portals[portalIndex + 1].longName, "Team deathmatch", sizeof( portals[portalIndex + 1].longName ) );
+			CG_PortalGametypeMods( portals[portalIndex + 1].gametype, portals[portalIndex + 1].author );
+			break;
+		case GT_CTF:
+			Q_strncpyz( portals[portalIndex + 1].longName, "Capture the flag", sizeof( portals[portalIndex + 1].longName ) );
+			CG_PortalGametypeMods( portals[portalIndex + 1].gametype, portals[portalIndex + 1].author );
+			break;
+		case GT_1FCTF:
+			Q_strncpyz( portals[portalIndex + 1].longName, "One flag CTF", sizeof( portals[portalIndex + 1].longName ) );
+			CG_PortalGametypeMods( portals[portalIndex + 1].gametype, portals[portalIndex + 1].author );
+			break;
+		case GT_CTFS:
+			Q_strncpyz( portals[portalIndex + 1].longName, "Capture Strike", sizeof( portals[portalIndex + 1].longName ) );
+			CG_PortalGametypeMods( portals[portalIndex + 1].gametype, portals[portalIndex + 1].author );
+			break;
+		case GT_CCTF:
+			Q_strncpyz( portals[portalIndex + 1].longName, "Classic CTF", sizeof( portals[portalIndex + 1].longName ) );
+			CG_PortalGametypeMods( portals[portalIndex + 1].gametype, portals[portalIndex + 1].author );
+			break;
+		case GT_ARENA:
+			Q_strncpyz( portals[portalIndex + 1].longName, "Arena", sizeof( portals[portalIndex + 1].longName ) );
+			CG_PortalGametypeMods( portals[portalIndex + 1].gametype, portals[portalIndex + 1].author );
+			break;
+		default:
+			portals[portalIndex + 1].active = qfalse;
+			break;
+		}
+		CG_RemapPortalShader( portalIndex );
+	}
+}
+
+void CG_InitPortalRemaps( void ) {
+	int i;
+
+	memset( portals, 0, sizeof( portals ) );
+	for ( i = 0; i < MAX_PORTALS; i++ ) {
+		CG_ParsePortalInfo( i );
+		CG_RemapPortalShader( i );
+	}
+}
+
+void CG_ParseCTFSInfo( void ) {
+	const char		*info;
+	ctfsInfoType_t	type;
+
+	info = CG_ConfigString( CS_CTFSINFO );
+	type = atoi( Info_ValueForKey( info, "type" ) );
+	switch ( type ) {
+	case CTFS_NONE:
+		break;
+	case CTFS_START_ROUND:
+		cg.ctfsRound = atoi( Info_ValueForKey( info, "round" ) );
+		cg.ctfsLastRoundInfo = atoi( Info_ValueForKey( info, "info" ) );
+		cg.ctfsCountdownEnd = cg.time + 5000;
+		cg.ctfsRoundEndTime = 0;
+		cg.ctfsCounted3 = 0;
+		cg.ctfsCounted2 = 0;
+		cg.ctfsCounted1 = 0;
+		cg.ctfsCountedFight = 0;
+		cg.ctfsCountedPrep = 0;
+		cg.timelimitWarnings &= 1;
+		break;
+	case CTFS_FIGHT:
+		cg.ctfsRoundEndTime = cg.time + cg.ctfsRoundDuration;
+		break;
+	case CTFS_END_ROUND:
+		cg.ctfsRoundEndTime = 0;
+		if ( atoi( Info_ValueForKey( info, "team" ) ) == TEAM_RED ) {
+			int resultInfo = atoi( Info_ValueForKey( info, "info" ) );
+			if ( ( cg.ctfsRound % 2 ) == 0 ) {
+				if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
+					if ( resultInfo == 0 ) {
+						CG_AddBufferedSound( cgs.media.perfectSound );
+					}
+				} else {
+					if ( resultInfo == 0 ) {
+						CG_AddBufferedSound( cgs.media.deniedSound );
+					}
+				}
+			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
+				if ( resultInfo == 1 ) {
+					if ( ( rand() % 2 ) == 0 ) {
+						CG_AddBufferedSound( cgs.media.excellentSound );
+					} else {
+						CG_AddBufferedSound( cgs.media.impressiveSound );
+					}
+				}
+			}
+		} else {
+			int resultInfo = atoi( Info_ValueForKey( info, "info" ) );
+			if ( ( cg.ctfsRound % 2 ) == 1 ) {
+				if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE ) {
+					if ( resultInfo == 0 ) {
+						CG_AddBufferedSound( cgs.media.perfectSound );
+					}
+				} else {
+					if ( resultInfo == 0 ) {
+						CG_AddBufferedSound( cgs.media.deniedSound );
+					}
+				}
+			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE && resultInfo == 1 ) {
+				if ( ( rand() % 2 ) == 0 ) {
+					CG_AddBufferedSound( cgs.media.excellentSound );
+				} else {
+					CG_AddBufferedSound( cgs.media.impressiveSound );
+				}
+			}
+		}
+		break;
+	default:
+		break;
+	}
+}
 
 /*
 =================
@@ -146,7 +328,7 @@ static void CG_ParseCTFScores( void ) {
 		cg.scores[i].guantletCount = atoi( CG_Argv( i * 14 + 13 ) );
 		cg.scores[i].defendCount = atoi( CG_Argv( i * 14 + 14 ) );
 		cg.scores[i].assistCount = atoi( CG_Argv( i * 14 + 15 ) );
-		cg.scores[i].perfect = atoi( CG_Argv( i * 14 + 16 ) );
+		cg.scores[i].team = atoi( CG_Argv( i * 14 + 16 ) );
 		cg.scores[i].captures = atoi( CG_Argv( i * 14 + 17 ) );
 
 		if ( cgs.clientinfo[cg.scores[i].client].coachTeam != ( ( cg.scores[i].captures & 0x00FF0000 ) >> 16 ) ) {
@@ -160,8 +342,8 @@ static void CG_ParseCTFScores( void ) {
 		cgs.clientinfo[cg.scores[i].client].joinedMidRound = ( (unsigned int)cg.scores[i].captures & 0xFF000000 ) >> 24;
 		cg.scores[i].captures &= 0x0000FFFF;
 
-		cg.scores[i].efficiency = (float)( ( cg.scores[i].perfect & 0x00FFFFFF ) / 100 );
-		cg.scores[i].perfect = ( (unsigned int)cg.scores[i].perfect & 0xFF000000 ) >> 24;
+		cg.scores[i].efficiency = (float)( ( cg.scores[i].team & 0x00FFFFFF ) / 100 );
+		cg.scores[i].team = ( (unsigned int)cg.scores[i].team & 0xFF000000 ) >> 24;
 
 		if ( cg.scores[i].client < 0 || cg.scores[i].client >= MAX_CLIENTS ) {
 			cg.scores[i].client = 0;
@@ -210,23 +392,16 @@ static void CG_ParseScoreStats( void ) {
 }
 
 static void CG_ParseHighscores( int category ) {
-	int idx = category - 1;
 	int i;
 
-	if ( idx < 0 || idx >= 3 ) {
-		return;
-	}
 	for ( i = 0; i < MAX_HIGHSCORES; i++ ) {
-		highscoreEntry_t *e = &cgs.highscores[idx][i];
-		e->isNew = atoi( CG_Argv( i * 4 + 1 ) );
-		e->fscore = atof( CG_Argv( i * 4 + 2 ) );
-		Q_strncpyz( e->name, CG_Argv( i * 4 + 3 ), sizeof( e->name ) );
-		while ( Q_PrintStrlen( e->name ) > 28 && strlen( e->name ) > 0 ) {
-			e->name[strlen( e->name ) - 1] = '\0';
-		}
-		Q_strncpyz( e->date, CG_Argv( i * 4 + 4 ), sizeof( e->date ) );
+		cgs.highscoreNew[category - 1][i] = atoi( CG_Argv( i * 4 + 1 ) );
+		cgs.highscoreScore[category - 1][i] = atof( CG_Argv( i * 4 + 2 ) );
+		strcpy( cgs.highscoreName[category - 1][i], CG_Argv( i * 4 + 3 ) );
+		while ( Q_PrintStrlen( cgs.highscoreName[category - 1][i] ) > 28 )
+			cgs.highscoreName[category - 1][i][strlen( cgs.highscoreName[category - 1][i] ) - 1] = '\0';
+		strcpy( cgs.highscoreDate[category - 1][i], CG_Argv( i * 4 + 4 ) );
 	}
-	cgs.highscoresValid[idx] = qtrue;
 }
 
 qboolean CG_IsDigit( char c ) {
@@ -280,204 +455,6 @@ static void CG_ExecuteEventCommand( const char *eventName ) {
 		trap_SendConsoleCommand( "cmd vsay_teamnl ihaveflag \"^7Got flag ^3[^7$h^3-^7$a^3]^7 at ^3[^7$l^3]\";\n" );
 	} else if ( !strcmp( eventName, "event_seecarrier" ) ) {
 		trap_SendConsoleCommand( "cmd vsay_teamnl flagcarrierhere \"^7Flag carrier spotted at ^3[^7$l^3]\";\n" );
-	}
-}
-
-void CG_RemapPortalShader( int portalIndex ) {
-	portalInfo_t *p;
-
-	if ( portalIndex < 0 || portalIndex >= MAX_PORTALS ) {
-		return;
-	}
-	p = &portals[portalIndex + 1];
-	if ( portalIndex < 64 ) {
-		const char *pad = ( ( portalIndex + 1 ) <= 9 ) ? "0" : "";
-		char pmName[MAX_QPATH];
-		Com_sprintf( pmName, sizeof( pmName ), "textures/q3start/pm%s%i", pad, portalIndex + 1 );
-		if ( strcmp( "none", p->mapName ) != 0 && p->mapName[0] ) {
-			if ( p->active ) {
-				trap_R_RemapShader( pmName, va( "levelshots/%s", p->mapName ), "0.001" );
-			} else {
-				trap_R_RemapShader( pmName, va( "levelshots/%s_disabled", p->mapName ), "0.0" );
-			}
-		} else {
-			trap_R_RemapShader( pmName, "textures/q3start/x.tga", "0.0" );
-		}
-	} else {
-		char gvName[MAX_QPATH];
-		Com_sprintf( gvName, sizeof( gvName ), "textures/q3start/gv%i", portalIndex - 64 + 1 );
-		if ( p->active ) {
-			trap_R_RemapShader( gvName, va( "textures/q3start/gt%i.tga", p->gametype & 255 ), "0.0" );
-		} else {
-			trap_R_RemapShader( gvName, "textures/q3start/gvx.tga", "0.0" );
-		}
-	}
-}
-
-static void CG_PortalGametypeMods( int gtFlags, char *out ) {
-	memset( out, 0, MAX_STRING_CHARS );
-	if ( gtFlags & 256 ) {
-		strcat( out, "^3[^7Lithium^3]" );
-	}
-	if ( gtFlags & 512 ) {
-		strcat( out, "^3[^7Offhand^3]" );
-	}
-	if ( gtFlags & 1024 ) {
-		strcat( out, "^3[^7InstaGib^3]" );
-	}
-	if ( gtFlags & 2048 ) {
-		strcat( out, "^3[^7No Runes^3]" );
-	}
-}
-
-void CG_ParsePortalInfo( int portalIndex ) {
-	const char		*info;
-	portalInfo_t	*p;
-
-	if ( portalIndex < 0 || portalIndex >= MAX_PORTALS ) {
-		return;
-	}
-	info = CG_ConfigString( CS_PORTALS + portalIndex );
-	p = &portals[portalIndex + 1];
-	p->portalNum = portalIndex + 1;
-	p->entityNum = atoi( Info_ValueForKey( info, "e" ) );
-	p->active = atoi( Info_ValueForKey( info, "a" ) ) ? qtrue : qfalse;
-	p->votes = atoi( Info_ValueForKey( info, "v" ) );
-
-	if ( portalIndex < 64 ) {
-		Q_strncpyz( p->mapName, Info_ValueForKey( info, "m" ), sizeof( p->mapName ) );
-		if ( !p->mapName[0] ) {
-			Q_strncpyz( p->mapName, "none", sizeof( p->mapName ) );
-		}
-		if ( strcmp( "none", p->mapName ) != 0 ) {
-			p->levelshot = trap_R_RegisterShaderNoMip( va( "levelshots/%s", p->mapName ) );
-		}
-		Q_strncpyz( p->author, "none", sizeof( p->author ) );
-		Q_strncpyz( p->longName, "none", sizeof( p->longName ) );
-		p->gametype = -1;
-	} else {
-		p->gametype = atoi( Info_ValueForKey( info, "g" ) );
-		switch ( p->gametype & 255 ) {
-		case GT_FFA:
-			Q_strncpyz( p->longName, "Free for all", sizeof( p->longName ) );
-			CG_PortalGametypeMods( p->gametype, p->author );
-			break;
-		case GT_TOURNAMENT:
-			Q_strncpyz( p->longName, "Head to head", sizeof( p->longName ) );
-			CG_PortalGametypeMods( p->gametype, p->author );
-			break;
-		case GT_TEAM:
-			Q_strncpyz( p->longName, "Team deathmatch", sizeof( p->longName ) );
-			CG_PortalGametypeMods( p->gametype, p->author );
-			break;
-		case GT_CTF:
-			Q_strncpyz( p->longName, "Capture the flag", sizeof( p->longName ) );
-			CG_PortalGametypeMods( p->gametype, p->author );
-			break;
-		case GT_1FCTF:
-			Q_strncpyz( p->longName, "One flag CTF", sizeof( p->longName ) );
-			CG_PortalGametypeMods( p->gametype, p->author );
-			break;
-		case GT_CTFS:
-			Q_strncpyz( p->longName, "Capture Strike", sizeof( p->longName ) );
-			CG_PortalGametypeMods( p->gametype, p->author );
-			break;
-		case GT_CCTF:
-			Q_strncpyz( p->longName, "Classic CTF", sizeof( p->longName ) );
-			CG_PortalGametypeMods( p->gametype, p->author );
-			break;
-		case GT_ARENA:
-			Q_strncpyz( p->longName, "Arena", sizeof( p->longName ) );
-			CG_PortalGametypeMods( p->gametype, p->author );
-			break;
-		default:
-			p->active = qfalse;
-			break;
-		}
-		CG_RemapPortalShader( portalIndex );
-	}
-}
-
-void CG_InitPortalRemaps( void ) {
-	int i;
-
-	memset( portals, 0, sizeof( portals ) );
-	for ( i = 0; i < MAX_PORTALS; i++ ) {
-		CG_ParsePortalInfo( i );
-		CG_RemapPortalShader( i );
-	}
-}
-
-void CG_ParseCTFSInfo( void ) {
-	const char	*info;
-	int			type;
-
-	info = CG_ConfigString( CS_CTFSINFO );
-	type = atoi( Info_ValueForKey( info, "type" ) );
-	switch ( type ) {
-	case 0:
-		break;
-	case 1:
-		cg.ctfsRound = atoi( Info_ValueForKey( info, "round" ) );
-		cg.ctfsLastRoundInfo = atoi( Info_ValueForKey( info, "info" ) );
-		cg.ctfsCountdownEnd = cg.time + 5000;
-		cg.ctfsRoundEndTime = 0;
-		cg.ctfsCounted3 = 0;
-		cg.ctfsCounted2 = 0;
-		cg.ctfsCounted1 = 0;
-		cg.ctfsCountedFight = 0;
-		cg.ctfsCountedPrep = 0;
-		cg.timelimitWarnings &= 1;
-		break;
-	case 3:
-		cg.ctfsRoundEndTime = cg.time + cg.ctfsRoundDuration;
-		break;
-	case 2:
-		cg.ctfsRoundEndTime = 0;
-		if ( atoi( Info_ValueForKey( info, "team" ) ) == TEAM_RED ) {
-			int resultInfo = atoi( Info_ValueForKey( info, "info" ) );
-			if ( ( cg.ctfsRound % 2 ) == 0 ) {
-				if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
-					if ( resultInfo == 0 ) {
-						CG_AddBufferedSound( cgs.media.perfectSound );
-					}
-				} else {
-					if ( resultInfo == 0 ) {
-						CG_AddBufferedSound( cgs.media.deniedSound );
-					}
-				}
-			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
-				if ( resultInfo == 1 ) {
-					if ( ( rand() % 2 ) == 0 ) {
-						CG_AddBufferedSound( cgs.media.excellentSound );
-					} else {
-						CG_AddBufferedSound( cgs.media.impressiveSound );
-					}
-				}
-			}
-		} else {
-			int resultInfo = atoi( Info_ValueForKey( info, "info" ) );
-			if ( ( cg.ctfsRound % 2 ) == 1 ) {
-				if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE ) {
-					if ( resultInfo == 0 ) {
-						CG_AddBufferedSound( cgs.media.perfectSound );
-					}
-				} else {
-					if ( resultInfo == 0 ) {
-						CG_AddBufferedSound( cgs.media.deniedSound );
-					}
-				}
-			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE && resultInfo == 1 ) {
-				if ( ( rand() % 2 ) == 0 ) {
-					CG_AddBufferedSound( cgs.media.excellentSound );
-				} else {
-					CG_AddBufferedSound( cgs.media.impressiveSound );
-				}
-			}
-		}
-		break;
-	default:
-		break;
 	}
 }
 
@@ -583,7 +560,8 @@ static void CG_ParseWarmup( void ) {
 		} else
 #endif
 		{
-			if ( cgs.gametype != GT_CTFS && cgs.gametype != GT_ARENA ) {
+			if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
+			} else {
 				trap_S_StartLocalSound( cgs.media.countPrepareSound, CHAN_ANNOUNCER );
 			}
 		}
@@ -753,7 +731,7 @@ void CG_ParseMatchMode( void ) {
 	if ( cgs.loadingStage > 2 ) {
 		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
 	}
-	cgs.matchMode = val;
+	cg.matchMode = val;
 	if ( val == 3 ) {
 		cg.showScores = qfalse;
 	}
@@ -765,9 +743,9 @@ void CG_ParseLockedTeams( void ) {
 		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
 	}
 	if ( val ) {
-		cgs.lockedTeams = qtrue;
+		cg.lockedTeams = qtrue;
 	} else {
-		cgs.lockedTeams = qfalse;
+		cg.lockedTeams = qfalse;
 	}
 }
 
@@ -777,9 +755,9 @@ void CG_ParseCoaching( void ) {
 		trap_S_StartLocalSound( cgs.media.wearOffSound, CHAN_AUTO );
 	}
 	if ( val ) {
-		cgs.coaching = qtrue;
+		cg.coaching = qtrue;
 	} else {
-		cgs.coaching = qfalse;
+		cg.coaching = qfalse;
 	}
 }
 
@@ -1077,7 +1055,6 @@ int CG_ParseVoiceChats( const char *filename, voiceChatList_t *voiceChatList, in
 	char *token;
 	voiceChat_t *voiceChats;
 	qboolean compress;
-	sfxHandle_t sound;
 
 	compress = qtrue;
 	if (cg_buildScript.integer) {
@@ -1145,8 +1122,7 @@ int CG_ParseVoiceChats( const char *filename, voiceChatList_t *voiceChatList, in
 			}
 			if (!Q_stricmp(token, "}"))
 				break;
-			sound = trap_S_RegisterSound( token, compress );
-			voiceChats[voiceChatList->numVoiceChats].sounds[voiceChats[voiceChatList->numVoiceChats].numSounds] = sound;
+			voiceChats[voiceChatList->numVoiceChats].sounds[voiceChats[voiceChatList->numVoiceChats].numSounds] = trap_S_RegisterSound( token, compress );
 			token = COM_ParseExt(p, qtrue);
 			if (!token || token[0] == 0) {
 				return qtrue;
@@ -1248,6 +1224,8 @@ CG_VoiceChatListForClient
 */
 voiceChatList_t *CG_VoiceChatListForClient( int clientNum ) {
 	clientInfo_t *ci;
+	int voiceChatNum, i, j, k, gender;
+	char filename[128], *headModelName;
 
 	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
 		clientNum = 0;
@@ -1263,6 +1241,69 @@ voiceChatList_t *CG_VoiceChatListForClient( int clientNum ) {
 	}
 
 	return &voiceChatLists[ ci->gender ];
+
+	return &voiceChatLists[0];
+
+	headModelName = ci->headModelName;
+	if ( headModelName[0] == '*' ) {
+		headModelName++;
+	}
+	// find the voice file for the head model the client uses
+	for ( i = 0; i < MAX_HEADMODELS; i++ ) {
+		if ( !Q_stricmp( headModelVoiceChat[i].headmodel, headModelName ) ) {
+			break;
+		}
+	}
+	if ( i < MAX_HEADMODELS ) {
+		return &voiceChatLists[headModelVoiceChat[i].voiceChatNum];
+	}
+	// find a <headmodelname>.vc file
+	for ( i = 0; i < MAX_HEADMODELS; i++ ) {
+		if ( !strlen( headModelVoiceChat[i].headmodel ) ) {
+			Com_sprintf( filename, sizeof( filename ), "scripts/%s.vc", headModelName );
+			voiceChatNum = CG_HeadModelVoiceChats( filename );
+			if ( voiceChatNum == -1 ) {
+				break;
+			}
+			Com_sprintf( headModelVoiceChat[i].headmodel, sizeof( headModelVoiceChat[i].headmodel ), "%s", headModelName );
+			headModelVoiceChat[i].voiceChatNum = voiceChatNum;
+			return &voiceChatLists[headModelVoiceChat[i].voiceChatNum];
+		}
+	}
+	gender = ci->gender;
+	for ( k = 0; k < 2; k++ ) {
+		// just pick the first with the right gender
+		for ( i = 0; i < MAX_VOICEFILES; i++ ) {
+			if ( strlen( voiceChatLists[i].name ) ) {
+				if ( voiceChatLists[i].gender == gender ) {
+					// store this head model with voice chat for future reference
+					for ( j = 0; j < MAX_HEADMODELS; j++ ) {
+						if ( !strlen( headModelVoiceChat[j].headmodel ) ) {
+							Com_sprintf( headModelVoiceChat[j].headmodel, sizeof( headModelVoiceChat[j].headmodel ), "%s", headModelName );
+							headModelVoiceChat[j].voiceChatNum = i;
+							break;
+						}
+					}
+					return &voiceChatLists[i];
+				}
+			}
+		}
+		// fall back to male gender because we don't have neuter in the mission pack
+		if ( gender == GENDER_MALE ) {
+			break;
+		}
+		gender = GENDER_MALE;
+	}
+	// store this head model with voice chat for future reference
+	for ( j = 0; j < MAX_HEADMODELS; j++ ) {
+		if ( !strlen( headModelVoiceChat[j].headmodel ) ) {
+			Com_sprintf( headModelVoiceChat[j].headmodel, sizeof( headModelVoiceChat[j].headmodel ), "%s", headModelName );
+			headModelVoiceChat[j].voiceChatNum = 0;
+			break;
+		}
+	}
+	// just return the first voice chat list
+	return &voiceChatLists[0];
 }
 
 #define MAX_VOICECHATBUFFER		32
@@ -1277,6 +1318,9 @@ typedef struct bufferedVoiceChat_s
 } bufferedVoiceChat_t;
 
 bufferedVoiceChat_t voiceChatBuffer[MAX_VOICECHATBUFFER];
+int voiceChatBufferIn;
+int voiceChatBufferOut;
+int voiceChatTime;
 
 /*
 =================
@@ -1295,25 +1339,25 @@ void CG_PlayVoiceChat( bufferedVoiceChat_t *vchat ) {
 		CG_AddToTeamChat( vchat->message );
 		CG_Printf( "%s\n", vchat->message );
 	}
-	voiceChatBuffer[cg.voiceChatBufferOut].snd = 0;
+	voiceChatBuffer[voiceChatBufferOut].snd = 0;
 }
 
 void CG_PlayBufferedVoiceChats( void ) {
-	if ( cg.voiceChatTime < cg.time ) {
-		if ( cg.voiceChatBufferOut != cg.voiceChatBufferIn && voiceChatBuffer[cg.voiceChatBufferOut].snd ) {
-			CG_PlayVoiceChat( &voiceChatBuffer[cg.voiceChatBufferOut] );
-			cg.voiceChatBufferOut = ( cg.voiceChatBufferOut + 1 ) % MAX_VOICECHATBUFFER;
-			cg.voiceChatTime = cg.time + 1000;
+	if ( voiceChatTime < cg.time ) {
+		if ( voiceChatBufferOut != voiceChatBufferIn && voiceChatBuffer[voiceChatBufferOut].snd ) {
+			CG_PlayVoiceChat( &voiceChatBuffer[voiceChatBufferOut] );
+			voiceChatBufferOut = ( voiceChatBufferOut + 1 ) % MAX_VOICECHATBUFFER;
+			voiceChatTime = cg.time + 1000;
 		}
 	}
 }
 
 void CG_AddBufferedVoiceChat( bufferedVoiceChat_t *vchat ) {
-	memcpy( &voiceChatBuffer[cg.voiceChatBufferIn], vchat, sizeof( bufferedVoiceChat_t ) );
-	cg.voiceChatBufferIn = ( cg.voiceChatBufferIn + 1 ) % MAX_VOICECHATBUFFER;
-	if ( cg.voiceChatBufferIn == cg.voiceChatBufferOut ) {
-		CG_PlayVoiceChat( &voiceChatBuffer[cg.voiceChatBufferOut] );
-		cg.voiceChatBufferOut = ( cg.voiceChatBufferOut + 1 ) % MAX_VOICECHATBUFFER;
+	memcpy( &voiceChatBuffer[voiceChatBufferIn], vchat, sizeof( bufferedVoiceChat_t ) );
+	voiceChatBufferIn = ( voiceChatBufferIn + 1 ) % MAX_VOICECHATBUFFER;
+	if ( voiceChatBufferIn == voiceChatBufferOut ) {
+		CG_PlayVoiceChat( &voiceChatBuffer[voiceChatBufferOut] );
+		voiceChatBufferOut++;
 	}
 }
 

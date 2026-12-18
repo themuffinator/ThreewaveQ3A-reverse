@@ -1153,7 +1153,7 @@ static void CG_DrawThreewaveStatusBar( void ) {
 	if ( cg.snap->ps.pm_flags & PMF_FOLLOW ) {
 		vec4_t hintColor = { 1.0f, 1.0f, 1.0f, 0.65f };
 		if ( ( ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) ||
-			( cgs.matchMode && cgs.clientinfo[cg.clientNum].coachTeam ) ) &&
+			( cg.matchMode && cgs.clientinfo[cg.clientNum].coachTeam ) ) &&
 			cgs.clientinfo[cg.clientNum].team != TEAM_SPECTATOR ) {
 			CG_DrawString( 200, 432, "Press ^3LEFT ^7and ^3RIGHT^7 to switch players.", 6, 7, hintColor );
 		} else {
@@ -4379,7 +4379,7 @@ static void CG_Draw2D( void ) {
 		return;
 	}
 
-	if ( cgs.matchMode == 1 || cgs.matchMode == 2 ) {
+	if ( cg.matchMode == 1 || cg.matchMode == 2 ) {
 		cg.scoreFadeTime = cg.time;
 		if ( cg.scoresRequestTime + 1000 < cg.time ) {
 			cg.scoresRequestTime = cg.time;
