@@ -654,9 +654,8 @@ static void CG_SetDeferredClientInfo( clientInfo_t *ci ) {
 		}
 		if ( Q_stricmp( ci->skinName, match->skinName ) ||
 			 Q_stricmp( ci->modelName, match->modelName ) ||
-//			 Q_stricmp( ci->headModelName, match->headModelName ) ||
-//			 Q_stricmp( ci->headSkinName, match->headSkinName ) ||
-			 (cgs.gametype >= GT_TEAM && ci->team != match->team) ) {
+			 Q_stricmp( ci->headModelName, match->headModelName ) ||
+			 Q_stricmp( ci->headSkinName, match->headSkinName ) ) {
 			continue;
 		}
 		// just load the real info cause it uses the same models and skins
@@ -671,8 +670,7 @@ static void CG_SetDeferredClientInfo( clientInfo_t *ci ) {
 			if ( !match->infoValid || match->deferred ) {
 				continue;
 			}
-			if ( Q_stricmp( ci->skinName, match->skinName ) ||
-				(cgs.gametype >= GT_TEAM && ci->team != match->team) ) {
+			if ( Q_stricmp( ci->skinName, match->skinName ) ) {
 				continue;
 			}
 			ci->deferred = qtrue;

@@ -1323,10 +1323,6 @@ void CG_CheckEvents( centity_t *cent ) {
 		if ( cent->previousEvent ) {
 			return;	// already fired
 		}
-		// if this is a player event set the entity number of the client entity number
-		if ( cent->currentState.eFlags & EF_PLAYER_EVENT ) {
-			cent->currentState.number = cent->currentState.otherEntityNum;
-		}
 
 		cent->previousEvent = 1;
 

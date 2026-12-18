@@ -269,6 +269,7 @@ void TossClientCubes( gentity_t *self ) {
 	drop->spawnflags = self->client->sess.sessionTeam;
 }
 #endif
+#ifdef MISSIONPACK
 /*
 =================
 TossClientPersistantPowerups
@@ -276,20 +277,8 @@ TossClientPersistantPowerups
 */
 void TossClientPersistantPowerups( gentity_t *ent ) {
 	gentity_t	*powerup;
-	int			runeTag;
-	gitem_t		*item;
 
 	if( !ent->client ) {
-		return;
-	}
-
-	runeTag = G_GetRuneTag( ent->client );
-	if ( runeTag != PW_NONE ) {
-		item = BG_FindItemForPowerup( runeTag );
-		if ( item ) {
-			Drop_Item( ent, item, 0 );
-		}
-		ent->client->ps.powerups[runeTag] = 0;
 		return;
 	}
 
@@ -306,6 +295,7 @@ void TossClientPersistantPowerups( gentity_t *ent ) {
 	ent->client->ps.stats[STAT_PERSISTANT_POWERUP] = 0;
 	ent->client->persistantPowerup = NULL;
 }
+#endif
 
 
 /*

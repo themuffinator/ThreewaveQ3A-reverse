@@ -450,11 +450,9 @@ void CG_ParseCTFSInfo( void ) {
 		cg.ctfsCounted1 = 0;
 		cg.ctfsCountedFight = 0;
 		cg.ctfsCountedPrep = 0;
+		cg.timelimitWarnings &= 1;
 		break;
 	case 2:
-		cg.ctfsRoundEndTime = cg.time + cg.ctfsRoundDuration;
-		break;
-	case 3:
 		cg.ctfsRoundEndTime = 0;
 		team = atoi( Info_ValueForKey( info, "team" ) );
 		resultInfo = atoi( Info_ValueForKey( info, "info" ) );
@@ -468,7 +466,7 @@ void CG_ParseCTFSInfo( void ) {
 			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED && resultInfo == 1 ) {
 				CG_AddBufferedSound( ( rand() % 2 ) ? cgs.media.impressiveSound : cgs.media.excellentSound );
 			}
-		} else if ( team == TEAM_BLUE ) {
+		} else {
 			if ( ( cg.ctfsRound % 2 ) == 1 ) {
 				if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE ) {
 					if ( resultInfo == 0 ) CG_AddBufferedSound( cgs.media.perfectSound );
@@ -479,6 +477,9 @@ void CG_ParseCTFSInfo( void ) {
 				CG_AddBufferedSound( ( rand() % 2 ) ? cgs.media.impressiveSound : cgs.media.excellentSound );
 			}
 		}
+		break;
+	case 3:
+		cg.ctfsRoundEndTime = cg.time + cg.ctfsRoundDuration;
 		break;
 	default:
 		break;
@@ -1424,7 +1425,7 @@ static void CG_ServerCommand( void ) {
 		return;
 	}
 
-	if ( Q_stricmpn( cmd, "remapShader", 11 ) == 0 ) {
+	if ( Q_strncmp( cmd, "remapShader", 11 ) == 0 ) {
 		if ( trap_Argc() == 4 ) {
 			char shader1[MAX_QPATH];
 			char shader2[MAX_QPATH];

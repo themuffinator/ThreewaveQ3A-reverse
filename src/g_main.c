@@ -1324,7 +1324,7 @@ static void G_PortalSetupMapGametypes( int portalNum ) {
 	}
 
 	trap_Cvar_VariableStringBuffer(
-		va( "p_portalGametypes%s%d", portalNum <= 9 ? "0" : "", portalNum ),
+		va( "p_portalGametypes%s", va( "%s%d", portalNum <= 9 ? "0" : "", portalNum ) ),
 		buf, sizeof( buf ) );
 	if ( !strlen( buf ) ) {
 		level.portalCustomGametypes = qfalse;
@@ -3922,7 +3922,7 @@ static void CheckCTFS( void ) {
 		level.roundWinner = defTeam;
 		for ( i = 0; i < level.maxclients; i++ ) {
 			gentity_t *e = &g_entities[i];
-			if ( e->inuse && e->client && e->client->sess.sessionTeam == offTeam && e->health > 0 ) {
+			if ( e->client->sess.sessionTeam == offTeam ) {
 				e->health = -100;
 				e->client->ps.stats[STAT_HEALTH] = -100;
 				player_die( e, NULL, NULL, 1000000, MOD_TIMELIMIT );

@@ -219,12 +219,12 @@ static void CG_ReportItem_f( void ) {
 			continue;
 		}
 
-		CG_Trace( &tr, cg.refdef.vieworg, NULL, NULL, cent->lerpOrigin, -1, CONTENTS_SOLID );
+		CG_Trace( &tr, cg.predictedPlayerState.origin, NULL, NULL, cent->lerpOrigin, -1, CONTENTS_SOLID );
 		if ( tr.fraction != 1.0f ) {
 			continue;
 		}
 
-		dist = Distance( cg.refdef.vieworg, cent->lerpOrigin );
+		dist = Distance( cg.predictedPlayerState.origin, cent->lerpOrigin );
 		if ( dist < bestDist ) {
 			bestDist = dist;
 			bestItem = item;
