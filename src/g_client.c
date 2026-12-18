@@ -1232,6 +1232,12 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 	}
 
 	client->pers.userinfoFloodTime = 0;
+	ent->sayFlood.time = 0;
+	ent->sayFlood.count = 0;
+	ent->sayFlood.warnings = 0;
+	ent->cmdFlood.time = 0;
+	ent->cmdFlood.count = 0;
+	ent->cmdFlood.warnings = 0;
 	for ( i = 0; i < 6; i++ ) {
 		client->runeDropTimes[i] = 0;
 	}

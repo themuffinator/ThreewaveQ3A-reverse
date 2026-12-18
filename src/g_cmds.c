@@ -3153,60 +3153,39 @@ void G_ToggleCoaching( void ) {
 Cmd_Admin_f (fn#722)
 =================
 */
-static void Cmd_Admin_f( gentity_t *ent ) {
-	char		cmd[MAX_TOKEN_CHARS];
-	char		arg1[MAX_TOKEN_CHARS];
-	char		arg2[MAX_TOKEN_CHARS];
-	char		ipBuf[64];
-	int			clientNum = ent - g_entities;
+static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
+	char		arg[512];
 	int			val;
-	gclient_t	*targetCl;
 
-	memset( cmd, 0, sizeof( cmd ) );
-	memset( arg1, 0, sizeof( arg1 ) );
-	memset( arg2, 0, sizeof( arg2 ) );
-	trap_Argv( 0, cmd, sizeof( cmd ) );
+	memset( arg, 0, sizeof( arg ) );
 
 	if ( !Q_stricmp( cmd, "adm_matchmode" ) ) {
 		G_ToggleMatchMode();
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_lockteams" ) ) {
+	} else if ( !Q_stricmp( cmd, "adm_lockteams" ) ) {
 		if ( !g_matchMode.integer ) {
-			trap_SendServerCommand( clientNum, "print \"^2Admin: Option only available in match mode.\n\"" );
-			return;
+			trap_SendServerCommand( -1, "print \"^2Admin: Option only available in match mode.\n\"" );
 		}
 		G_ToggleLockTeams();
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_coaching" ) ) {
+	} else if ( !Q_stricmp( cmd, "adm_coaching" ) ) {
 		if ( !g_matchMode.integer ) {
-			trap_SendServerCommand( clientNum, "print \"^2Admin: Option only available in match mode.\n\"" );
-			return;
+			trap_SendServerCommand( -1, "print \"^2Admin: Option only available in match mode.\n\"" );
 		}
 		G_ToggleCoaching();
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_pause" ) ) {
+	} else if ( !Q_stricmp( cmd, "adm_pause" ) ) {
 		if ( !level.paused ) {
+			trap_SendServerCommand( -1, "print \"^2Admin: Game is ^3PAUSED^2.\n\"" );
 			level.paused = qtrue;
 			level.pauseStartTime = level.time;
-			level.pauseLastTime = level.time;
-			level.pauseElapsed = 0;
-			level.pauseResumeTime = 0;
-			trap_SendServerCommand( -1, "print \"^2Admin: Game is ^3PAUSED^2.\n\"" );
 			trap_SetConfigstring( CS_PAUSED, "1" );
 		} else {
-			level.pauseResumeTime = level.time + level.pauseElapsed + 5000;
 			trap_SendServerCommand( -1, "print \"^2Admin: Game is ^3RESUMED^2.\n\"" );
+			level.pauseResumeTime = level.time + level.pauseElapsed + 5000;
 			trap_SetConfigstring( CS_PAUSED, "2" );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_capturelimit" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			val = atoi( arg1 );
+	} else if ( !Q_stricmp( cmd, "adm_capturelimit" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		val = atoi( arg );
+		if ( arg[0] ) {
 			if ( val >= 0 && val <= 999 ) {
 				trap_Cvar_Set( "capturelimit", va( "%d", val ) );
 			} else {
@@ -3215,12 +3194,10 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Capturelimit is %d.\n\"", g_capturelimit.integer ) );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_timelimit" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			val = atoi( arg1 );
+	} else if ( !Q_stricmp( cmd, "adm_timelimit" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		val = atoi( arg );
+		if ( arg[0] ) {
 			if ( val >= 0 && val <= 999 ) {
 				trap_Cvar_Set( "timelimit", va( "%d", val ) );
 			} else {
@@ -3229,12 +3206,10 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Timelimit is %d.\n\"", g_timelimit.integer ) );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_pointlimit" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			val = atoi( arg1 );
+	} else if ( !Q_stricmp( cmd, "adm_pointlimit" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		val = atoi( arg );
+		if ( arg[0] ) {
 			if ( val >= 0 && val <= 999 ) {
 				trap_Cvar_Set( "g_pointlimit", va( "%d", val ) );
 			} else {
@@ -3243,12 +3218,10 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Pointlimit is %d.\n\"", g_pointlimit.integer ) );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_roundlimit" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			val = atoi( arg1 );
+	} else if ( !Q_stricmp( cmd, "adm_roundlimit" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		val = atoi( arg );
+		if ( arg[0] ) {
 			if ( val >= 0 && val <= 999 ) {
 				trap_Cvar_Set( "g_roundlimit", va( "%d", val ) );
 			} else {
@@ -3257,12 +3230,10 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Roundlimit is %d.\n\"", g_pointlimit.integer ) );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_fraglimit" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			val = atoi( arg1 );
+	} else if ( !Q_stricmp( cmd, "adm_fraglimit" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		val = atoi( arg );
+		if ( arg[0] ) {
 			if ( val >= 0 && val <= 999 ) {
 				trap_Cvar_Set( "fraglimit", va( "%d", val ) );
 			} else {
@@ -3271,197 +3242,192 @@ static void Cmd_Admin_f( gentity_t *ent ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Fraglimit is %d.\n\"", g_fraglimit.integer ) );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_status" ) ) {
+	} else if ( !Q_stricmp( cmd, "adm_status" ) ) {
 		Cmd_AdminClients_f( clientNum );
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_kick" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			targetCl = ClientForString( arg1 );
-			if ( targetCl ) {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", targetCl->pers.netname ) );
-			} else {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", arg1 ) );
-			}
+	} else if ( !Q_stricmp( cmd, "adm_kick" ) ) {
+		gclient_t *cl;
+
+		trap_Argv( 1, arg, sizeof( arg ) );
+		cl = ClientForString( arg );
+		if ( cl ) {
+			trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", cl->pers.netname ) );
+		} else {
+			trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", arg ) );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_clientkick" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			val = atoi( arg1 );
-			if ( val >= 0 && val < level.maxclients ) {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d\n", val ) );
+	} else if ( !Q_stricmp( cmd, "adm_clientkick" ) ) {
+		int num;
+
+		trap_Argv( 1, arg, sizeof( arg ) );
+		num = atoi( arg );
+		if ( arg[0] ) {
+			if ( num >= 0 && num < level.maxclients ) {
+				trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d\n", num ) );
 			} else {
 				trap_SendServerCommand( clientNum, "print \"^2Admin: Bad value.\n\"" );
 			}
 		} else {
 			Cmd_AdminClients_f( clientNum );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_ban" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			targetCl = ClientForString( arg1 );
-			if ( targetCl ) {
-				int targetNum = targetCl - level.clients;
-				trap_Cvar_VariableStringBuffer( va( "ip%i", targetNum ), ipBuf, sizeof( ipBuf ) );
-				if ( ipBuf[0] && G_CmdIsDigit( ipBuf[0] ) ) {
+	} else if ( !Q_stricmp( cmd, "adm_ban" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		if ( arg[0] ) {
+			gclient_t	*iter, *cl;
+			int			i;
+			char		ipBuf[32];
+
+			memset( ipBuf, 0, sizeof( ipBuf ) );
+			cl = ClientForString( arg );
+			if ( cl ) {
+				for ( i = 0; i < level.maxclients; i++ ) {
+					iter = &level.clients[i];
+					if ( iter == cl ) {
+						break;
+					}
+				}
+				trap_Cvar_VariableStringBuffer( va( "ip%i", i ), ipBuf, sizeof( ipBuf ) );
+				if ( G_CmdIsDigit( ipBuf[0] ) ) {
 					trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", ipBuf ) );
-					G_Printf( "%s has been banned.\n", arg1 );
-					trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", targetCl->pers.netname ) );
+					G_Printf( "%s has been banned.\n", arg );
+					trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", cl->pers.netname ) );
 				} else {
 					trap_SendServerCommand( clientNum, "print \"^2Admin: Client doesnt have valid IP.\n\"" );
 				}
 			} else {
-				trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client %s.\n\"", arg1 ) );
+				trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client %s.\n\"", arg ) );
 			}
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_ban <client_name>.\n\"" );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_clientban" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			val = atoi( arg1 );
-			if ( val >= 0 && val < level.maxclients ) {
-				if ( level.clients[val].pers.connected == CON_CONNECTED ) {
-					trap_Cvar_VariableStringBuffer( va( "ip%i", val ), ipBuf, sizeof( ipBuf ) );
-					if ( ipBuf[0] && G_CmdIsDigit( ipBuf[0] ) ) {
-						trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", ipBuf ) );
-						G_Printf( "%s has been banned.\n", arg1 );
-						trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d\n", val ) );
-					} else {
-						trap_SendServerCommand( clientNum, "print \"^2Admin: Client doesnt have valid IP.\n\"" );
+	} else if ( !Q_stricmp( cmd, "adm_clientban" ) ) {
+		int num;
+
+		trap_Argv( 1, arg, sizeof( arg ) );
+		num = atoi( arg );
+		if ( arg[0] && num >= 0 && num < level.maxclients ) {
+			gclient_t	*iter, *cl;
+			int			i;
+			char		ipBuf[32];
+
+			memset( ipBuf, 0, sizeof( ipBuf ) );
+			cl = &level.clients[num];
+			if ( cl ) {
+				for ( i = 0; i < level.maxclients; i++ ) {
+					iter = &level.clients[i];
+					if ( iter == cl ) {
+						break;
 					}
+				}
+				trap_Cvar_VariableStringBuffer( va( "ip%i", i ), ipBuf, sizeof( ipBuf ) );
+				if ( G_CmdIsDigit( ipBuf[0] ) ) {
+					trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", ipBuf ) );
+					G_Printf( "%s has been banned.\n", arg );
+					trap_SendConsoleCommand( EXEC_APPEND, va( "clientkick %d\n", num ) );
 				} else {
-					trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client #%s.\n\"", arg1 ) );
+					trap_SendServerCommand( clientNum, "print \"^2Admin: Client doesnt have valid IP.\n\"" );
 				}
 			} else {
-				trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_clientban <client_num>.\n\"" );
-				Cmd_AdminClients_f( clientNum );
+				trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client #%s.\n\"", arg ) );
 			}
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_clientban <client_num>.\n\"" );
 			Cmd_AdminClients_f( clientNum );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_banip" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			if ( G_CmdIsDigit( arg1[0] ) ) {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", arg1 ) );
-				trap_SendServerCommand( clientNum, va( "print \"%s has been banned.\n\"", arg1 ) );
+	} else if ( !Q_stricmp( cmd, "adm_banip" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		if ( arg[0] ) {
+			if ( G_CmdIsDigit( arg[0] ) ) {
+				trap_SendConsoleCommand( EXEC_APPEND, va( "addip %s\n", arg ) );
+				trap_SendServerCommand( clientNum, va( "print \"%s has been banned.\n\"", arg ) );
 			} else {
 				trap_SendServerCommand( clientNum, "print \"^2Admin: Invalid IP.\n\"" );
 			}
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_banip <ip>.\n\"" );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_unbanip" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			if ( G_CmdIsDigit( arg1[0] ) ) {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "removeip %s\n", arg1 ) );
-				trap_SendServerCommand( clientNum, va( "print \"%s has been unbanned.\n\"", arg1 ) );
+	} else if ( !Q_stricmp( cmd, "adm_unbanip" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		if ( arg[0] ) {
+			if ( G_CmdIsDigit( arg[0] ) ) {
+				trap_SendConsoleCommand( EXEC_APPEND, va( "removeip %s\n", arg ) );
+				trap_SendServerCommand( clientNum, va( "print \"%s has been unbanned.\n\"", arg ) );
 			} else {
 				trap_SendServerCommand( clientNum, "print \"^2Admin: Invalid IP.\n\"" );
 			}
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_unbanip <ip>.\n\"" );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_banlist" ) ) {
+	} else if ( !Q_stricmp( cmd, "adm_banlist" ) ) {
 		G_PrintBanList( clientNum );
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_changemap" ) ) {
-		if ( trap_Argc() > 1 ) {
+	} else if ( !Q_stricmp( cmd, "adm_changemap" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		if ( arg[0] ) {
 			char nextBuf[MAX_STRING_CHARS];
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
 			if ( g_gametype.integer == GT_PORTAL && p_defaultGametype.integer >= 0 ) {
 				trap_SendConsoleCommand( EXEC_APPEND, va( "g_gametype %i\n", p_defaultGametype.integer ) );
 			}
 			trap_Cvar_VariableStringBuffer( "nextmap", nextBuf, sizeof( nextBuf ) );
 			if ( nextBuf[0] ) {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap \"%s\"\n", arg1, nextBuf ) );
+				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap \"%s\"\n", arg, nextBuf ) );
 			} else if ( g_gametype.integer == GT_PORTAL && p_enablePortal.integer == 2 ) {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap vstr gotoportal\n", arg1 ) );
+				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap vstr gotoportal\n", arg ) );
 			} else {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s\n", arg1 ) );
+				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s\n", arg ) );
 			}
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_changemap <mapname>.\n\"" );
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_restart" ) ) {
-		trap_SendConsoleCommand( EXEC_APPEND, "map_restart 0\n" );
+	} else if ( !Q_stricmp( cmd, "adm_restart" ) ) {
+		trap_SendConsoleCommand( EXEC_APPEND, va( "map_restart 0\n", arg ) );
 		level.restarted = qtrue;
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_ready" ) ) {
+	} else if ( !Q_stricmp( cmd, "adm_ready" ) ) {
 		int i;
 		for ( i = 0; i < level.maxclients; i++ ) {
 			if ( g_entities[i].client != NULL ) {
 				g_entities[i].client->ready = qtrue;
 			}
 		}
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_forceteam" ) ) {
-		char teamArg[8];
+	} else if ( !Q_stricmp( cmd, "adm_forceteam" ) ) {
+		int		num;
+		char	teamArg[8];
+
 		if ( trap_Argc() != 3 ) {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage:adm_forceteam <clientnum> <team>\n\"" );
 			return;
 		}
-		trap_Argv( 1, arg1, sizeof( arg1 ) );
-		trap_Argv( 2, teamArg, sizeof( teamArg ) );
-		val = atoi( arg1 );
-		if ( val < 0 || val >= MAX_CLIENTS || !g_entities[val].client ) {
-			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client %d\n\"", val ) );
-			return;
+		trap_Argv( 1, teamArg, sizeof( teamArg ) );
+		num = atoi( teamArg );
+		if ( num >= 0 && num < MAX_CLIENTS && g_entities[num].client != NULL ) {
+			trap_Argv( 2, teamArg, sizeof( teamArg ) );
+			SetTeam( &g_entities[num], teamArg );
+		} else {
+			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client %d\n\"", num ) );
 		}
-		SetTeam( &g_entities[val], teamArg );
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_screenshot" ) ) {
+	} else if ( !Q_stricmp( cmd, "adm_screenshot" ) ) {
 		trap_SendServerCommand( -1, "screenshot \"1\"" );
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_gotoportal" ) ) {
-		if ( !p_enablePortal.integer ) {
-			trap_SendServerCommand( clientNum, "print \"^2Admin: The portal is not enabled on this server.\n\"" );
-			return;
+	} else {
+		if ( !Q_stricmp( cmd, "adm_gotoportal" ) ) {
+			if ( !p_enablePortal.integer ) {
+				trap_SendServerCommand( clientNum, "print \"^2Admin: The portal is not enabled on this server.\n\"" );
+				return;
+			}
+			trap_SendConsoleCommand( EXEC_APPEND, "vstr gotoportal;\n" );
 		}
-		trap_SendConsoleCommand( EXEC_APPEND, "vstr gotoportal;\n" );
-		return;
-	}
-	if ( !Q_stricmp( cmd, "adm_gametype" ) ) {
-		if ( trap_Argc() > 1 ) {
-			trap_Argv( 1, arg1, sizeof( arg1 ) );
-			val = atoi( arg1 );
-			if ( val >= GT_FFA && val < GT_MAX_GAME_TYPE && val != GT_SINGLE_PLAYER ) {
-				trap_SendConsoleCommand( EXEC_APPEND, va( "g_gametype %d;map_restart 0;\n", val ) );
+		if ( !Q_stricmp( cmd, "adm_gametype" ) ) {
+			trap_Argv( 1, arg, sizeof( arg ) );
+			val = atoi( arg );
+			if ( arg[0] ) {
+				if ( val >= GT_FFA && val != GT_SINGLE_PLAYER && val < GT_MAX_GAME_TYPE ) {
+					trap_SendConsoleCommand( EXEC_APPEND, va( "g_gametype %d;map_restart 0;\n", val ) );
+				} else {
+					trap_SendServerCommand( clientNum, "print \"^2Admin: Bad gametype.\n\"" );
+				}
 			} else {
-				trap_SendServerCommand( clientNum, "print \"^2Admin: Bad gametype.\n\"" );
+				trap_SendServerCommand( clientNum, va( "print \"^2Admin: g_gametype is %d.\n\"", g_gametype.integer ) );
 			}
 		} else {
-			trap_SendServerCommand( clientNum, va( "print \"^2Admin: g_gametype is %d.\n\"", g_gametype.integer ) );
+			trap_SendServerCommand( clientNum, va( "print \"unknown admin cmd %s\n\"", cmd ) );
 		}
-		return;
 	}
-
-	trap_SendServerCommand( clientNum, va( "print \"unknown admin cmd %s\n\"", cmd ) );
 }
 
 /*
@@ -3472,10 +3438,11 @@ Cmd_Ready_f (fn#723)
 static void Cmd_Ready_f( gentity_t *ent, int state ) {
 	if ( state == 1 ) {
 		ent->client->ready = qtrue;
-		ent->client->readyToExit = qtrue;
-	} else if ( state == 0 ) {
+	}
+	if ( state == 0 ) {
 		ent->client->ready = qfalse;
-		ent->client->readyToExit = qfalse;
+	}
+	if ( state == -1 ) {
 	}
 }
 
@@ -3523,12 +3490,10 @@ void G_SetupCoach( gentity_t *ent, int team ) {
 G_CheckFlood (fn#725)
 =================
 */
-static qboolean G_CheckFlood( gclient_t *cl, int type ) {
-	int *floodTime;
-	int *floodCount;
-	int *floodWarnings;
-	int interval;
-	int maxCount;
+static qboolean G_CheckFlood( gentity_t *ent, int type ) {
+	floodProtect_t	*fp;
+	int				interval;
+	int				maxCount;
 
 	if ( !g_safeFloodProtect.integer ) {
 		return qfalse;
@@ -3536,23 +3501,17 @@ static qboolean G_CheckFlood( gclient_t *cl, int type ) {
 
 	switch ( type ) {
 	case 0:
-		floodTime = &cl->cmdFloodTime;
-		floodCount = &cl->cmdFloodCount;
-		floodWarnings = &cl->cmdFloodWarnings;
+		fp = &ent->cmdFlood;
 		interval = 500;
 		maxCount = 3;
 		break;
 	case 1:
-		floodTime = &cl->sayFloodTime;
-		floodCount = &cl->sayFloodCount;
-		floodWarnings = &cl->sayFloodWarnings;
+		fp = &ent->sayFlood;
 		interval = 500;
 		maxCount = 3;
 		break;
 	case 2:
-		floodTime = &cl->cmdFloodTime;
-		floodCount = &cl->cmdFloodCount;
-		floodWarnings = &cl->cmdFloodWarnings;
+		fp = &ent->cmdFlood;
 		interval = 5000;
 		maxCount = 1;
 		break;
@@ -3564,25 +3523,25 @@ static qboolean G_CheckFlood( gclient_t *cl, int type ) {
 		return qfalse;
 	}
 
-	if ( *floodTime > level.time ) {
-		*floodTime += 100;
+	if ( fp->time > level.time ) {
+		fp->time += 100;
 		return qtrue;
 	}
 
-	if ( level.time - *floodTime < interval ) {
-		if ( *floodCount > maxCount ) {
-			*floodTime = level.time + 2000;
-			*floodCount = 0;
-			(*floodWarnings)++;
+	if ( level.time - fp->time < interval ) {
+		if ( fp->count > maxCount ) {
+			fp->time = level.time + 2000;
+			fp->count = 0;
+			fp->warnings++;
 			return qtrue;
 		}
-		*floodTime = level.time;
-		(*floodCount)++;
+		fp->time = level.time;
+		fp->count++;
 		return qfalse;
 	}
 
-	*floodTime = level.time;
-	*floodCount = 1;
+	fp->time = level.time;
+	fp->count = 1;
 	return qfalse;
 }
 
@@ -3603,68 +3562,68 @@ void ClientCommand( int clientNum ) {
 	trap_Argv( 0, cmd, sizeof( cmd ) );
 
 	if ( !Q_stricmpn( cmd, "adm_", 4 ) ) {
-		if ( G_CheckFlood( ent->client, 0 ) ) {
+		if ( G_CheckFlood( ent, 0 ) ) {
 			return;
 		}
 		if ( !ent->client->pers.admin ) {
-			trap_SendServerCommand( clientNum, "print \"^3Wrong admin password.\n\"" );
+			trap_SendServerCommand( clientNum, va( "print \"^3Wrong admin password.\n\"", cmd ) );
 			return;
 		}
-		Cmd_Admin_f( ent );
+		Cmd_Admin_f( ent, clientNum, cmd );
 		return;
 	}
 
 	if ( Q_stricmp( cmd, "say" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 1 ) ) {
+		if ( G_CheckFlood( ent, 1 ) ) {
 			return;
 		}
 		Cmd_Say_f( ent, SAY_ALL, qfalse );
 		return;
 	}
 	if ( Q_stricmp( cmd, "say_team" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 1 ) ) {
+		if ( G_CheckFlood( ent, 1 ) ) {
 			return;
 		}
 		Cmd_Say_f( ent, SAY_TEAM, qfalse );
 		return;
 	}
 	if ( Q_stricmp( cmd, "say_teamnl" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 1 ) ) {
+		if ( G_CheckFlood( ent, 1 ) ) {
 			return;
 		}
 		Cmd_Say_f( ent, SAY_TEAMNL, qfalse );
 		return;
 	}
 	if ( Q_stricmp( cmd, "tell" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 1 ) ) {
+		if ( G_CheckFlood( ent, 1 ) ) {
 			return;
 		}
 		Cmd_Tell_f( ent );
 		return;
 	}
 	if ( Q_stricmp( cmd, "vsay" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 1 ) ) {
+		if ( G_CheckFlood( ent, 2 ) ) {
 			return;
 		}
 		Cmd_Voice_f( ent, SAY_ALL, qfalse, qfalse );
 		return;
 	}
 	if ( Q_stricmp( cmd, "vsay_team" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 1 ) ) {
+		if ( G_CheckFlood( ent, 2 ) ) {
 			return;
 		}
 		Cmd_Voice_f( ent, SAY_TEAM, qfalse, qfalse );
 		return;
 	}
 	if ( Q_stricmp( cmd, "vsay_teamnl" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 1 ) ) {
+		if ( G_CheckFlood( ent, 2 ) ) {
 			return;
 		}
 		Cmd_Voice_f( ent, SAY_TEAMNL, qfalse, qfalse );
 		return;
 	}
 	if ( Q_stricmp( cmd, "vtell" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 1 ) ) {
+		if ( G_CheckFlood( ent, 2 ) ) {
 			return;
 		}
 		Cmd_VoiceTell_f( ent, qfalse );
@@ -3676,65 +3635,44 @@ void ClientCommand( int clientNum ) {
 		return;
 	}
 	if ( Q_stricmp( cmd, "stats" ) == 0 ) {
-		char arg1[MAX_TOKEN_CHARS];
-		char arg2[MAX_TOKEN_CHARS];
+		char arg[16];
 
-		if ( G_CheckFlood( ent->client, 2 ) ) {
+		memset( arg, 0, sizeof( arg ) );
+		if ( G_CheckFlood( ent, 0 ) ) {
 			return;
 		}
-		memset( arg1, 0, sizeof( arg1 ) );
-		memset( arg2, 0, sizeof( arg2 ) );
-		trap_Argv( 1, arg1, sizeof( arg1 ) );
-		if ( !strcmp( arg1, "-precise" ) ) {
-			if ( trap_Argc() < 3 ) {
-				trap_SendServerCommand( clientNum, "print \"You need to specify a clientnumber after -precise\n\"" );
-				return;
+		trap_Argv( 1, arg, sizeof( arg ) );
+		if ( !strcmp( arg, "-precise" ) ) {
+			if ( trap_Argc() > 2 ) {
+				trap_Argv( 2, arg, sizeof( arg ) );
+				G_SendPreciseStats( ent, atoi( arg ) );
+			} else {
+				trap_SendServerCommand( ent - g_entities, "print \"You need to specify a clientnumber after -precise\n\"" );
 			}
-			trap_Argv( 2, arg2, sizeof( arg2 ) );
-			G_SendPreciseStats( ent, atoi( arg2 ) );
 		} else {
 			G_SendStatsTable( ent, qfalse );
 		}
 		return;
 	}
 	if ( Q_stricmp( cmd, "players" ) == 0 ) {
-		if ( G_CheckFlood( ent->client, 2 ) ) {
-			return;
-		}
 		Cmd_Players_f( ent );
-		return;
-	}
-
-	if ( level.paused ) {
-		if ( Q_stricmp( cmd, "team" ) == 0 ) {
-			if ( !G_CheckFlood( ent->client, 0 ) ) {
-				Cmd_Team_f( ent );
-			}
-		} else if ( Q_stricmp( cmd, "specred" ) == 0 ) {
-			if ( !G_CheckFlood( ent->client, 0 ) ) {
-				G_SetupCoach( ent, TEAM_RED );
-			}
-		} else if ( Q_stricmp( cmd, "specblue" ) == 0 ) {
-			if ( !G_CheckFlood( ent->client, 0 ) ) {
-				G_SetupCoach( ent, TEAM_BLUE );
-			}
-		} else if ( Q_stricmp( cmd, "specnone" ) == 0 ) {
-			if ( !G_CheckFlood( ent->client, 0 ) ) {
-				G_SetupCoach( ent, 0 );
-			}
-		}
-		return;
 	}
 
 	// ignore all other commands when at intermission
 	if ( level.intermissiontime ) {
-		if ( !G_CheckFlood( ent->client, 1 ) ) {
-			Cmd_Say_f( ent, qfalse, qtrue );
-		}
 		return;
 	}
 
-	if ( G_CheckFlood( ent->client, 0 ) ) {
+	if ( level.paused ) {
+		if ( Q_stricmp( cmd, "team" ) != 0 &&
+			 Q_stricmp( cmd, "specred" ) != 0 &&
+			 Q_stricmp( cmd, "specblue" ) != 0 &&
+			 Q_stricmp( cmd, "specnone" ) != 0 ) {
+			return;
+		}
+	}
+
+	if ( G_CheckFlood( ent, 0 ) ) {
 		return;
 	}
 

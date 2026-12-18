@@ -68,6 +68,12 @@ typedef enum {
 typedef struct gentity_s gentity_t;
 typedef struct gclient_s gclient_t;
 
+typedef struct {
+	int			time;
+	int			count;
+	int			warnings;
+} floodProtect_t;
+
 struct gentity_s {
 	entityState_t	s;				// communicated by server to clients
 	entityShared_t	r;				// shared by both the server system and game
@@ -186,6 +192,8 @@ struct gentity_s {
 	qboolean	hookedToFloor;
 	int			votedPortal;
 	int			votedGametype;
+	floodProtect_t	sayFlood;
+	floodProtect_t	cmdFlood;
 };
 
 
@@ -390,12 +398,6 @@ struct gclient_s {
 	int			runeDropTimes[6];
 	int			weaponDropTime;
 	int			lastPortalVoteTime;
-	int			cmdFloodTime;
-	int			cmdFloodCount;
-	int			cmdFloodWarnings;
-	int			sayFloodTime;
-	int			sayFloodCount;
-	int			sayFloodWarnings;
 
 	gentity_t	*persistantPowerup;
 
