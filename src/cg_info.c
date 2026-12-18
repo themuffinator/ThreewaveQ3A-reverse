@@ -43,8 +43,8 @@ static void CG_DrawLoadingIcons( void ) {
 	int		x, y;
 
 	for( n = 0; n < loadingPlayerIconCount; n++ ) {
-		x = 16 + n * 78;
 		y = 324-40;
+		x = 16 + n * 78;
 		// Retail ThreewaveQ3A does not draw player icons on the loading screen
 	}
 
@@ -146,10 +146,8 @@ void CG_DrawInformation( void ) {
 	const char	*info;
 	const char	*sysInfo;
 	int			y, xLabel, xBar, barW, barH;
-	int			cur, max;
 	qhandle_t	levelshot;
 	qhandle_t	overlay;
-	qhandle_t	gtIcon;
 	vec4_t		barColor;
 
 	barColor[0] = 0.5f;
@@ -207,11 +205,8 @@ void CG_DrawInformation( void ) {
 		CG_FillRect( (float)( xBar + 2 ), (float)( y + 2 ), (float)( barW - 4 ), (float)( barH - 4 ), barColor );
 		UI_DrawProportionalString( xBar + barW / 2, y + 1, "DONE", UI_EXSMALLFONT | UI_DROPSHADOW | UI_CENTER, colorWhite );
 	} else if ( cgs.loadingStage == 3 ) {
-		cur = cgs.loadingSoundCount;
-		max = cgs.loadingSoundTotal;
-		if ( max < 1 ) {
-			max = 1;
-		}
+		int cur = cgs.loadingSoundCount;
+		int max = cgs.loadingSoundTotal;
 		if ( cur > max ) {
 			cur = max;
 		}
@@ -247,11 +242,8 @@ void CG_DrawInformation( void ) {
 		CG_FillRect( (float)( xBar + 2 ), (float)( y + 2 ), (float)( barW - 4 ), (float)( barH - 4 ), barColor );
 		UI_DrawProportionalString( xBar + barW / 2, y + 1, "DONE", UI_EXSMALLFONT | UI_DROPSHADOW | UI_CENTER, colorWhite );
 	} else if ( cgs.loadingStage == 5 ) {
-		cur = cgs.loadingGraphicsCount;
-		max = cgs.loadingGraphicsTotal;
-		if ( max < 1 ) {
-			max = 1;
-		}
+		int cur = cgs.loadingGraphicsCount;
+		int max = cgs.loadingGraphicsTotal;
 		if ( cur > max ) {
 			cur = max;
 		}
@@ -271,11 +263,8 @@ void CG_DrawInformation( void ) {
 		CG_FillRect( (float)( xBar + 2 ), (float)( y + 2 ), (float)( barW - 4 ), (float)( barH - 4 ), barColor );
 		UI_DrawProportionalString( xBar + barW / 2, y + 1, "DONE", UI_EXSMALLFONT | UI_DROPSHADOW | UI_CENTER, colorWhite );
 	} else if ( cgs.loadingStage == 6 ) {
-		cur = cgs.loadingClientCount;
-		max = cgs.loadingClientTotal;
-		if ( max < 1 ) {
-			max = 1;
-		}
+		int cur = cgs.loadingClientCount;
+		int max = cgs.loadingClientTotal;
 		if ( cur > max ) {
 			cur = max;
 		}
@@ -304,8 +293,8 @@ void CG_DrawInformation( void ) {
 	}
 
 	// Gametype icon (add 20 for Lithium variants)
-	gtIcon = trap_R_RegisterShaderNoMip( va( "gfx/loadingmenu/gametype%i", cgs.gametype + 20 * cgs.lithium ) );
-	CG_DrawPic( (float)xLabel, 331.0f, 80.0f, 80.0f, gtIcon );
+	cgs.media.loadingGametypeShader = trap_R_RegisterShaderNoMip( va( "gfx/loadingmenu/gametype%i", cgs.gametype + 20 * cgs.lithium ) );
+	CG_DrawPic( (float)xLabel, 331.0f, 80.0f, 80.0f, cgs.media.loadingGametypeShader );
 
 	// Server properties
 	s = Info_ValueForKey( sysInfo, "sv_cheats" );
@@ -330,26 +319,26 @@ void CG_DrawInformation( void ) {
 	case GT_TOURNAMENT:
 	case GT_TEAM:
 		if ( cgs.fraglimit ) {
-			UI_DrawProportionalString( xLabel + 100, 380, "FRAGLIMIT", UI_EXSMALLFONT, colorWhite );
+			UI_DrawProportionalString( xLabel + 100, 380, va( "FRAGLIMIT" ), UI_EXSMALLFONT, colorWhite );
 			UI_DrawProportionalString( xLabel + 200, 380, va( "%i", cgs.fraglimit ), UI_EXSMALLFONT | UI_CENTER, colorYellow );
 		}
 		break;
 	case GT_CTF:
 	case GT_CCTF:
 		if ( cgs.capturelimit ) {
-			UI_DrawProportionalString( xLabel + 100, 380, "CAPTURELIMIT", UI_EXSMALLFONT, colorWhite );
+			UI_DrawProportionalString( xLabel + 100, 380, va( "CAPTURELIMIT" ), UI_EXSMALLFONT, colorWhite );
 			UI_DrawProportionalString( xLabel + 200, 380, va( "%i", cgs.capturelimit ), UI_EXSMALLFONT | UI_CENTER, colorYellow );
 		}
 		break;
 	case GT_CTFS:
 		if ( cgs.pointlimit ) {
-			UI_DrawProportionalString( xLabel + 100, 380, "POINTLIMIT", UI_EXSMALLFONT, colorWhite );
+			UI_DrawProportionalString( xLabel + 100, 380, va( "POINTLIMIT" ), UI_EXSMALLFONT, colorWhite );
 			UI_DrawProportionalString( xLabel + 200, 380, va( "%i", cgs.pointlimit ), UI_EXSMALLFONT | UI_CENTER, colorYellow );
 		}
 		break;
 	case GT_ARENA:
 		if ( cgs.roundlimit ) {
-			UI_DrawProportionalString( xLabel + 100, 380, "ROUNDLIMIT", UI_EXSMALLFONT, colorWhite );
+			UI_DrawProportionalString( xLabel + 100, 380, va( "ROUNDLIMIT" ), UI_EXSMALLFONT, colorWhite );
 			UI_DrawProportionalString( xLabel + 200, 380, va( "%i", cgs.roundlimit ), UI_EXSMALLFONT | UI_CENTER, colorYellow );
 		}
 		break;
@@ -357,9 +346,8 @@ void CG_DrawInformation( void ) {
 		break;
 	}
 
-	UI_DrawProportionalString( xLabel + 100, 395, "SV_FPS", UI_EXSMALLFONT, colorWhite );
-	s = Info_ValueForKey( info, "echo_svfps" );
-	UI_DrawProportionalString( xLabel + 200, 395, s, UI_EXSMALLFONT | UI_CENTER, colorYellow );
+	UI_DrawProportionalString( xLabel + 100, 395, va( "SV_FPS" ), UI_EXSMALLFONT, colorWhite );
+	UI_DrawProportionalString( xLabel + 200, 395, Info_ValueForKey( info, "echo_svfps" ), UI_EXSMALLFONT | UI_CENTER, colorYellow );
 
 	UI_DrawProportionalString( 320, 435, GAME_VERSION, UI_CENTER | UI_BIGFONT, colorWhite );
 }

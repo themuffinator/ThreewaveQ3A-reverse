@@ -1102,6 +1102,7 @@ typedef struct {
 	// Threewave media extensions
 	qhandle_t	loadingBgShader;
 	qhandle_t	loadingSpinShader;
+	qhandle_t	loadingGametypeShader;
 	qhandle_t	quadRedWeaponShader;
 	qhandle_t	whiteFlagModel;
 	qhandle_t	medalFrags;
