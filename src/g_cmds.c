@@ -25,639 +25,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "menudef.h"			// for the voice chats
 
 /*
-===========================================================================
-Threewave Chat Macros (fn#653..fn#673)
-===========================================================================
-*/
-
-typedef struct {
-	char	key;
-	int		teamOnly;
-	char	desc[1024];
-} macroEntry_t;
-
-static char *macroBufEnd;
-static macroEntry_t macroTable[24];
-
-static void G_InitMacroTable( void ) {
-	macroTable[0].key = 'H'; macroTable[0].teamOnly = 0; strcpy( macroTable[0].desc, "Current Health" );
-	macroTable[1].key = 'A'; macroTable[1].teamOnly = 0; strcpy( macroTable[1].desc, "Current armor and class (in Classic CTF)" );
-	macroTable[2].key = 'W'; macroTable[2].teamOnly = 0; strcpy( macroTable[2].desc, "Current weapon" );
-	macroTable[3].key = 'N'; macroTable[3].teamOnly = 0; strcpy( macroTable[3].desc, "All the weapons you have" );
-	macroTable[4].key = 'M'; macroTable[4].teamOnly = 0; strcpy( macroTable[4].desc, "List of ammo for the selected weapon" );
-	macroTable[5].key = 'U'; macroTable[5].teamOnly = 0; strcpy( macroTable[5].desc, "Amount of ammo for all the weapons" );
-	macroTable[6].key = 'B'; macroTable[6].teamOnly = 0; strcpy( macroTable[6].desc, "Current holdable (medkit/telporter)" );
-	macroTable[7].key = 'L'; macroTable[7].teamOnly = 1; strcpy( macroTable[7].desc, "Current location as per team overlay" );
-	macroTable[8].key = 'O'; macroTable[8].teamOnly = 1; strcpy( macroTable[8].desc, "Current location Quake 2 style" );
-	macroTable[9].key = 'P'; macroTable[9].teamOnly = 0; strcpy( macroTable[9].desc, "Closest player that can be seen" );
-	macroTable[10].key = 'F'; macroTable[10].teamOnly = 1; strcpy( macroTable[10].desc, "Closest friendly player that can be seen" );
-	macroTable[11].key = 'Y'; macroTable[11].teamOnly = 1; strcpy( macroTable[11].desc, "Closest enemy player that can be seen" );
-	macroTable[12].key = 'C'; macroTable[12].teamOnly = 0; strcpy( macroTable[12].desc, "Last enemy to attack you" );
-	macroTable[13].key = 'K'; macroTable[13].teamOnly = 0; strcpy( macroTable[13].desc, "Last enemy to kill you" );
-	macroTable[14].key = 'S'; macroTable[14].teamOnly = 1; strcpy( macroTable[14].desc, "Colour of your team" );
-	macroTable[15].key = 'Q'; macroTable[15].teamOnly = 1; strcpy( macroTable[15].desc, "Colour of the enemy team" );
-	macroTable[16].key = 'T'; macroTable[16].teamOnly = 1; strcpy( macroTable[16].desc, "Current tech (Classic CTF only) - same as below" );
-	macroTable[17].key = 'R'; macroTable[17].teamOnly = 1; strcpy( macroTable[17].desc, "Current rune (Classic CTF only) - same as above" );
-	macroTable[18].key = 'E'; macroTable[18].teamOnly = 1; strcpy( macroTable[18].desc, "Closest rune (Classic CTF only)" );
-	macroTable[19].key = 'D'; macroTable[19].teamOnly = 0; strcpy( macroTable[19].desc, "Last enemy you damaged" );
-	macroTable[20].key = 'G'; macroTable[20].teamOnly = 0; strcpy( macroTable[20].desc, "Last enemy you killed" );
-	macroTable[21].key = 'I'; macroTable[21].teamOnly = 1; strcpy( macroTable[21].desc, "Closest item" );
-	macroTable[22].key = '$'; macroTable[22].teamOnly = 0; strcpy( macroTable[22].desc, "Print a simple dollarsign" );
-	macroTable[23].key = '\0'; macroTable[23].teamOnly = 0; strcpy( macroTable[23].desc, "This should never be printed" );
-}
-
-static void Cmd_ListMacros_f( gentity_t *ent ) {
-	int		i;
-	char	teamTag[1024];
-	char	allTag[1024];
-	char	*tag;
-
-	strcpy( teamTag, va( "%s[team only]%s", "^3", "^7" ) );
-	strcpy( allTag, va( "%s[all games]%s", "^3", "^7" ) );
-	trap_SendServerCommand( ent - g_entities, va( "print \"Macro Gametype       Description\n\"" ) );
-
-	for ( i = 0; macroTable[i].key != '\0'; i++ ) {
-		G_Printf( "loop: %i\n", i );
-		tag = macroTable[i].teamOnly ? teamTag : allTag;
-		trap_SendServerCommand( ent - g_entities, va( "print \"$%c    %s    %s%s%s\n\"",
-			tolower( macroTable[i].key ), tag, "^2", macroTable[i].desc, "^7" ) );
-	}
-}
-
-static char *G_MacroAppend( const char *src, char *dst ) {
-	while ( *src ) {
-		if ( dst == macroBufEnd ) {
-			return dst;
-		}
-		*dst = *src;
-		src++;
-		dst++;
-	}
-	return dst;
-}
-
-static char *G_MacroPrefixTeamColor( char *dst, gentity_t *itemEnt ) {
-	char loc[64];
-
-	if ( !strstr( itemEnt->item->pickup_name, "Red" ) && !strstr( itemEnt->item->pickup_name, "Blue" ) ) {
-		Team_GetLocationMsg( itemEnt, loc, 62 );
-		Q_strupr( loc );
-		if ( strstr( loc, "BLUE" ) ) {
-			dst = G_MacroAppend( va( "%sBlue%s ", "^4", "^5" ), dst );
-		} else if ( strstr( loc, "RED" ) ) {
-			dst = G_MacroAppend( va( "%sRed%s ", "^1", "^5" ), dst );
-		}
-	}
-	return dst;
-}
-
-static char *G_MacroArmor( char *dst, gentity_t *ent ) {
-	char armorType[128];
-
-	if ( !ent->client->ps.stats[STAT_ARMOR] ) {
-		return G_MacroAppend( "no armor", dst );
-	}
-	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
-		switch ( ent->client->ps.stats[STAT_ARMOR_TYPE] ) {
-		case 2:
-			strcpy( armorType, "red" );
-			break;
-		case 0:
-			strcpy( armorType, "green" );
-			break;
-		case 1:
-		default:
-			strcpy( armorType, "yellow" );
-			break;
-		}
-		return G_MacroAppend( va( "%d %s armor", ent->client->ps.stats[STAT_ARMOR], armorType ), dst );
-	}
-	return G_MacroAppend( va( "%d armor", ent->client->ps.stats[STAT_ARMOR] ), dst );
-}
-
-static char *G_MacroAllWeapons( char *dst, gentity_t *ent ) {
-	int		i;
-	int		count = 0;
-	int		printed = 0;
-	int		first = 1;
-	gitem_t	*it;
-
-	for ( i = 1; i < WP_NUM_WEAPONS; i++ ) {
-		if ( ( ent->client->ps.stats[STAT_WEAPONS] & ( 1 << i ) ) && i != WP_GAUNTLET && i != WP_GRAPPLING_HOOK ) {
-			count++;
-		}
-	}
-
-	for ( i = 1; i < WP_NUM_WEAPONS; i++ ) {
-		if ( !( ent->client->ps.stats[STAT_WEAPONS] & ( 1 << i ) ) ) {
-			continue;
-		}
-		if ( count == printed && count > 0 ) {
-			dst = G_MacroAppend( " and ", dst );
-		} else if ( !first ) {
-			dst = G_MacroAppend( ", ", dst );
-		}
-		it = BG_FindItemForWeapon( (weapon_t)i );
-		dst = G_MacroAppend( va( it->pickup_name ), dst );
-		first = 0;
-		printed++;
-	}
-	return dst;
-}
-
-static char *G_MacroWeaponAmmo( char *dst, gentity_t *ent, int weapon ) {
-	gitem_t *it;
-
-	if ( !weapon ) {
-		return dst;
-	}
-	if ( weapon == WP_GAUNTLET || weapon == WP_GRAPPLING_HOOK ) {
-		it = BG_FindItemForWeapon( (weapon_t)weapon );
-	} else {
-		it = BG_FindItemForAmmo( (weapon_t)weapon );
-	}
-	if ( !it ) {
-		return dst;
-	}
-	if ( ent->client->ps.ammo[weapon] < 0 ) {
-		return G_MacroAppend( va( "Endless %s", it->pickup_name ), dst );
-	}
-	return G_MacroAppend( va( "%d %s", ent->client->ps.ammo[weapon], it->pickup_name ), dst );
-}
-
-static char *G_MacroAllAmmo( char *dst, gentity_t *ent ) {
-	int i;
-	int count = 0;
-	int printed = 0;
-	int first = 1;
-
-	for ( i = 1; i < WP_NUM_WEAPONS; i++ ) {
-		if ( ( ent->client->ps.stats[STAT_WEAPONS] & ( 1 << i ) ) && i != WP_GAUNTLET && i != WP_GRAPPLING_HOOK ) {
-			count++;
-		}
-	}
-
-	for ( i = 1; i < WP_NUM_WEAPONS; i++ ) {
-		if ( i == WP_GAUNTLET || i == WP_GRAPPLING_HOOK ) {
-			continue;
-		}
-		if ( !( ent->client->ps.stats[STAT_WEAPONS] & ( 1 << i ) ) ) {
-			continue;
-		}
-		if ( count - 1 == printed && count > 1 ) {
-			dst = G_MacroAppend( " and ", dst );
-		} else if ( !first ) {
-			dst = G_MacroAppend( ", ", dst );
-		}
-		dst = G_MacroWeaponAmmo( dst, ent, i );
-		first = 0;
-		printed++;
-	}
-	return dst;
-}
-
-static char *G_MacroCurrentRune( char *dst, gentity_t *ent, const char *noun ) {
-	if ( g_gametype.integer != GT_CCTF && !level.isLithium ) {
-		return dst;
-	}
-	if ( ent->client->ps.powerups[PW_STRENGTH] > 0 ) {
-		return G_MacroAppend( va( "the Strength %s", noun ), dst );
-	}
-	if ( ent->client->ps.powerups[PW_HASTE_RUNE] > 0 ) {
-		return G_MacroAppend( va( "the Haste %s", noun ), dst );
-	}
-	if ( ent->client->ps.powerups[PW_REGEN_RUNE] > 0 ) {
-		return G_MacroAppend( va( "the Regeneration %s", noun ), dst );
-	}
-	if ( ent->client->ps.powerups[PW_RESISTANCE] > 0 ) {
-		return G_MacroAppend( va( "the Resistance %s", noun ), dst );
-	}
-	if ( ent->client->ps.powerups[PW_VAMPIRE] > 0 ) {
-		return G_MacroAppend( va( "the Vampire %s", noun ), dst );
-	}
-	if ( ent->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) {
-		return G_MacroAppend( va( "the Grapple %s", noun ), dst );
-	}
-	return G_MacroAppend( va( "no %s", noun ), dst );
-}
-
-static char *G_MacroLocation( char *dst, gentity_t *ent ) {
-	char loc[128];
-
-	memset( loc, 0, sizeof( loc ) );
-	if ( Team_GetLocationMsg( ent, loc, sizeof( loc ) ) ) {
-		return G_MacroAppend( loc, dst );
-	}
-	return G_MacroAppend( "unknown", dst );
-}
-
-static char *G_MacroQ2Location( char *dst, gentity_t *ent ) {
-	int			i;
-	struct {
-		float		dist;
-		gentity_t	*ent;
-	} best = { 1000000.0f, NULL };
-	int			foundVis = 0;
-	trace_t		tr;
-	float		dist;
-
-	for ( i = 0; i < MAX_GENTITIES; i++ ) {
-		gentity_t *e = &g_entities[i];
-		if ( !e->item || !e->inuse || ( e->flags & FL_DROPPED_ITEM ) ) {
-			continue;
-		}
-		if ( Q_strncmp( e->classname, "weapon_", 7 ) != 0 &&
-			 Q_strncmp( e->classname, "holdable_", 9 ) != 0 &&
-			 strcmp( e->classname, "item_health_mega" ) != 0 &&
-			 strcmp( e->classname, "item_armor_body" ) != 0 &&
-			 strcmp( e->classname, "item_quad" ) != 0 &&
-			 strcmp( e->classname, "item_invis" ) != 0 &&
-			 strcmp( e->classname, "item_flight" ) != 0 &&
-			 strcmp( e->classname, "item_rebreather" ) != 0 &&
-			 strcmp( e->classname, "team_CTF_redflag" ) != 0 &&
-			 strcmp( e->classname, "team_CTF_blueflag" ) != 0 ) {
-			continue;
-		}
-
-		trap_Trace( &tr, ent->r.currentOrigin, NULL, NULL, e->r.currentOrigin, ENTITYNUM_NONE, MASK_SOLID );
-		if ( tr.fraction != 1.0f && !foundVis ) {
-			dist = Distance( ent->r.currentOrigin, e->r.currentOrigin );
-			if ( dist < best.dist ) {
-				best.dist = dist;
-				best.ent = e;
-			}
-		} else if ( tr.fraction == 1.0f ) {
-			if ( !foundVis ) {
-				foundVis = 1;
-				best.dist = 1000000.0f;
-			}
-			dist = Distance( ent->r.currentOrigin, e->r.currentOrigin );
-			if ( dist < best.dist ) {
-				best.dist = dist;
-				best.ent = e;
-			}
-		}
-	}
-
-	if ( g_gametype.integer == GT_CTF || g_gametype.integer == GT_CTFS || g_gametype.integer == GT_CCTF ) {
-		dst = G_MacroPrefixTeamColor( dst, best.ent );
-	}
-	return G_MacroAppend( best.ent->item->pickup_name, dst );
-}
-
-static char *G_MacroNearestRune( char *dst, gentity_t *ent ) {
-	int			i;
-	float		bestDist = 1000000.0f;
-	gentity_t	*best = NULL;
-	trace_t		tr;
-	float		dist;
-
-	if ( g_gametype.integer != GT_CCTF && !level.isLithium ) {
-		return G_MacroAppend( "No rune", dst );
-	}
-
-	for ( i = 0; i < MAX_GENTITIES; i++ ) {
-		gentity_t *e = &g_entities[i];
-		if ( !e->item ) {
-			continue;
-		}
-		if ( e->item->giTag != PW_STRENGTH &&
-			 e->item->giTag != PW_HASTE_RUNE &&
-			 e->item->giTag != PW_REGEN_RUNE &&
-			 e->item->giTag != PW_RESISTANCE &&
-			 e->item->giTag != PW_VAMPIRE &&
-			 e->item->giTag != PW_GRAPPLE_RUNE ) {
-			continue;
-		}
-		trap_Trace( &tr, ent->r.currentOrigin, NULL, NULL, e->r.currentOrigin, ENTITYNUM_NONE, MASK_SOLID );
-		if ( tr.fraction != 1.0f ) {
-			continue;
-		}
-		dist = Distance( ent->r.currentOrigin, e->r.currentOrigin );
-		if ( dist < bestDist ) {
-			bestDist = dist;
-			best = e;
-		}
-	}
-
-	if ( !best ) {
-		return G_MacroAppend( "No rune", dst );
-	}
-	return G_MacroAppend( best->item->pickup_name, dst );
-}
-
-static char *G_MacroNearestItem( char *dst, gentity_t *ent ) {
-	int			i;
-	float		bestDist = 1000000.0f;
-	gentity_t	*best = NULL;
-	trace_t		tr;
-	float		dist;
-
-	if ( g_gametype.integer == GT_CTFS ) {
-		return G_MacroAppend( "No item", dst );
-	}
-
-	for ( i = 0; i < MAX_GENTITIES; i++ ) {
-		gentity_t *e = &g_entities[i];
-		if ( !e->item ) {
-			continue;
-		}
-		if ( !( ( e->item->giType == IT_ARMOR && e->item->quantity > 5 ) ||
-				( e->item->giType == IT_HEALTH && e->item->quantity > 25 ) ||
-				e->item->giType == IT_AMMO ||
-				e->item->giType == IT_WEAPON ||
-				e->item->giType == IT_HOLDABLE ||
-				e->item->giType == IT_POWERUP ) ) {
-			continue;
-		}
-		if ( e->s.eFlags & EF_NODRAW ) {
-			continue;
-		}
-		trap_Trace( &tr, ent->r.currentOrigin, NULL, NULL, e->r.currentOrigin, ENTITYNUM_NONE, MASK_SOLID );
-		if ( tr.fraction != 1.0f ) {
-			continue;
-		}
-		dist = Distance( ent->r.currentOrigin, e->r.currentOrigin );
-		if ( dist < bestDist ) {
-			bestDist = dist;
-			best = e;
-		}
-	}
-
-	if ( !best ) {
-		return G_MacroAppend( "No item", dst );
-	}
-	return G_MacroAppend( best->item->pickup_name, dst );
-}
-
-static char *G_MacroNearestPlayer( char *dst, gentity_t *ent, int filterTeam ) {
-	int			i;
-	float		bestDist = 1000000.0f;
-	gentity_t	*best = NULL;
-	trace_t		tr;
-	float		dist;
-
-	for ( i = 0; i < MAX_CLIENTS; i++ ) {
-		gentity_t *e = &g_entities[i];
-		if ( !e->client ) {
-			continue;
-		}
-		if ( e->client->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
-		if ( e->client->ps.pm_type != PM_NORMAL ) {
-			continue;
-		}
-		if ( e->client == ent->client ) {
-			continue;
-		}
-		if ( filterTeam != 0 && e->client->sess.sessionTeam != filterTeam ) {
-			continue;
-		}
-		trap_Trace( &tr, ent->r.currentOrigin, NULL, NULL, e->r.currentOrigin, ENTITYNUM_NONE, MASK_SOLID );
-		if ( tr.fraction != 1.0f ) {
-			continue;
-		}
-		dist = Distance( ent->r.currentOrigin, e->r.currentOrigin );
-		if ( dist < bestDist ) {
-			bestDist = dist;
-			best = e;
-		}
-	}
-
-	if ( !best ) {
-		return G_MacroAppend( "nobody", dst );
-	}
-	return G_MacroAppend( best->client->pers.netname, dst );
-}
-
-static char *G_MacroLastAttacker( char *dst, gentity_t *ent ) {
-	int num = ent->client->lasthurt_client;
-
-	if ( num > MAX_CLIENTS ) {
-		return G_MacroAppend( "nobody", dst );
-	}
-	if ( g_entities[num].client == ent->client ) {
-		return G_MacroAppend( "nobody", dst );
-	}
-	dst = G_MacroAppend( g_entities[num].client->pers.netname, dst );
-	return dst;
-}
-
-static char *G_MacroLastKiller( char *dst, gentity_t *ent ) {
-	if ( !ent->enemy || !ent->enemy->client ) {
-		return G_MacroAppend( "nobody", dst );
-	}
-	return G_MacroAppend( ent->enemy->client->pers.netname, dst );
-}
-
-static char *G_MacroLastDamaged( char *dst, gentity_t *ent ) {
-	int num = ent->lastHurtTime;
-
-	if ( num > MAX_CLIENTS || num < 0 ) {
-		return G_MacroAppend( "nobody", dst );
-	}
-	if ( g_entities[num].client == ent->client ) {
-		return G_MacroAppend( "nobody", dst );
-	}
-	dst = G_MacroAppend( g_entities[num].client->pers.netname, dst );
-	return dst;
-}
-
-static char *G_MacroLastKilled( char *dst, gentity_t *ent ) {
-	int num = ent->client->lastkilled_client;
-
-	if ( num > MAX_CLIENTS || num < 0 ) {
-		return G_MacroAppend( "nobody", dst );
-	}
-	if ( g_entities[num].client == ent->client ) {
-		return G_MacroAppend( "nobody", dst );
-	}
-	dst = G_MacroAppend( g_entities[num].client->pers.netname, dst );
-	return dst;
-}
-
-static char *G_MacroTeamColor( char *dst, gentity_t *ent, qboolean ownTeam ) {
-	int team;
-
-	if ( g_gametype.integer == GT_CTFS ) {
-		team = ent->client->sess.realTeam;
-	} else {
-		team = ent->client->sess.sessionTeam;
-	}
-
-	if ( ownTeam ) {
-		if ( team == TEAM_RED ) return G_MacroAppend( "red", dst );
-		if ( team == TEAM_BLUE ) return G_MacroAppend( "blue", dst );
-	} else {
-		if ( team == TEAM_RED ) return G_MacroAppend( "blue", dst );
-		if ( team == TEAM_BLUE ) return G_MacroAppend( "red", dst );
-	}
-	return G_MacroAppend( "none", dst );
-}
-
-static qboolean G_MacroIsValid( char key ) {
-	int i;
-	int gt = g_gametype.integer;
-
-	if ( gt == GT_PORTAL ) {
-		gt = GT_FFA;
-	}
-
-	for ( i = 0; macroTable[i].key != '\0'; i++ ) {
-		if ( macroTable[i].key == key ) {
-			if ( macroTable[i].teamOnly ) {
-				if ( gt >= GT_TEAM ) {
-					return qtrue;
-				}
-			} else {
-				return qtrue;
-			}
-		}
-	}
-	return qfalse;
-}
-
-static void G_ExpandMacros( char *dst, int maxLen, const char *src, gentity_t *ent ) {
-	char		*out = dst;
-	const char	*in = src;
-
-	if ( !strstr( src, "$" ) || ent->client->sess.sessionTeam == TEAM_SPECTATOR ) {
-		strcpy( dst, src );
-		return;
-	}
-
-	G_InitMacroTable();
-	macroBufEnd = dst + maxLen - 1;
-
-	while ( *in ) {
-		int advance = 1;
-		char key;
-		gitem_t *it;
-
-		if ( *in != '$' ) {
-			*out = *in;
-			if ( out == macroBufEnd ) {
-				break;
-			}
-			out++;
-			in++;
-			continue;
-		}
-
-		in++;
-		key = toupper( *in );
-
-		if ( G_MacroIsValid( key ) ) {
-			switch ( key ) {
-			case 'H':
-				out = G_MacroAppend( va( "%d health", ent->client->ps.stats[STAT_HEALTH] ), out );
-				break;
-			case 'A':
-				out = G_MacroArmor( out, ent );
-				break;
-			case 'W':
-				if ( !ent->client->ps.weapon ) {
-					out = G_MacroAppend( "No weapon", out );
-				} else {
-					it = BG_FindItemForWeapon( (weapon_t)ent->client->ps.weapon );
-					if ( !it ) {
-						advance = 0;
-					} else {
-						out = G_MacroAppend( it->pickup_name, out );
-					}
-				}
-				break;
-			case 'N':
-				out = G_MacroAllWeapons( out, ent );
-				break;
-			case 'M':
-				out = G_MacroWeaponAmmo( out, ent, ent->client->ps.weapon );
-				break;
-			case 'U':
-				out = G_MacroAllAmmo( out, ent );
-				break;
-			case 'T':
-				out = G_MacroCurrentRune( out, ent, "tech" );
-				break;
-			case 'R':
-				out = G_MacroCurrentRune( out, ent, "rune" );
-				break;
-			case 'B':
-				if ( !ent->client->ps.stats[STAT_HOLDABLE_ITEM] ) {
-					out = G_MacroAppend( "No Holdable", out );
-				} else {
-					it = &bg_itemlist[ent->client->ps.stats[STAT_HOLDABLE_ITEM]];
-					out = G_MacroAppend( va( "%s", it->pickup_name ), out );
-				}
-				break;
-			case 'L':
-				out = G_MacroLocation( out, ent );
-				break;
-			case 'O':
-				if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
-					out = G_MacroAppend( "nothing", out );
-				} else {
-					out = G_MacroQ2Location( out, ent );
-				}
-				break;
-			case 'E':
-				out = G_MacroNearestRune( out, ent );
-				break;
-			case 'P':
-				out = G_MacroNearestPlayer( out, ent, 0 );
-				break;
-			case 'F':
-				out = G_MacroNearestPlayer( out, ent, ent->client->sess.sessionTeam );
-				break;
-			case 'Y':
-				if ( ent->client->sess.sessionTeam == TEAM_RED ) {
-					out = G_MacroNearestPlayer( out, ent, TEAM_BLUE );
-				} else if ( ent->client->sess.sessionTeam == TEAM_BLUE ) {
-					out = G_MacroNearestPlayer( out, ent, TEAM_RED );
-				}
-				break;
-			case 'C':
-				out = G_MacroLastAttacker( out, ent );
-				break;
-			case 'K':
-				out = G_MacroLastKiller( out, ent );
-				break;
-			case 'S':
-				out = G_MacroTeamColor( out, ent, qtrue );
-				break;
-			case 'Q':
-				out = G_MacroTeamColor( out, ent, qfalse );
-				break;
-			case 'D':
-				out = G_MacroLastDamaged( out, ent );
-				break;
-			case 'G':
-				out = G_MacroLastKilled( out, ent );
-				break;
-			case 'I':
-				out = G_MacroNearestItem( out, ent );
-				break;
-			case '$':
-				out = G_MacroAppend( "$", out );
-				break;
-			default:
-				advance = 0;
-				break;
-			}
-		} else {
-			advance = 0;
-		}
-
-		if ( advance ) {
-			in++;
-		}
-	}
-
-	out = G_MacroAppend( va( "%c", 0 ), out );
-}
-
-/*
 ==================
 DeathmatchScoreboardMessage (fn#674)
 ==================
@@ -669,6 +36,7 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 	int			i, j;
 	gclient_t	*cl;
 	int			numSorted, scoreFlags, accuracy, perfect;
+	int			capsPacked, effPacked;
 
 	// send the latest information on all clients
 	string[0] = 0;
@@ -679,7 +47,6 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 
 	for ( i = 0; i < numSorted; i++ ) {
 		int ping;
-		int capsPacked, effPacked;
 
 		cl = &level.clients[level.sortedClients[i]];
 
@@ -689,16 +56,16 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 			ping = cl->ps.ping < 999 ? cl->ps.ping : 999;
 		}
 
+		if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) && cl->isBot ) {
+			ping = 0;
+		}
+
 		if ( cl->accuracy_shots ) {
 			accuracy = cl->accuracy_hits * 100 / cl->accuracy_shots;
 		} else {
 			accuracy = 0;
 		}
 		perfect = ( cl->ps.persistant[PERS_RANK] == 0 && cl->ps.persistant[PERS_KILLED] == 0 ) ? 1 : 0;
-
-		if ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) && cl->isBot ) {
-			ping = 0;
-		}
 
 		capsPacked = cl->ps.persistant[PERS_CAPTURES] +
 			( cl->sess.coachTeam << 16 ) +
@@ -771,8 +138,8 @@ char *ConcatArgs( int start ) {
 	int			len;
 	char		arg[MAX_STRING_CHARS];
 
-	len = 0;
 	memset( line, 0, sizeof( line ) );
+	len = 0;
 	c = trap_Argc();
 	for ( i = start; i < c; i++ ) {
 		trap_Argv( i, arg, sizeof( arg ) );
@@ -919,6 +286,30 @@ void Cmd_Give_f( gentity_t *ent ) {
 		}
 	}
 
+	if ( Q_stricmp( name, "strength" ) == 0 ) {
+		if ( ent->client->ps.powerups[PW_STRENGTH] > 0 ) {
+			ent->client->ps.powerups[PW_STRENGTH] = 0;
+		} else {
+			ent->client->ps.powerups[PW_STRENGTH] = 99999999;
+		}
+		return;
+	}
+	if ( Q_stricmp( name, "vampire" ) == 0 ) {
+		if ( ent->client->ps.powerups[PW_VAMPIRE] > 0 ) {
+			ent->client->ps.powerups[PW_VAMPIRE] = 0;
+		} else {
+			ent->client->ps.powerups[PW_VAMPIRE] = 99999999;
+		}
+		return;
+	}
+	if ( Q_stricmp( name, "graprune" ) == 0 ) {
+		if ( ent->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) {
+			ent->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
+		} else {
+			ent->client->ps.powerups[PW_GRAPPLE_RUNE] = 99999999;
+		}
+		return;
+	}
 	if ( Q_stricmp( name, "excellent" ) == 0 ) {
 		ent->client->ps.persistant[PERS_EXCELLENT_COUNT]++;
 		return;
@@ -937,18 +328,6 @@ void Cmd_Give_f( gentity_t *ent ) {
 	}
 	if ( Q_stricmp( name, "assist" ) == 0 ) {
 		ent->client->ps.persistant[PERS_ASSIST_COUNT]++;
-		return;
-	}
-	if ( Q_stricmp( name, "strength" ) == 0 ) {
-		ent->client->ps.powerups[PW_STRENGTH] = ent->client->ps.powerups[PW_STRENGTH] > 0 ? 0 : 99999999;
-		return;
-	}
-	if ( Q_stricmp( name, "vampire" ) == 0 ) {
-		ent->client->ps.powerups[PW_VAMPIRE] = ent->client->ps.powerups[PW_VAMPIRE] > 0 ? 0 : 99999999;
-		return;
-	}
-	if ( Q_stricmp( name, "graprune" ) == 0 ) {
-		ent->client->ps.powerups[PW_GRAPPLE_RUNE] = ent->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ? 0 : 99999999;
 		return;
 	}
 
@@ -1068,10 +447,10 @@ void Cmd_Kill_f( gentity_t *ent ) {
 	if ( ent->health <= 0 ) {
 		return;
 	}
-	if ( g_gametype.integer == GT_PORTAL || g_gametype.integer == GT_CTFS ) {
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_PORTAL ) {
 		return;
 	}
-	if ( ent->suicideTime > level.time ) {
+	if ( level.time < ent->suicideTime ) {
 		trap_SendServerCommand( ent - g_entities, va( "print \"Can't suicide again for %d seconds\n\"",
 			( ent->suicideTime - level.time ) / 1000 ) );
 		return;
@@ -1089,14 +468,14 @@ Cmd_Drop_f (fn#687)
 */
 static void Cmd_Drop_f( gentity_t *ent ) {
 	char		*arg;
-	vec3_t		forward, right, up;
-	vec3_t		endpos, velocity;
-	vec3_t		mins, maxs;
-	trace_t		tr;
 	gitem_t		*item = NULL;
 	int			count = 0;
 	int			dropDelay = 1;
-	gentity_t	*te;
+	vec3_t		forward, right, up;
+	vec3_t		endpos, velocity;
+	gitem_t		*runeItem;
+	vec3_t		mins, maxs;
+	trace_t		tr;
 	gentity_t	*dropped;
 	int			i;
 
@@ -1123,170 +502,185 @@ static void Cmd_Drop_f( gentity_t *ent ) {
 		if ( ent->client->ps.powerups[PW_VAMPIRE] > 0 ) runeTag = PW_VAMPIRE;
 		if ( ent->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) runeTag = PW_GRAPPLE_RUNE;
 
-		item = BG_FindItemForPowerup( (powerup_t)runeTag );
-		if ( !item || !runeTag ) {
+		runeItem = BG_FindItemForPowerup( (powerup_t)runeTag );
+		if ( !runeItem || !runeTag ) {
 			G_PrintClient( ent, "print \"You have no rune to drop\n\"" );
 			return;
 		}
 
-		Drop_Rune( ent, item, 0 );
+		Drop_Rune( ent, runeItem, 0 );
 
-		for ( i = PW_STRENGTH; i <= PW_GRAPPLE_RUNE; i++ ) {
-			if ( ent->client->ps.powerups[i] != -666 ) {
-				ent->client->ps.powerups[i] = 0;
-			}
+		if ( ent->client->ps.powerups[PW_STRENGTH] != -666 ) {
+			ent->client->ps.powerups[PW_STRENGTH] = 0;
+		}
+		if ( ent->client->ps.powerups[PW_RESISTANCE] != -666 ) {
+			ent->client->ps.powerups[PW_RESISTANCE] = 0;
+		}
+		if ( ent->client->ps.powerups[PW_REGEN_RUNE] != -666 ) {
+			ent->client->ps.powerups[PW_REGEN_RUNE] = 0;
+		}
+		if ( ent->client->ps.powerups[PW_HASTE_RUNE] != -666 ) {
+			ent->client->ps.powerups[PW_HASTE_RUNE] = 0;
+		}
+		if ( ent->client->ps.powerups[PW_VAMPIRE] != -666 ) {
+			ent->client->ps.powerups[PW_VAMPIRE] = 0;
+		}
+		if ( ent->client->ps.powerups[PW_GRAPPLE_RUNE] != -666 ) {
+			ent->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
 		}
 		ent->client->ps.stats[STAT_RUNE] = 0;
-		ent->client->ps.powerups[item->giTag] = -666;
-		ent->client->runeDropTimes[item->giTag - PW_STRENGTH] = level.time + 5000;
+		ent->client->ps.powerups[runeItem->giTag] = -666;
+		ent->client->runeDropTimes[runeTag - PW_STRENGTH] = level.time + 5000;
 		ent->client->runeCooldownTime = level.time + 1000;
 
 		if ( ent->client->pers.autoradio && g_gametype.integer >= GT_TEAM ) {
 			trap_SendServerCommand( ent - g_entities, "autoradio event_droprune" );
 		}
-		return;
 	}
 
 	if ( !Q_stricmp( arg, "weapon" ) ) {
-		int weap = ent->s.weapon;
-
 		if ( g_instagib.integer ) {
 			return;
 		}
 		dropDelay = 3000;
-		if ( weap == WP_GAUNTLET || weap == WP_MACHINEGUN || weap == WP_GRAPPLING_HOOK ) {
+		switch ( ent->s.weapon ) {
+		case WP_GAUNTLET:
+		case WP_MACHINEGUN:
+		case WP_GRAPPLING_HOOK:
 			G_PrintClient( ent, "print \"You can't drop this weapon\n\"" );
-			return;
-		}
-		if ( ent->client->ps.ammo[weap] == 0 ) {
-			G_PrintClient( ent, "print \"You can't drop a weapon if it has no ammo\n\"" );
-			return;
-		}
-		if ( ent->client->weaponDropTime > level.time ) {
-			G_PrintClient( ent, "print \"You can't drop your weapon so quickly\n" );
-			return;
-		}
-		ent->client->weaponDropTime = level.time + ( g_weaponRespawnCCTF.integer >= 10 ? 1000 : 10000 );
-		item = BG_FindItemForWeapon( (weapon_t)weap );
-		if ( !item ) {
-			return;
-		}
-		ent->client->ps.stats[STAT_WEAPONS] &= ~( 1 << weap );
-		count = ent->client->ps.ammo[weap];
-		ent->client->ps.ammo[weap] = 0;
+			break;
+		default:
+			if ( ent->client->ps.ammo[ent->s.weapon] == 0 ) {
+				G_PrintClient( ent, "print \"You can't drop a weapon if it has no ammo\n\"" );
+			} else if ( ent->client->weaponDropTime > level.time ) {
+				G_PrintClient( ent, "print \"You can't drop your weapon so quickly\n" );
+			} else {
+				if ( g_weaponRespawnCCTF.integer >= 10 ) {
+					ent->client->weaponDropTime = level.time + 1000;
+				} else {
+					ent->client->weaponDropTime = level.time + 10000;
+				}
+				item = BG_FindItemForWeapon( (weapon_t)ent->s.weapon );
+				ent->client->ps.stats[STAT_WEAPONS] -= ( 1 << ent->s.weapon );
 
-		for ( i = WP_NUM_WEAPONS - 1; i > 0; i-- ) {
-			if ( ent->client->ps.stats[STAT_WEAPONS] & ( 1 << i ) ) {
-				ent->client->ps.weapon = i;
-				if ( i != WP_GRAPPLING_HOOK ) {
-					break;
+				for ( i = WP_NUM_WEAPONS - 1; i > 0; i-- ) {
+					if ( ent->client->ps.stats[STAT_WEAPONS] & ( 1 << i ) ) {
+						ent->client->ps.weapon = i;
+						if ( i != WP_GRAPPLING_HOOK ) {
+							break;
+						}
+					}
+				}
+				count = ent->client->ps.ammo[ent->s.weapon];
+				ent->client->ps.ammo[ent->s.weapon] = 0;
+			}
+			break;
+		}
+	}
+
+	if ( !Q_stricmp( arg, "ammo" ) ) {
+		if ( g_instagib.integer ) {
+			return;
+		}
+		dropDelay = 3000;
+		switch ( ent->s.weapon ) {
+		case WP_GAUNTLET:
+		case WP_GRAPPLING_HOOK:
+			G_PrintClient( ent, "print \"This weapon doesn't use ammo\n\"" );
+			break;
+		case WP_MACHINEGUN:
+			G_PrintClient( ent, "print \"Can't drop ammo for this weapon\n\"" );
+			break;
+		default:
+			if ( ent->client->ps.ammo[ent->s.weapon] <= 0 ) {
+				G_PrintClient( ent, "print \"No ammo to drop\n\"" );
+			} else {
+				item = BG_FindItemForAmmo( (weapon_t)ent->s.weapon );
+				if ( ent->client->ps.ammo[ent->s.weapon] <= item->quantity ) {
+					count = ent->client->ps.ammo[ent->s.weapon];
+					ent->client->ps.ammo[ent->s.weapon] = 0;
+				} else {
+					ent->client->ps.ammo[ent->s.weapon] -= item->quantity;
 				}
 			}
+			break;
 		}
-	} else if ( !Q_stricmp( arg, "ammo" ) ) {
-		int weap = ent->s.weapon;
+	}
 
-		if ( g_instagib.integer ) {
-			return;
-		}
+	i = 0;
+	if ( !Q_stricmp( arg, "bullets" ) ) i = WP_MACHINEGUN;
+	if ( !Q_stricmp( arg, "shells" ) ) i = WP_SHOTGUN;
+	if ( !Q_stricmp( arg, "grenades" ) ) i = WP_GRENADE_LAUNCHER;
+	if ( !Q_stricmp( arg, "rockets" ) ) i = WP_ROCKET_LAUNCHER;
+	if ( !Q_stricmp( arg, "lightning" ) ) i = WP_LIGHTNING;
+	if ( !Q_stricmp( arg, "slugs" ) ) i = WP_RAILGUN;
+	if ( !Q_stricmp( arg, "cells" ) ) i = WP_PLASMAGUN;
+	if ( !Q_stricmp( arg, "bfgammo" ) ) i = WP_BFG;
+	if ( !Q_stricmp( arg, "nails" ) ) i = WP_NAILGUN;
+
+	if ( i != 0 && ent->client->ps.ammo[i] > 0 ) {
 		dropDelay = 3000;
-		if ( weap == WP_GAUNTLET || weap == WP_GRAPPLING_HOOK ) {
-			G_PrintClient( ent, "print \"This weapon doesn't use ammo\n\"" );
-			return;
-		}
-		if ( weap == WP_MACHINEGUN ) {
-			G_PrintClient( ent, "print \"Can't drop ammo for this weapon\n\"" );
-			return;
-		}
-		item = BG_FindItemForAmmo( (weapon_t)weap );
-		if ( !item ) {
-			return;
-		}
-		if ( ent->client->ps.ammo[weap] <= 0 ) {
-			G_PrintClient( ent, "print \"No ammo to drop\n\"" );
-			return;
-		}
-		if ( ent->client->ps.ammo[weap] <= item->quantity ) {
-			count = ent->client->ps.ammo[weap];
-			ent->client->ps.ammo[weap] = 0;
+		item = BG_FindItemForAmmo( (weapon_t)i );
+		if ( ent->client->ps.ammo[i] <= item->quantity ) {
+			count = ent->client->ps.ammo[i];
+			ent->client->ps.ammo[i] = 0;
 		} else {
-			count = 0;
-			ent->client->ps.ammo[weap] -= item->quantity;
+			ent->client->ps.ammo[i] -= item->quantity;
 		}
-	} else if ( !Q_stricmp( arg, "bullets" ) || !Q_stricmp( arg, "shells" ) ||
-				!Q_stricmp( arg, "grenades" ) || !Q_stricmp( arg, "rockets" ) ||
-				!Q_stricmp( arg, "lightning" ) || !Q_stricmp( arg, "slugs" ) ||
-				!Q_stricmp( arg, "cells" ) || !Q_stricmp( arg, "bfgammo" ) ||
-				!Q_stricmp( arg, "nails" ) ) {
-		int weap = WP_NONE;
+	}
 
-		dropDelay = 3000;
-		if ( !Q_stricmp( arg, "bullets" ) ) weap = WP_MACHINEGUN;
-		else if ( !Q_stricmp( arg, "shells" ) ) weap = WP_SHOTGUN;
-		else if ( !Q_stricmp( arg, "grenades" ) ) weap = WP_GRENADE_LAUNCHER;
-		else if ( !Q_stricmp( arg, "rockets" ) ) weap = WP_ROCKET_LAUNCHER;
-		else if ( !Q_stricmp( arg, "lightning" ) ) weap = WP_LIGHTNING;
-		else if ( !Q_stricmp( arg, "slugs" ) ) weap = WP_RAILGUN;
-		else if ( !Q_stricmp( arg, "cells" ) ) weap = WP_PLASMAGUN;
-		else if ( !Q_stricmp( arg, "bfgammo" ) ) weap = WP_BFG;
-		else if ( !Q_stricmp( arg, "nails" ) ) weap = WP_NAILGUN;
-
-		item = BG_FindItemForAmmo( (weapon_t)weap );
-		if ( !item ) {
-			return;
-		}
-		if ( ent->client->ps.ammo[weap] <= 0 ) {
-			return;
-		}
-		if ( ent->client->ps.ammo[weap] <= item->quantity ) {
-			count = ent->client->ps.ammo[weap];
-			ent->client->ps.ammo[weap] = 0;
-		} else {
-			count = 0;
-			ent->client->ps.ammo[weap] -= item->quantity;
-		}
-	} else if ( !Q_stricmp( arg, "flag" ) ) {
-		int flagPw = 0;
-		int flagTeam = TEAM_FREE;
+	if ( !Q_stricmp( arg, "flag" ) ) {
+		int flagTeam;
 
 		if ( (int)ent->client->pers.teamState.flagsince + 4000 > level.time ) {
-			int secs = ( (int)ent->client->pers.teamState.flagsince + 4000 - level.time ) / 1000 + 1;
+			char plural = 's';
+			int secs;
+
+			secs = ( level.time - (int)ent->client->pers.teamState.flagsince - 4000 ) / -1000 + 1;
+			if ( secs == 1 ) {
+				plural = ' ';
+			}
 			trap_SendServerCommand( ent - g_entities, va( "print \"You can't drop the flag for %i second%c\n\"",
-				secs, ( secs == 1 ) ? ' ' : 's' ) );
+				secs, plural ) );
 			return;
 		}
 
 		dropDelay = 1500;
+		item = NULL;
 		if ( ent->client->ps.powerups[PW_REDFLAG] ) {
-			flagPw = PW_REDFLAG;
+			item = BG_FindItemForPowerup( PW_REDFLAG );
+			ent->client->ps.powerups[PW_REDFLAG] = 0;
 			flagTeam = TEAM_RED;
 		} else if ( ent->client->ps.powerups[PW_BLUEFLAG] ) {
-			flagPw = PW_BLUEFLAG;
+			item = BG_FindItemForPowerup( PW_BLUEFLAG );
+			ent->client->ps.powerups[PW_BLUEFLAG] = 0;
 			flagTeam = TEAM_BLUE;
 		} else if ( ent->client->ps.powerups[PW_NEUTRALFLAG] ) {
-			flagPw = PW_NEUTRALFLAG;
+			item = BG_FindItemForPowerup( PW_NEUTRALFLAG );
+			ent->client->ps.powerups[PW_NEUTRALFLAG] = 0;
 			flagTeam = TEAM_FREE;
 		} else {
-			G_PrintClient( ent, "print \"You have no flag to drop\n\"" );
-			return;
+			flagTeam = TEAM_FREE;
 		}
 
-		item = BG_FindItemForPowerup( (powerup_t)flagPw );
 		if ( !item ) {
-			return;
+			G_PrintClient( ent, "print \"You have no flag to drop\n\"" );
+		} else {
+			Team_SetFlagStatus( flagTeam, FLAG_DROPPED );
+			if ( flagTeam == TEAM_RED ) {
+				level.redFlagDropLocation = 0;
+			}
+			if ( flagTeam == TEAM_BLUE ) {
+				level.blueFlagDropLocation = 0;
+			}
+			if ( flagTeam == TEAM_FREE ) {
+				level.redFlagDropLocation = 0;
+			}
 		}
-		ent->client->ps.powerups[flagPw] = 0;
-		Team_SetFlagStatus( flagTeam, FLAG_DROPPED );
-		if ( flagTeam == TEAM_RED || flagTeam == TEAM_FREE ) {
-			level.redFlagDropLocation = 0;
-		} else if ( flagTeam == TEAM_BLUE ) {
-			level.blueFlagDropLocation = 0;
-		}
-	} else if ( !Q_stricmp( arg, "armor" ) ) {
+	}
+
+	if ( !Q_stricmp( arg, "armor" ) && ent->client->ps.stats[STAT_ARMOR] > 0 ) {
 		if ( g_instagib.integer ) {
-			return;
-		}
-		if ( ent->client->ps.stats[STAT_ARMOR] <= 0 ) {
 			return;
 		}
 		dropDelay = 3000;
@@ -1304,58 +698,74 @@ static void Cmd_Drop_f( gentity_t *ent ) {
 			item = NULL;
 			break;
 		}
-		if ( !item ) {
-			return;
+		if ( item ) {
+			count = ent->client->ps.stats[STAT_ARMOR];
+			if ( ent->client->ps.stats[STAT_ARMOR] < item->quantity ) {
+				item = NULL;
+				G_PrintClient( ent, "print \"Need more armor to drop this type\n\"" );
+			} else {
+				int minArmor;
+				switch ( ent->client->ps.stats[STAT_ARMOR_TYPE] ) {
+				case 0:
+					minArmor = 25;
+					break;
+				case 1:
+					minArmor = 25;
+					break;
+				case 2:
+					minArmor = 25;
+					break;
+				default:
+					minArmor = 25;
+					break;
+				}
+				if ( ent->client->ps.stats[STAT_ARMOR] >= minArmor ) {
+					count = ent->client->ps.stats[STAT_ARMOR];
+					ent->client->ps.stats[STAT_ARMOR] = 0;
+				}
+			}
 		}
-		if ( ent->client->ps.stats[STAT_ARMOR] < item->quantity ) {
-			G_PrintClient( ent, "print \"Need more armor to drop this type\n\"" );
-			return;
-		}
-		if ( ent->client->ps.stats[STAT_ARMOR] < 25 ) {
-			return;
-		}
-		count = ent->client->ps.stats[STAT_ARMOR];
-		ent->client->ps.stats[STAT_ARMOR] = 0;
-	} else {
-		return;
 	}
 
-	if ( !item ) {
-		return;
-	}
+	if ( item ) {
+		gentity_t	*te;
 
-	te = G_TempEntity( ent->s.pos.trBase, EV_GENERAL_SOUND );
-	te->s.eventParm = G_SoundIndex( "sound/weapons/change.wav" );
-	te->r.svFlags |= SVF_BROADCAST;
+		te = G_TempEntity( ent->s.pos.trBase, EV_GENERAL_SOUND );
+		te->s.eventParm = G_SoundIndex( "sound/weapons/change.wav" );
+		te->r.svFlags |= SVF_BROADCAST;
 
-	VectorMA( ent->client->ps.origin, 64.0f, forward, endpos );
-	VectorScale( forward, 512.0f, velocity );
-	VectorAdd( velocity, ent->client->ps.velocity, velocity );
-	VectorSet( mins, -15.0f, -15.0f, -15.0f );
-	VectorSet( maxs, 15.0f, 15.0f, 15.0f );
+		VectorScale( forward, 64.0f, endpos );
+		VectorScale( forward, 512.0f, velocity );
+		VectorAdd( endpos, ent->client->ps.origin, endpos );
+		VectorAdd( velocity, ent->client->ps.velocity, velocity );
+		mins[0] = -15.0f;
+		mins[1] = -15.0f;
+		mins[2] = -15.0f;
+		maxs[0] = 15.0f;
+		maxs[1] = 15.0f;
+		maxs[2] = 15.0f;
 
-	trap_Trace( &tr, ent->client->ps.origin, mins, maxs, endpos, ent->s.number, MASK_SOLID );
-	dropped = LaunchDroppedItem( item, tr.endpos, velocity, ent->client->ps.clientNum, dropDelay );
-	if ( dropped ) {
+		trap_Trace( &tr, ent->client->ps.origin, mins, maxs, endpos, ent->s.number, MASK_SOLID );
+		dropped = LaunchDroppedItem( item, tr.endpos, velocity, ent->client->ps.clientNum, dropDelay );
 		dropped->count = count;
-	}
 
-	if ( ent->client->pers.autoradio && g_gametype.integer >= GT_TEAM ) {
-		switch ( item->giType ) {
-		case IT_ARMOR:
-			trap_SendServerCommand( ent - g_entities, "autoradio event_droparmor" );
-			break;
-		case IT_AMMO:
-			trap_SendServerCommand( ent - g_entities, "autoradio event_dropammo" );
-			break;
-		case IT_TEAM:
-			trap_SendServerCommand( ent - g_entities, "autoradio event_dropflag" );
-			break;
-		case IT_WEAPON:
-			trap_SendServerCommand( ent - g_entities, "autoradio event_dropweapon" );
-			break;
-		default:
-			break;
+		if ( ent->client->pers.autoradio && g_gametype.integer >= GT_TEAM ) {
+			switch ( item->giType ) {
+			case IT_ARMOR:
+				trap_SendServerCommand( ent - g_entities, "autoradio event_droparmor" );
+				break;
+			case IT_AMMO:
+				trap_SendServerCommand( ent - g_entities, "autoradio event_dropammo" );
+				break;
+			case IT_TEAM:
+				trap_SendServerCommand( ent - g_entities, "autoradio event_dropflag" );
+				break;
+			case IT_WEAPON:
+				trap_SendServerCommand( ent - g_entities, "autoradio event_dropweapon" );
+				break;
+			default:
+				break;
+			}
 		}
 	}
 }
@@ -1410,25 +820,24 @@ SetTeam (fn#689)
 =================
 */
 void SetTeam( gentity_t *ent, char *s ) {
-	int					team, oldTeam, realOldTeam;
+	int					team, oldTeam;
 	gclient_t			*client;
 	int					clientNum;
 	spectatorState_t	specState;
 	int					specClient;
 	qboolean			doClientBegin = qfalse;
+	int					realOldTeam;
 
 	client = ent->client;
 	clientNum = client - level.clients;
-	specClient = 0;
-	specState = SPECTATOR_NOT;
-
-	oldTeam = client->sess.sessionTeam;
-	realOldTeam = client->sess.realTeam;
 
 	if ( g_matchMode.integer && g_lockedTeams.integer ) {
 		trap_SendServerCommand( clientNum, "print \"^2Teams are locked, no switching allowed.\n\"" );
 		return;
 	}
+
+	specClient = 0;
+	specState = SPECTATOR_NOT;
 
 	if ( !Q_stricmp( s, "scoreboard" ) || !Q_stricmp( s, "score" ) ) {
 		team = TEAM_SPECTATOR;
@@ -1461,12 +870,12 @@ void SetTeam( gentity_t *ent, char *s ) {
 		}
 
 		if ( g_teamForceBalance.integer ) {
-			if ( team == TEAM_RED && Team_IsUnbalanced( TEAM_BLUE, TEAM_RED ) ) {
-				trap_SendServerCommand( ent->client->ps.clientNum, "cp \"^1Red ^7team has too many players.\n\"" );
-				return;
-			}
 			if ( team == TEAM_BLUE && Team_IsUnbalanced( TEAM_RED, TEAM_BLUE ) ) {
 				trap_SendServerCommand( ent->client->ps.clientNum, "cp \"^4Blue ^7team has too many players.\n\"" );
+				return;
+			}
+			if ( team == TEAM_RED && Team_IsUnbalanced( TEAM_BLUE, TEAM_RED ) ) {
+				trap_SendServerCommand( ent->client->ps.clientNum, "cp \"^1Red ^7team has too many players.\n\"" );
 				return;
 			}
 		}
@@ -1480,32 +889,35 @@ void SetTeam( gentity_t *ent, char *s ) {
 		team = TEAM_SPECTATOR;
 	}
 
+	oldTeam = client->sess.sessionTeam;
 	if ( team == oldTeam && team != TEAM_SPECTATOR ) {
 		return;
 	}
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+		realOldTeam = client->sess.realTeam;
 		if ( team == realOldTeam ) {
 			return;
 		}
-		if ( g_CTFSswitch.integer &&
-			 ( realOldTeam == TEAM_RED || realOldTeam == TEAM_BLUE ) &&
-			 ( team == TEAM_RED || team == TEAM_BLUE ) ) {
-			if ( ( ( level.roundNumber % 2 ) == 1 && realOldTeam == TEAM_BLUE ) ||
-				 ( ( level.roundNumber % 2 ) == 0 && realOldTeam == TEAM_RED ) ) {
-				trap_SendServerCommand( clientNum, "print \"Can only switch teams in warmup of ^3OFFENSIVE^7 round\n\"" );
-				trap_SendServerCommand( clientNum, "cp \"Can only switch teams in\nwarmup of ^3OFFENSIVE^7 round\n\"" );
-				return;
-			}
-			if ( level.roundCountdownTime < level.time ) {
-				trap_SendServerCommand( clientNum, "print \"Can only switch teams in warmup of ^3OFFENSIVE^7 round\n\"" );
-				trap_SendServerCommand( clientNum, "cp \"Can only switch teams in\nwarmup of ^3OFFENSIVE^7 round\n\"" );
-				return;
+		if ( g_CTFSswitch.integer ) {
+			if ( ( team == TEAM_RED && realOldTeam == TEAM_BLUE ) ||
+				 ( team == TEAM_BLUE && realOldTeam == TEAM_RED ) ) {
+				if ( ( ( level.roundNumber % 2 ) == 1 && realOldTeam == TEAM_BLUE ) ||
+					 ( ( level.roundNumber % 2 ) == 0 && realOldTeam == TEAM_RED ) ) {
+					trap_SendServerCommand( ent - g_entities, "print \"Can only switch teams in warmup of ^3OFFENSIVE^7 round\n\"" );
+					trap_SendServerCommand( ent - g_entities, "cp \"Can only switch teams in\nwarmup of ^3OFFENSIVE^7 round\n\"" );
+					return;
+				}
+				if ( level.roundCountdownTime < level.time ) {
+					trap_SendServerCommand( ent - g_entities, "print \"Can only switch teams in warmup of ^3OFFENSIVE^7 round\n\"" );
+					trap_SendServerCommand( ent - g_entities, "cp \"Can only switch teams in\nwarmup of ^3OFFENSIVE^7 round\n\"" );
+					return;
+				}
 			}
 		}
 	}
 
-	client->sess.coachTeam = 0;
+	ent->client->sess.coachTeam = 0;
 
 	if ( client->ps.stats[STAT_HEALTH] <= 0 ) {
 		CopyToBodyQue( ent );
@@ -1518,7 +930,7 @@ void SetTeam( gentity_t *ent, char *s ) {
 		if ( level.roundCountdownTime > level.time && !( ent->flags & FL_TEAMCHANGE_NO_SUICIDE ) ) {
 			doClientBegin = qtrue;
 			ent->flags |= FL_TEAMCHANGE_NO_SUICIDE;
-			trap_SendServerCommand( -1, va( "print \"%s^7 switched teams.\n\"", client->pers.netname ) );
+			trap_SendServerCommand( -1, va( "print \"%s^7 switched teams.\n\"", ent->client->pers.netname ) );
 		} else {
 			player_die( ent, ent, ent, 100000, MOD_TEAMSWITCH );
 		}
@@ -1531,28 +943,28 @@ void SetTeam( gentity_t *ent, char *s ) {
 
 	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
 		if ( level.roundStarted ) {
-			if ( realOldTeam == TEAM_SPECTATOR ) {
-				if ( !( ent->r.svFlags & SVF_BOT ) ) {
+			if ( client->sess.realTeam == TEAM_SPECTATOR ) {
+				if ( !( g_entities[clientNum].r.svFlags & SVF_BOT ) ) {
 					StopFollowing( ent );
 				}
 				client->sess.realTeam = (team_t)team;
 				client->wantsTeamChange = qtrue;
 				client->roundDead = 1;
 				ClientUserinfoChanged( clientNum );
-				client->sess.spectatorState = SPECTATOR_FOLLOW;
-				client->sess.spectatorClient = 0;
+				ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+				ent->client->sess.spectatorClient = 0;
 				client->autoFollow = qtrue;
 			} else if ( team == TEAM_SPECTATOR ) {
 				doClientBegin = qtrue;
-				client->sess.sessionTeam = TEAM_SPECTATOR;
-				client->sess.realTeam = TEAM_SPECTATOR;
+				client->sess.sessionTeam = (team_t)team;
+				client->sess.realTeam = (team_t)team;
 				StopFollowing( ent );
 			} else {
 				client->wantsTeamChange = qtrue;
 				client->sess.realTeam = (team_t)team;
 				ClientUserinfoChanged( clientNum );
-				client->sess.spectatorState = SPECTATOR_FOLLOW;
-				client->sess.spectatorClient = 0;
+				ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+				ent->client->sess.spectatorClient = 0;
 				client->autoFollow = qtrue;
 			}
 		} else {
@@ -1606,9 +1018,8 @@ void StopFollowing( gentity_t *ent ) {
 	}
 	ent->client->sess.spectatorState = SPECTATOR_FREE;
 	ent->client->ps.pm_flags &= ~PMF_FOLLOW;
-	if ( !ent->client->isBot ) {
+	if ( !ent->client->isBot )
 		ent->r.svFlags &= ~SVF_BOT;
-	}
 	ent->client->ps.clientNum = ent - g_entities;
 }
 
@@ -1764,15 +1175,16 @@ void Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 			}
 		}
 
-		if ( g_matchMode.integer &&
-			 ent->client->sess.sessionTeam == TEAM_SPECTATOR &&
-			 ent->client->sess.coachTeam != 0 ) {
-			if ( level.clients[clientnum].sess.sessionTeam != ent->client->sess.coachTeam ) {
-				if ( level.clients[clientnum].sess.sessionTeam == TEAM_RED ||
-					 level.clients[clientnum].sess.sessionTeam == TEAM_BLUE ) {
-					fallback = clientnum;
+		if ( g_matchMode.integer ) {
+			if ( ent->client->sess.sessionTeam == TEAM_SPECTATOR &&
+				 ent->client->sess.coachTeam != 0 ) {
+				if ( level.clients[clientnum].sess.sessionTeam != ent->client->sess.coachTeam ) {
+					if ( level.clients[clientnum].sess.sessionTeam == TEAM_RED ||
+						 level.clients[clientnum].sess.sessionTeam == TEAM_BLUE ) {
+						fallback = clientnum;
+					}
+					continue;
 				}
-				continue;
 			}
 		}
 
@@ -1824,15 +1236,18 @@ Chat & Voice (fn#694..fn#704)
 ==================
 */
 static qboolean G_IsCoachOfPlayer( gentity_t *player, gentity_t *coach ) {
-	int team = player->client->sess.sessionTeam;
-	if ( team != TEAM_SPECTATOR && team == coach->client->sess.coachTeam ) {
+	if ( player->client->sess.sessionTeam != TEAM_SPECTATOR &&
+		 player->client->sess.sessionTeam == coach->client->sess.coachTeam ) {
 		return qtrue;
 	}
 	return qfalse;
 }
 
 static qboolean G_CanCoachChat( gentity_t *ent, gentity_t *other ) {
-	if ( !g_matchMode.integer || !g_coaching.integer ) {
+	if ( !g_matchMode.integer ) {
+		return qfalse;
+	}
+	if ( !g_coaching.integer ) {
 		return qfalse;
 	}
 	if ( G_IsCoachOfPlayer( ent, other ) || G_IsCoachOfPlayer( other, ent ) ) {
@@ -1849,24 +1264,29 @@ static qboolean G_CanCoachChat( gentity_t *ent, gentity_t *other ) {
 }
 
 static void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color, const char *name, const char *message ) {
-	if ( !other || !other->inuse || !other->client ) {
+	if ( !other ) {
+		return;
+	}
+	if ( !other->inuse ) {
+		return;
+	}
+	if ( !other->client ) {
 		return;
 	}
 	if ( other->client->pers.connected != CON_CONNECTED ) {
 		return;
 	}
-	if ( !( ( mode == SAY_TEAM || mode == SAY_TELL ) && G_CanCoachChat( ent, other ) ) ) {
-		if ( mode == SAY_TEAM || mode == SAY_TELL ) {
-			if ( ( ent->client->sess.coachTeam == 0 && other->client->sess.coachTeam != 0 ) ||
-				 ( ent->client->sess.coachTeam != 0 && other->client->sess.coachTeam == 0 ) ||
-				 ( ent->client->sess.coachTeam != other->client->sess.coachTeam ) ) {
-				return;
-			}
-		}
-		if ( mode == SAY_TEAM && !OnSameTeam( ent, other ) ) {
+	if ( ( mode == SAY_TEAM || mode == SAY_TELL ) && G_CanCoachChat( ent, other ) )
+		goto coach_say_ok;
+	if ( mode == SAY_TEAM || mode == SAY_TELL )
+		if ( ( ent->client->sess.coachTeam == 0 && other->client->sess.coachTeam != 0 ) ||
+			 ( ent->client->sess.coachTeam != 0 && other->client->sess.coachTeam == 0 ) ||
+			 ( ent->client->sess.coachTeam != other->client->sess.coachTeam ) )
 			return;
-		}
-	}
+	if ( mode == SAY_TEAM && !OnSameTeam( ent, other ) )
+		return;
+
+coach_say_ok:
 	if ( g_gametype.integer == GT_TOURNAMENT &&
 		 other->client->sess.sessionTeam == TEAM_FREE &&
 		 ent->client->sess.sessionTeam != TEAM_FREE ) {
@@ -2016,24 +1436,29 @@ static void G_VoiceTo( gentity_t *ent, gentity_t *other, int mode, const char *i
 	int		color;
 	char	*cmd;
 
-	if ( !other || !other->inuse || !other->client ) {
+	if ( !other ) {
+		return;
+	}
+	if ( !other->inuse ) {
+		return;
+	}
+	if ( !other->client ) {
 		return;
 	}
 	if ( other->client->pers.connected != CON_CONNECTED ) {
 		return;
 	}
-	if ( !( mode == SAY_TEAM && G_CanCoachChat( ent, other ) ) ) {
-		if ( mode == SAY_TEAM ) {
-			if ( ( ent->client->sess.coachTeam == 0 && other->client->sess.coachTeam != 0 ) ||
-				 ( ent->client->sess.coachTeam != 0 && other->client->sess.coachTeam == 0 ) ||
-				 ( ent->client->sess.coachTeam != other->client->sess.coachTeam ) ) {
-				return;
-			}
-			if ( !OnSameTeam( ent, other ) ) {
-				return;
-			}
-		}
-	}
+	if ( mode == SAY_TEAM && G_CanCoachChat( ent, other ) )
+		goto coach_voice_ok;
+	if ( mode == SAY_TEAM )
+		if ( ( ent->client->sess.coachTeam == 0 && other->client->sess.coachTeam != 0 ) ||
+			 ( ent->client->sess.coachTeam != 0 && other->client->sess.coachTeam == 0 ) ||
+			 ( ent->client->sess.coachTeam != other->client->sess.coachTeam ) )
+			return;
+	if ( mode == SAY_TEAM && !OnSameTeam( ent, other ) )
+		return;
+
+coach_voice_ok:
 	if ( g_gametype.integer == GT_TOURNAMENT ) {
 		return;
 	}
@@ -2085,7 +1510,7 @@ Cmd_Voice_f (fn#702)
 */
 static void Cmd_Voice_f( gentity_t *ent, int mode, qboolean arg0, qboolean voiceonly ) {
 	char		*p;
-	char		*text = NULL;
+	char		*text;
 	char		voiceId[128];
 	qboolean	hasText = qfalse;
 
@@ -2095,13 +1520,15 @@ static void Cmd_Voice_f( gentity_t *ent, int mode, qboolean arg0, qboolean voice
 
 	if ( arg0 ) {
 		p = ConcatArgs( 0 );
-	} else if ( trap_Argc() > 2 ) {
-		trap_Argv( 1, voiceId, sizeof( voiceId ) );
-		text = ConcatArgs( 2 );
-		p = voiceId;
-		hasText = qtrue;
 	} else {
-		p = ConcatArgs( 1 );
+		if ( trap_Argc() > 2 ) {
+			trap_Argv( 1, voiceId, sizeof( voiceId ) );
+			p = voiceId;
+			text = ConcatArgs( 2 );
+			hasText = qtrue;
+		} else {
+			p = ConcatArgs( 1 );
+		}
 	}
 
 	if ( !g_profanity.integer ) {
@@ -2115,7 +1542,7 @@ static void Cmd_Voice_f( gentity_t *ent, int mode, qboolean arg0, qboolean voice
 	}
 
 	if ( hasText ) {
-		G_Voice( ent, NULL, mode, voiceId, qtrue );
+		G_Voice( ent, NULL, mode, p, qtrue );
 		G_Say( ent, NULL, mode, text );
 	} else {
 		G_Voice( ent, NULL, mode, p, voiceonly );
@@ -2280,29 +1707,27 @@ Cmd_CallVote_f (fn#707)
 */
 void Cmd_CallVote_f( gentity_t *ent ) {
 	int		i;
-	int		reasonArg = 3;
 	char	arg1[MAX_STRING_TOKENS];
 	char	arg2[MAX_STRING_TOKENS];
-	char	reason[128];
-	int		clientNum = ent - g_entities;
+	int		reasonArg;
 
 	if ( !g_allowVote.integer ) {
-		trap_SendServerCommand( clientNum, "print \"Voting not allowed here.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Voting not allowed here.\n\"" );
 		return;
 	}
 
 	if ( level.voteTime ) {
-		trap_SendServerCommand( clientNum, "print \"A vote is already in progress.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"A vote is already in progress.\n\"" );
 		return;
 	}
 
 	if ( level.startTime + 20000 > level.time && level.warmupTime != 0 ) {
-		trap_SendServerCommand( clientNum, "print \"Cant call a vote in the first 20 seconds.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Cant call a vote in the first 20 seconds.\n\"" );
 		return;
 	}
 
 	if ( ent->client->pers.voteCount >= MAX_VOTE_COUNT ) {
-		trap_SendServerCommand( clientNum, "print \"You have called the maximum number of votes.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"You have called the maximum number of votes.\n\"" );
 		return;
 	}
 
@@ -2310,102 +1735,160 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	trap_Argv( 2, arg2, sizeof( arg2 ) );
 
 	if ( strchr( arg1, ';' ) || strchr( arg2, ';' ) ) {
-		trap_SendServerCommand( clientNum, "print \"Invalid vote string.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid vote string.\n\"" );
 		return;
 	}
 
 	if ( g_gametype.integer == GT_PORTAL && Q_stricmp( arg1, "kick" ) != 0 ) {
-		trap_SendServerCommand( clientNum, "print \"Callvoting commands not allowed in the portal except 'kick'.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Callvoting commands not allowed in the portal except 'kick'.\n\"" );
 		return;
 	}
 
 	if ( !Q_stricmp( arg1, "map_restart" ) ) {
+		reasonArg = 2;
 		if ( !( g_allowVote.integer & 32 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Restart voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Restart voting disabled.\n\"" );
 			return;
 		}
-		reasonArg = 2;
 	} else if ( !Q_stricmp( arg1, "nextmap" ) ) {
+		reasonArg = 2;
 		if ( !( g_allowVote.integer & 64 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Nextmap voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Nextmap voting disabled.\n\"" );
 			return;
 		}
-		reasonArg = 2;
 	} else if ( !Q_stricmp( arg1, "map" ) ) {
+		reasonArg = 3;
 		if ( !( g_allowVote.integer & 2 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Map voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Map voting disabled.\n\"" );
 			return;
 		}
 	} else if ( !Q_stricmp( arg1, "g_gametype" ) ) {
+		reasonArg = 3;
 		if ( !( g_allowVote.integer & 8 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Gametype voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Gametype voting disabled.\n\"" );
 			return;
 		}
 	} else if ( !Q_stricmp( arg1, "kick" ) ) {
+		reasonArg = 3;
 		if ( !( g_allowVote.integer & 1 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Kick voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Kick voting disabled.\n\"" );
 			return;
 		}
 	} else if ( !Q_stricmp( arg1, "clientkick" ) ) {
+		reasonArg = 3;
 		if ( !( g_allowVote.integer & 1 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Kick voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Kick voting disabled.\n\"" );
 			return;
 		}
-	} else if ( !Q_stricmp( arg1, "g_doWarmup" ) ||
-				!Q_stricmp( arg1, "timelimit" ) ||
-				!Q_stricmp( arg1, "fraglimit" ) ||
-				!Q_stricmp( arg1, "g_lithium" ) ||
-				!Q_stricmp( arg1, "g_runes" ) ||
-				!Q_stricmp( arg1, "capturelimit" ) ||
-				!Q_stricmp( arg1, "g_pointlimit" ) ||
-				!Q_stricmp( arg1, "g_ctfsroundtimelimit" ) ||
-				!Q_stricmp( arg1, "g_roundlimit" ) ) {
+	} else if ( !Q_stricmp( arg1, "g_doWarmup" ) ) {
+		reasonArg = 3;
 		if ( !( g_allowVote.integer & 16 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Settings voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "timelimit" ) ) {
+		reasonArg = 3;
+		if ( !( g_allowVote.integer & 16 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "fraglimit" ) ) {
+		reasonArg = 3;
+		if ( !( g_allowVote.integer & 16 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "g_lithium" ) ) {
+		reasonArg = 3;
+		if ( !( g_allowVote.integer & 16 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "g_runes" ) ) {
+		reasonArg = 3;
+		if ( !( g_allowVote.integer & 16 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "capturelimit" ) ) {
+		reasonArg = 3;
+		if ( !( g_allowVote.integer & 16 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "g_pointlimit" ) ) {
+		reasonArg = 3;
+		if ( !( g_allowVote.integer & 16 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "g_ctfsroundtimelimit" ) ) {
+		reasonArg = 3;
+		if ( !( g_allowVote.integer & 16 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "g_roundlimit" ) ) {
+		reasonArg = 3;
+		if ( !( g_allowVote.integer & 16 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Settings voting disabled.\n\"" );
 			return;
 		}
 	} else if ( !Q_stricmp( arg1, "setarena" ) ) {
+		reasonArg = 3;
 		if ( g_gametype.integer != GT_ARENA ) {
-			trap_SendServerCommand( clientNum, "print \"This command is only available in the Arena gametype.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"This command is only available in the Arena gametype.\n\"" );
 			return;
 		}
 	} else if ( !Q_stricmp( arg1, "gotoportal" ) ) {
+		reasonArg = 2;
 		if ( !( g_allowVote.integer & 4 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Portal voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Portal voting disabled.\n\"" );
 			return;
 		}
-		reasonArg = 2;
 	} else if ( !Q_stricmp( arg1, "enableportal" ) ) {
+		reasonArg = 2;
 		if ( !( g_allowVote.integer & 4 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Portal voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Portal voting disabled.\n\"" );
 			return;
 		}
 		if ( p_enablePortal.integer == 2 ) {
-			trap_SendServerCommand( clientNum, "print \"Cannot enable/disable episode portal.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Cannot enable/disable episode portal.\n\"" );
 			return;
 		}
+	} else if ( !Q_stricmp( arg1, "matchmode" ) ) {
 		reasonArg = 2;
-	} else if ( !Q_stricmp( arg1, "matchmode" ) ||
-				!Q_stricmp( arg1, "lockteams" ) ||
-				!Q_stricmp( arg1, "coaching" ) ) {
 		if ( !( g_allowVote.integer & 128 ) ) {
-			trap_SendServerCommand( clientNum, "print \"Match settings voting disabled.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Match settings voting disabled.\n\"" );
 			return;
 		}
+	} else if ( !Q_stricmp( arg1, "lockteams" ) ) {
 		reasonArg = 2;
+		if ( !( g_allowVote.integer & 128 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Match settings voting disabled.\n\"" );
+			return;
+		}
+	} else if ( !Q_stricmp( arg1, "coaching" ) ) {
+		reasonArg = 2;
+		if ( !( g_allowVote.integer & 128 ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Match settings voting disabled.\n\"" );
+			return;
+		}
 	} else {
-		trap_SendServerCommand( clientNum, "print \"Invalid vote string.\n\"" );
-		trap_SendServerCommand( clientNum, "print \"Vote commands are: gotoportal, enableportal, g_pointlimit, map_restart, nextmap, map <mapname>, g_gametype <n>, kick <player>, clientkick <clientnum>, g_doWarmup <1|0>, timelimit <time>, fraglimit <frags>, g_lithium <1|0>, g_runes <1|0>.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Invalid vote string.\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"Vote commands are: gotoportal, enableportal, g_pointlimit, map_restart, nextmap, map <mapname>, g_gametype <n>, kick <player>, clientkick <clientnum>, g_doWarmup <1|0>, timelimit <time>, fraglimit <frags>, g_lithium <1|0>, g_runes <1|0>.\n\"" );
 		return;
 	}
 
-	if ( !Q_stricmp( arg1, "map" ) && p_enablePortal.integer != 0 ) {
-		trap_SendServerCommand( clientNum, "print \"Not allowed to change the map if the portal is enabled.  Use 'nextmap' to go to the portal instead.\n\"" );
-		return;
-	}
-	if ( !Q_stricmp( arg1, "g_gametype" ) && p_enablePortal.integer != 0 ) {
-		trap_SendServerCommand( clientNum, "print \"Not allowed to change the gametype if the portal is enabled.  Use 'nextmap' to go to the portal instead.\n\"" );
-		return;
+	if ( p_enablePortal.integer ) {
+		if ( !Q_stricmp( arg1, "map" ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Not allowed to change the map if the portal is enabled.  Use 'nextmap' to go to the portal instead.\n\"" );
+			return;
+		}
+		if ( !Q_stricmp( arg1, "g_gametype" ) ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Not allowed to change the gametype if the portal is enabled.  Use 'nextmap' to go to the portal instead.\n\"" );
+			return;
+		}
 	}
 
 	if ( level.voteExecuteTime ) {
@@ -2415,9 +1898,9 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 
 	if ( !Q_stricmp( arg1, "g_gametype" ) ) {
 		i = atoi( arg2 );
-		if ( i == GT_SINGLE_PLAYER || i == GT_OBELISK || i == GT_HARVESTER || i == GT_PORTAL ||
-			 i < GT_FFA || i >= GT_MAX_GAME_TYPE ) {
-			trap_SendServerCommand( clientNum, "print \"Invalid gametype.\n\"" );
+		if ( i == GT_SINGLE_PLAYER || i < GT_FFA || i >= GT_MAX_GAME_TYPE ||
+			 i == GT_OBELISK || i == GT_HARVESTER || i == GT_PORTAL ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Invalid gametype.\n\"" );
 			return;
 		}
 		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %d; map_restart;", arg1, i );
@@ -2434,70 +1917,72 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
 	} else if ( !Q_stricmp( arg1, "gotoportal" ) ) {
 		if ( !p_enablePortal.integer ) {
-			trap_SendServerCommand( clientNum, "print \"The portal is disabled on this server.  Try callvote enableportal\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"The portal is disabled on this server.  Try callvote enableportal\n\"" );
 			return;
 		}
 		if ( ent->client->lastPortalVoteTime + 30000 > level.time ) {
-			trap_SendServerCommand( clientNum, "print \"You can only attempt a vote back to the portal once every three minutes.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"You can only attempt a vote back to the portal once every three minutes.\n\"" );
 		}
 		ent->client->lastPortalVoteTime = level.time;
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "Go back to the voting portal" );
 		Com_sprintf( level.voteString, sizeof( level.voteString ), "GotoPortal" );
 	} else if ( !Q_stricmp( arg1, "enableportal" ) ) {
-		int nextVal = p_enablePortal.integer ? 0 : 1;
+		int nextVal;
 		if ( p_enablePortal.integer ) {
 			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "Disable Portal" );
+			nextVal = 0;
 		} else {
 			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "Enable Portal" );
+			nextVal = 1;
 		}
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "p_enablePortal %i", nextVal );
+		Com_sprintf( level.voteString, sizeof( level.voteString ), va( "p_enablePortal %i", nextVal ) );
 	} else if ( !Q_stricmp( arg1, "nextmap" ) ) {
 		char s[MAX_STRING_CHARS];
 
 		if ( p_enablePortal.integer == 1 ) {
-			trap_SendServerCommand( clientNum, "print \"The portal is enabled on this server. Try callvoting 'gotoportal' instead.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"The portal is enabled on this server. Try callvoting 'gotoportal' instead.\n\"" );
 			return;
 		}
 		trap_Cvar_VariableStringBuffer( "nextmap", s, sizeof( s ) );
 		if ( !*s ) {
-			trap_SendServerCommand( clientNum, "print \"nextmap not set.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"nextmap not set.\n\"" );
 			return;
 		}
 		Com_sprintf( level.voteString, sizeof( level.voteString ), "vstr nextmap" );
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
 	} else if ( !Q_stricmp( arg1, "kick" ) || !Q_stricmp( arg1, "clientkick" ) ) {
+		gclient_t *cl = NULL;
 		char targetName[64];
 
 		if ( !Q_stricmp( arg1, "kick" ) ) {
 			char upper[32];
-			gclient_t *cl;
 
 			Q_strncpyz( upper, arg2, sizeof( upper ) );
 			Q_strupr( upper );
 			if ( !strcmp( upper, "ALL" ) ) {
-				trap_SendServerCommand( clientNum, "print \"You cannot kick everyone you ^3DUMBASS^7.\n\"" );
+				trap_SendServerCommand( ent - g_entities, "print \"You cannot kick everyone you ^3DUMBASS^7.\n\"" );
 				return;
 			}
 			cl = ClientForString( arg2 );
 			if ( cl ) {
 				if ( cl->admin ) {
-					trap_SendServerCommand( clientNum, "print \"You cannot kick an admin.\n\"" );
+					trap_SendServerCommand( ent - g_entities, "print \"You cannot kick an admin.\n\"" );
 					return;
 				}
 			} else {
-				trap_SendServerCommand( clientNum, va( "print \"Cannot find %s^7.\n\"", arg2 ) );
+				trap_SendServerCommand( ent - g_entities, va( "print \"Cannot find %s^7.\n\"", arg2 ) );
 			}
 			Q_strncpyz( targetName, arg2, sizeof( targetName ) );
-		} else {
+		} else if ( !Q_stricmp( arg1, "clientkick" ) ) {
 			int num = atoi( arg2 );
 			if ( num >= 0 && num < level.maxclients && g_entities[num].client != NULL ) {
-				if ( level.clients[num].admin ) {
-					trap_SendServerCommand( clientNum, "print \"You cannot kick an admin.\n\"" );
+				if ( g_entities[num].client->admin ) {
+					trap_SendServerCommand( ent - g_entities, "print \"You cannot kick an admin.\n\"" );
 					return;
 				}
 				Q_strncpyz( targetName, level.clients[num].pers.netname, sizeof( targetName ) );
 			} else {
-				trap_SendServerCommand( clientNum, va( "print \"Cannot find client %d.\n\"", num ) );
+				trap_SendServerCommand( ent - g_entities, va( "print \"Cannot find client %d.\n\"", num ) );
 				return;
 			}
 		}
@@ -2506,75 +1991,79 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "kick %s", targetName );
 	} else if ( !Q_stricmp( arg1, "g_lithium" ) ) {
 		if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA || g_gametype.integer == GT_PORTAL ) {
-			trap_SendServerCommand( clientNum, "print \"This vote has no relevance in this gametype.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"This vote has no relevance in this gametype.\n\"" );
 			return;
 		}
 		i = atoi( arg2 );
 		if ( i != 0 && i != 1 ) {
-			trap_SendServerCommand( clientNum, "print \"Invalid lithium setting.\n\"" );
+			trap_SendServerCommand( ent - g_entities, "print \"Invalid lithium setting.\n\"" );
 			return;
 		}
 		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %d; map_restart;", arg1, i );
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s %s", arg1, i ? "^1ON^7" : "^fOFF^7" );
+		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s %s", arg1, i == 1 ? "^1ON^7" : "^fOFF^7" );
 	} else if ( !Q_stricmp( arg1, "g_runes" ) ) {
-		const char *desc;
 		i = atoi( arg2 );
-		if ( i < 0 || i > 2 ) {
-			trap_SendServerCommand( clientNum, "print \"Invalid runes setting.\n\"" );
+		if ( i != 0 && i != 1 && i != 2 ) {
+			trap_SendServerCommand( ent - g_entities, "print \"Invalid runes setting.\n\"" );
 			return;
 		}
-		desc = ( i == 0 ) ? "OFF" : ( i == 1 ? "1 SET" : "2 SETS" );
 		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %d; map_restart;", arg1, i );
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s %s", arg1, desc );
+		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s %s", arg1,
+			( i == 0 ) ? "OFF" : ( i == 1 ? "1 SET" : "2 SETS" ) );
 	} else if ( !Q_stricmp( arg1, "setarena" ) ) {
-		int num = atoi( arg2 );
-		if ( !arg2[0] || arg2[0] == '?' || num < 1 || num > level.arenaConfig.numArenas ) {
+		i = atoi( arg2 );
+		if ( (int)strlen( arg2 ) <= 0 || arg2[0] == '?' || i <= 0 || i > level.arenaConfig.numArenas ) {
+			int j;
 			char buf[1024];
-			int pos = 0;
 
+			memset( buf, 0, sizeof( buf ) );
 			Com_sprintf( buf, sizeof( buf ), "You must select an arena (^3/callvote setarena #arena^7):\n" );
-			pos = strlen( buf );
-			for ( i = 0; i < MAX_ARENA_ENTRIES; i++ ) {
-				if ( !level.arenaConfig.arenas[i].name[0] ) {
-					continue;
+			for ( j = 0; j < MAX_ARENA_ENTRIES; j++ ) {
+				if ( level.arenaConfig.arenas[j].name[0] ) {
+					Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ), "[%d] : ^3%s^7 (%s)\n",
+						level.arenaConfig.arenas[j].number, level.arenaConfig.arenas[j].name,
+						level.arenaConfig.arenas[j].valid ? "pickup" : "1v1" );
 				}
-				Com_sprintf( buf + pos, sizeof( buf ) - pos, "[%d] : ^3%s^7 (%s)\n",
-					level.arenaConfig.arenas[i].number, level.arenaConfig.arenas[i].name,
-					level.arenaConfig.arenas[i].valid ? "pickup" : "1v1" );
-				pos = strlen( buf );
 			}
-			trap_SendServerCommand( clientNum, va( "print \"%s\n\"", buf ) );
+			trap_SendServerCommand( ent - g_entities, va( "print \"%s\n\"", buf ) );
 			return;
 		}
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %d;", arg1, num );
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %d;", arg1, i );
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "Set active arena ^3%s^7",
-			level.arenaConfig.arenas[num - 1].name );
+			level.arenaConfig.arenas[i - 1].name );
 	} else {
 		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s \"%s\"", arg1, arg2 );
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s", level.voteString );
 	}
 
-	memset( reason, 0, sizeof( reason ) );
-	strncpy( reason, ConcatArgs( reasonArg ), sizeof( reason ) - 1 );
-	if ( strlen( reason ) > 0 ) {
+	{
+		char reason[128];
+		char *reasonPtr;
 		char disp[MAX_STRING_CHARS];
-		Q_strncpyz( disp, level.voteDisplayString, sizeof( disp ) );
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s ^3[^7Reason:%s^3]^7", disp, reason );
+
+		Q_strncpyz( disp, level.voteDisplayString, MAX_STRING_CHARS );
+		reasonPtr = ConcatArgs( reasonArg );
+		memset( reason, 0, sizeof( reason ) );
+		strncpy( reason, reasonPtr, sizeof( reason ) - 1 );
+		if ( strlen( reason ) > 0 ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ), "%s ^3[^7Reason:%s^3]^7", disp, reason );
+		}
 	}
 
 	trap_SendServerCommand( -1, va( "print \"%s called a vote.\n\"", ent->client->pers.netname ) );
-	G_LogPrintf( "Callvote: %i (%s) [%s]\n", clientNum, ent->client->pers.netname, level.voteDisplayString );
 
-	level.voteCallerClient = clientNum;
 	level.voteTime = level.time;
 	level.voteYes = 1;
 	level.voteNo = 0;
-	ent->client->pers.voteCount++;
+	level.voteCallerClient = ent - g_entities;
+
+	G_LogPrintf( "Callvote: %i (%s) [%s]\n", level.voteCallerClient, ent->client->pers.netname, level.voteDisplayString );
 
 	for ( i = 0; i < level.maxclients; i++ ) {
 		level.clients[i].ps.eFlags &= ~EF_VOTED;
 	}
 	ent->client->ps.eFlags |= EF_VOTED;
+	ent->client->pers.voteCount++;
 
 	trap_SetConfigstring( CS_VOTE_TIME, va( "%i", level.voteTime ) );
 	trap_SetConfigstring( CS_VOTE_STRING, level.voteDisplayString );
@@ -2820,9 +2309,9 @@ G_SendScoreStats (fn#713)
 =================
 */
 void G_SendScoreStats( gentity_t *ent ) {
-	char		buf[4096];
-	int			targetNum;
-	gclient_t	*cl;
+	char			buf[4096];
+	int				targetNum;
+	clientStats_t	*st;
 
 	memset( buf, 0, sizeof( buf ) );
 	targetNum = ent - g_entities;
@@ -2830,28 +2319,28 @@ void G_SendScoreStats( gentity_t *ent ) {
 		targetNum = ent->client->ps.clientNum;
 	}
 
-	cl = &level.clients[targetNum];
+	st = level.clients[targetNum].stats;
 	Com_sprintf( buf, sizeof( buf ),
 		"%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d",
 		targetNum,
-		cl->stats->frags,
-		cl->stats->deaths,
-		cl->stats->impressiveCount,
-		cl->stats->excellentCount,
-		cl->stats->gauntletCount,
-		cl->stats->flagPickups,
-		cl->stats->captures,
-		cl->stats->assists,
-		cl->stats->defends,
-		cl->stats->weaponHits[WP_MACHINEGUN], cl->stats->weaponShots[WP_MACHINEGUN],
-		cl->stats->weaponHits[WP_SHOTGUN], cl->stats->weaponShots[WP_SHOTGUN],
-		cl->stats->weaponHits[WP_GRENADE_LAUNCHER], cl->stats->weaponShots[WP_GRENADE_LAUNCHER],
-		cl->stats->weaponHits[WP_LIGHTNING], cl->stats->weaponShots[WP_LIGHTNING],
-		cl->stats->weaponHits[WP_ROCKET_LAUNCHER], cl->stats->weaponShots[WP_ROCKET_LAUNCHER],
-		cl->stats->weaponHits[WP_RAILGUN], cl->stats->weaponShots[WP_RAILGUN],
-		cl->stats->weaponHits[WP_PLASMAGUN], cl->stats->weaponShots[WP_PLASMAGUN],
-		cl->stats->weaponHits[WP_NAILGUN], cl->stats->weaponShots[WP_NAILGUN],
-		cl->stats->weaponHits[WP_BFG], cl->stats->weaponShots[WP_BFG] );
+		st->frags,
+		st->deaths,
+		st->impressiveCount,
+		st->excellentCount,
+		st->gauntletCount,
+		st->flagPickups,
+		st->captures,
+		st->assists,
+		st->defends,
+		st->weaponHits[WP_MACHINEGUN], st->weaponShots[WP_MACHINEGUN],
+		st->weaponHits[WP_SHOTGUN], st->weaponShots[WP_SHOTGUN],
+		st->weaponHits[WP_GRENADE_LAUNCHER], st->weaponShots[WP_GRENADE_LAUNCHER],
+		st->weaponHits[WP_LIGHTNING], st->weaponShots[WP_LIGHTNING],
+		st->weaponHits[WP_ROCKET_LAUNCHER], st->weaponShots[WP_ROCKET_LAUNCHER],
+		st->weaponHits[WP_RAILGUN], st->weaponShots[WP_RAILGUN],
+		st->weaponHits[WP_PLASMAGUN], st->weaponShots[WP_PLASMAGUN],
+		st->weaponHits[WP_NAILGUN], st->weaponShots[WP_NAILGUN],
+		st->weaponHits[WP_BFG], st->weaponShots[WP_BFG] );
 
 	trap_SendServerCommand( ent - g_entities, va( "scorestats %s", buf ) );
 }
@@ -2862,100 +2351,82 @@ G_SendPreciseStats (fn#714)
 =================
 */
 void G_SendPreciseStats( gentity_t *ent, int targetClient ) {
-	int		i;
-	char	buf[8192];
-	int		len;
+	clientStats_t	*st;
+	int				len;
+	char			buf[8192];
+	int				i;
 
 	for ( i = 0; i < level.maxclients; i++ ) {
-		gentity_t		*target = &g_entities[i];
-		gclient_t		*cl;
-		clientStats_t	*st;
+		gentity_t	*target = &g_entities[i];
 
 		if ( targetClient >= 0 && i != targetClient ) {
 			continue;
 		}
-		cl = target->client;
-		if ( !cl || cl->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
+		if ( target->client && target->client->pers.connected == CON_CONNECTED ) {
+			memset( buf, 0, sizeof( buf ) );
+			len = 0;
+			st = target->client->stats;
 
-		memset( buf, 0, sizeof( buf ) );
-		len = 0;
-		st = target->client->stats;
+			len = Q_sprintf( buf, "\n^7Stats for %s\n", level.clients[i].pers.netname );
+			len += Q_sprintf( buf + len, "^7[DM]Frags ^2%5i\n", st->frags );
+			len += Q_sprintf( buf + len, "^7[DM]Deat. ^2%5d\n", st->deaths );
+			if ( st->impressiveCount )
+				len += Q_sprintf( buf + len, "^7[DM]Impr. ^2%5d\n", st->impressiveCount );
+			if ( st->excellentCount )
+				len += Q_sprintf( buf + len, "^7[DM]Exce. ^2%5d\n", st->excellentCount );
+			if ( st->gauntletCount )
+				len += Q_sprintf( buf + len, "^7[DM]Humi. ^2%5d\n", st->gauntletCount );
+			len += Q_sprintf( buf + len, "^7[CTF]Pic. ^2%5d\n", st->flagPickups );
+			len += Q_sprintf( buf + len, "^7[CTF]Caps ^2%5d\n", st->captures );
+			if ( st->assists )
+				len += Q_sprintf( buf + len, "^7[CTF]Ass. ^2%5d\n", st->assists );
+			if ( st->defends )
+				len += Q_sprintf( buf + len, "^7[CTF]Def. ^2%5d\n", st->defends );
+			if ( st->weaponShots[WP_MACHINEGUN] )
+				len += Q_sprintf( buf + len, "^7[WP]MG  ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_MACHINEGUN] / (float)st->weaponShots[WP_MACHINEGUN],
+					st->weaponHits[WP_MACHINEGUN], st->weaponShots[WP_MACHINEGUN] );
+			if ( st->weaponShots[WP_SHOTGUN] )
+				len += Q_sprintf( buf + len, "^7[WP]SG  ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_SHOTGUN] / (float)st->weaponShots[WP_SHOTGUN],
+					st->weaponHits[WP_SHOTGUN], st->weaponShots[WP_SHOTGUN] );
+			if ( st->weaponShots[WP_GRENADE_LAUNCHER] )
+				len += Q_sprintf( buf + len, "^7[WP]GL  ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_GRENADE_LAUNCHER] / (float)st->weaponShots[WP_GRENADE_LAUNCHER],
+					st->weaponHits[WP_GRENADE_LAUNCHER], st->weaponShots[WP_GRENADE_LAUNCHER] );
+			if ( st->weaponShots[WP_LIGHTNING] )
+				len += Q_sprintf( buf + len, "^7[WP]LG  ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_LIGHTNING] / (float)st->weaponShots[WP_LIGHTNING],
+					st->weaponHits[WP_LIGHTNING], st->weaponShots[WP_LIGHTNING] );
+			if ( st->weaponShots[WP_ROCKET_LAUNCHER] )
+				len += Q_sprintf( buf + len, "^7[WP]RL  ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_ROCKET_LAUNCHER] / (float)st->weaponShots[WP_ROCKET_LAUNCHER],
+					st->weaponHits[WP_ROCKET_LAUNCHER], st->weaponShots[WP_ROCKET_LAUNCHER] );
+			if ( st->weaponShots[WP_RAILGUN] )
+				len += Q_sprintf( buf + len, "^7[WP]RG  ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_RAILGUN] / (float)st->weaponShots[WP_RAILGUN],
+					st->weaponHits[WP_RAILGUN], st->weaponShots[WP_RAILGUN] );
+			if ( st->weaponShots[WP_PLASMAGUN] )
+				len += Q_sprintf( buf + len, "^7[WP]PG  ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_PLASMAGUN] / (float)st->weaponShots[WP_PLASMAGUN],
+					st->weaponHits[WP_PLASMAGUN], st->weaponShots[WP_PLASMAGUN] );
+			if ( st->weaponShots[WP_NAILGUN] )
+				len += Q_sprintf( buf + len, "^7[WP]NG  ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_NAILGUN] / (float)st->weaponShots[WP_NAILGUN],
+					st->weaponHits[WP_NAILGUN], st->weaponShots[WP_NAILGUN] );
+			if ( st->weaponShots[WP_BFG] )
+				len += Q_sprintf( buf + len, "^7[WP]BFG ^2%5.1f (%d/%d)\n",
+					100.0f * (float)st->weaponHits[WP_BFG] / (float)st->weaponShots[WP_BFG],
+					st->weaponHits[WP_BFG], st->weaponShots[WP_BFG] );
+			len += Q_sprintf( buf + len, "^7DG ^2%5d.\n", st->damageGiven );
+			len += Q_sprintf( buf + len, "^7DT ^2%5d.\n", st->damageTaken );
+			len += Q_sprintf( buf + len, "^7FastestCap(cs) ^2%5d.\n", st->fastestCap );
 
-		len = Q_sprintf( buf, "\n^7Stats for %s\n", level.clients[i].pers.netname );
-		len += Q_sprintf( buf + len, "^7[DM]Frags ^2%5i\n", st->frags );
-		len += Q_sprintf( buf + len, "^7[DM]Deat. ^2%5d\n", st->deaths );
-		if ( st->impressiveCount ) {
-			len += Q_sprintf( buf + len, "^7[DM]Impr. ^2%5d\n", st->impressiveCount );
-		}
-		if ( st->excellentCount ) {
-			len += Q_sprintf( buf + len, "^7[DM]Exce. ^2%5d\n", st->excellentCount );
-		}
-		if ( st->gauntletCount ) {
-			len += Q_sprintf( buf + len, "^7[DM]Humi. ^2%5d\n", st->gauntletCount );
-		}
-		len += Q_sprintf( buf + len, "^7[CTF]Pic. ^2%5d\n", st->flagPickups );
-		len += Q_sprintf( buf + len, "^7[CTF]Caps ^2%5d\n", st->captures );
-		if ( st->assists ) {
-			len += Q_sprintf( buf + len, "^7[CTF]Ass. ^2%5d\n", st->assists );
-		}
-		if ( st->defends ) {
-			len += Q_sprintf( buf + len, "^7[CTF]Def. ^2%5d\n", st->defends );
-		}
-		if ( st->weaponShots[WP_MACHINEGUN] ) {
-			len += Q_sprintf( buf + len, "^7[WP]MG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_MACHINEGUN] / (float)st->weaponShots[WP_MACHINEGUN],
-				st->weaponHits[WP_MACHINEGUN], st->weaponShots[WP_MACHINEGUN] );
-		}
-		if ( st->weaponShots[WP_SHOTGUN] ) {
-			len += Q_sprintf( buf + len, "^7[WP]SG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_SHOTGUN] / (float)st->weaponShots[WP_SHOTGUN],
-				st->weaponHits[WP_SHOTGUN], st->weaponShots[WP_SHOTGUN] );
-		}
-		if ( st->weaponShots[WP_GRENADE_LAUNCHER] ) {
-			len += Q_sprintf( buf + len, "^7[WP]GL  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_GRENADE_LAUNCHER] / (float)st->weaponShots[WP_GRENADE_LAUNCHER],
-				st->weaponHits[WP_GRENADE_LAUNCHER], st->weaponShots[WP_GRENADE_LAUNCHER] );
-		}
-		if ( st->weaponShots[WP_LIGHTNING] ) {
-			len += Q_sprintf( buf + len, "^7[WP]LG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_LIGHTNING] / (float)st->weaponShots[WP_LIGHTNING],
-				st->weaponHits[WP_LIGHTNING], st->weaponShots[WP_LIGHTNING] );
-		}
-		if ( st->weaponShots[WP_ROCKET_LAUNCHER] ) {
-			len += Q_sprintf( buf + len, "^7[WP]RL  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_ROCKET_LAUNCHER] / (float)st->weaponShots[WP_ROCKET_LAUNCHER],
-				st->weaponHits[WP_ROCKET_LAUNCHER], st->weaponShots[WP_ROCKET_LAUNCHER] );
-		}
-		if ( st->weaponShots[WP_RAILGUN] ) {
-			len += Q_sprintf( buf + len, "^7[WP]RG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_RAILGUN] / (float)st->weaponShots[WP_RAILGUN],
-				st->weaponHits[WP_RAILGUN], st->weaponShots[WP_RAILGUN] );
-		}
-		if ( st->weaponShots[WP_PLASMAGUN] ) {
-			len += Q_sprintf( buf + len, "^7[WP]PG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_PLASMAGUN] / (float)st->weaponShots[WP_PLASMAGUN],
-				st->weaponHits[WP_PLASMAGUN], st->weaponShots[WP_PLASMAGUN] );
-		}
-		if ( st->weaponShots[WP_NAILGUN] ) {
-			len += Q_sprintf( buf + len, "^7[WP]NG  ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_NAILGUN] / (float)st->weaponShots[WP_NAILGUN],
-				st->weaponHits[WP_NAILGUN], st->weaponShots[WP_NAILGUN] );
-		}
-		if ( st->weaponShots[WP_BFG] ) {
-			len += Q_sprintf( buf + len, "^7[WP]BFG ^2%5.1f (%d/%d)\n",
-				100.0f * (float)st->weaponHits[WP_BFG] / (float)st->weaponShots[WP_BFG],
-				st->weaponHits[WP_BFG], st->weaponShots[WP_BFG] );
-		}
-		len += Q_sprintf( buf + len, "^7DG ^2%5d.\n", st->damageGiven );
-		len += Q_sprintf( buf + len, "^7DT ^2%5d.\n", st->damageTaken );
-		len += Q_sprintf( buf + len, "^7FastestCap(cs) ^2%5d.\n", st->fastestCap );
-
-		if ( ent ) {
-			trap_SendServerCommand( ent - g_entities, va( "print \"%s\"", buf ) );
-		} else {
-			G_LogPrintf( "%s", buf );
+			if ( ent ) {
+				trap_SendServerCommand( ent - g_entities, va( "print \"%s\"", buf ) );
+			} else {
+				G_LogPrintf( "%s", buf );
+			}
 		}
 	}
 }
@@ -2966,8 +2437,10 @@ G_SendStatsTable (fn#715)
 =================
 */
 void G_SendStatsTable( gentity_t *ent, qboolean toAll ) {
-	int		destNum;
-	int		i;
+	gentity_t		*target;
+	int				destNum;
+	int				i;
+	clientStats_t	*st;
 
 	if ( toAll || !ent ) {
 		destNum = -1;
@@ -2978,61 +2451,54 @@ void G_SendStatsTable( gentity_t *ent, qboolean toAll ) {
 		destNum = ent - g_entities;
 	}
 
-	if ( g_gametype.integer == GT_CCTF ) {
+	if ( g_gametype.integer == GT_CCTF )
 		trap_SendServerCommand( destNum, va( "print \"^1[  # - Name       - MG - SG - GL - LG - RL - PG - RG - NG - DamG - DamT ]^7 \n\"" ) );
-	} else {
+	else
 		trap_SendServerCommand( destNum, va( "print \"^1[  # - Name       - MG - SG - GL - LG - RL - PG - RG - DamG - DamT ]^7 \n\"" ) );
-	}
 
 	for ( i = 0; i < level.maxclients; i++ ) {
-		gentity_t		*target = &g_entities[i];
-		gclient_t		*cl = target->client;
-		clientStats_t	*st;
-		char			cleanName[64];
-		char			shortName[11];
-		char			*caret;
+		target = &g_entities[i];
+		if ( target->client && target->client->pers.connected == CON_CONNECTED ) {
+			char		cleanName[64];
+			char		shortName[11];
+			char		*caret;
 
-		if ( !cl || cl->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
-		st = target->client->stats;
+			st = target->client->stats;
 
-		strncpy( cleanName, cl->pers.netname, sizeof( cleanName ) );
-		cleanName[sizeof( cleanName ) - 1] = '\0';
-		Q_CleanStr( cleanName );
-		while ( ( caret = strstr( cleanName, "^" ) ) != NULL ) {
-			*caret = ' ';
-		}
-		strncpy( shortName, cleanName, 10 );
-		shortName[10] = '\0';
-
-		if ( target == ent ) {
-			if ( g_gametype.integer == GT_CCTF ) {
-				trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^3%-10s ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3  %3i ^1-^3  %3i^1 ]^3 \n\"",
-					i, shortName,
-					st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
-					st->weaponShots[WP_SHOTGUN] > 0 ? ( 100 * st->weaponHits[WP_SHOTGUN] / st->weaponShots[WP_SHOTGUN] ) : 0,
-					st->weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_GRENADE_LAUNCHER] / st->weaponShots[WP_GRENADE_LAUNCHER] ) : 0,
-					st->weaponShots[WP_LIGHTNING] > 0 ? ( 100 * st->weaponHits[WP_LIGHTNING] / st->weaponShots[WP_LIGHTNING] ) : 0,
-					st->weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_ROCKET_LAUNCHER] / st->weaponShots[WP_ROCKET_LAUNCHER] ) : 0,
-					st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
-					st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
-					st->weaponShots[WP_NAILGUN] > 0 ? ( 100 * st->weaponHits[WP_NAILGUN] / st->weaponShots[WP_NAILGUN] ) : 0,
-					st->damageGiven / 100, st->damageTaken / 100 ) );
-			} else {
-				trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^3%-10s ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3  %3i ^1-^3  %3i^1 ]^3 \n\"",
-					i, shortName,
-					st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
-					st->weaponShots[WP_SHOTGUN] > 0 ? ( 100 * st->weaponHits[WP_SHOTGUN] / st->weaponShots[WP_SHOTGUN] ) : 0,
-					st->weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_GRENADE_LAUNCHER] / st->weaponShots[WP_GRENADE_LAUNCHER] ) : 0,
-					st->weaponShots[WP_LIGHTNING] > 0 ? ( 100 * st->weaponHits[WP_LIGHTNING] / st->weaponShots[WP_LIGHTNING] ) : 0,
-					st->weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_ROCKET_LAUNCHER] / st->weaponShots[WP_ROCKET_LAUNCHER] ) : 0,
-					st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
-					st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
-					st->damageGiven / 100, st->damageTaken / 100 ) );
+			strncpy( cleanName, target->client->pers.netname, sizeof( cleanName ) );
+			cleanName[sizeof( cleanName ) - 1] = '\0';
+			Q_CleanStr( cleanName );
+			while ( ( caret = strstr( cleanName, "^" ) ) != NULL ) {
+				*caret = ' ';
 			}
-		} else {
-			if ( g_gametype.integer == GT_CCTF ) {
+			strncpy( shortName, cleanName, 10 );
+			shortName[10] = '\0';
+
+			if ( target == ent ) {
+				if ( g_gametype.integer == GT_CCTF )
+					trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^3%-10s ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3  %3i ^1-^3  %3i^1 ]^3 \n\"",
+						i, shortName,
+						st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
+						st->weaponShots[WP_SHOTGUN] > 0 ? ( 100 * st->weaponHits[WP_SHOTGUN] / st->weaponShots[WP_SHOTGUN] ) : 0,
+						st->weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_GRENADE_LAUNCHER] / st->weaponShots[WP_GRENADE_LAUNCHER] ) : 0,
+						st->weaponShots[WP_LIGHTNING] > 0 ? ( 100 * st->weaponHits[WP_LIGHTNING] / st->weaponShots[WP_LIGHTNING] ) : 0,
+						st->weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_ROCKET_LAUNCHER] / st->weaponShots[WP_ROCKET_LAUNCHER] ) : 0,
+						st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
+						st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
+						st->weaponShots[WP_NAILGUN] > 0 ? ( 100 * st->weaponHits[WP_NAILGUN] / st->weaponShots[WP_NAILGUN] ) : 0,
+						st->damageGiven / 100, st->damageTaken / 100 ) );
+				else
+					trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^3%-10s ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3%3i ^1-^3  %3i ^1-^3  %3i^1 ]^3 \n\"",
+						i, shortName,
+						st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
+						st->weaponShots[WP_SHOTGUN] > 0 ? ( 100 * st->weaponHits[WP_SHOTGUN] / st->weaponShots[WP_SHOTGUN] ) : 0,
+						st->weaponShots[WP_GRENADE_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_GRENADE_LAUNCHER] / st->weaponShots[WP_GRENADE_LAUNCHER] ) : 0,
+						st->weaponShots[WP_LIGHTNING] > 0 ? ( 100 * st->weaponHits[WP_LIGHTNING] / st->weaponShots[WP_LIGHTNING] ) : 0,
+						st->weaponShots[WP_ROCKET_LAUNCHER] > 0 ? ( 100 * st->weaponHits[WP_ROCKET_LAUNCHER] / st->weaponShots[WP_ROCKET_LAUNCHER] ) : 0,
+						st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
+						st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
+						st->damageGiven / 100, st->damageTaken / 100 ) );
+			} else if ( g_gametype.integer == GT_CCTF )
 				trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^7%-10s ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7  %3i ^1-^7  %3i^1 ]^7 \n\"",
 					i, shortName,
 					st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
@@ -3044,7 +2510,7 @@ void G_SendStatsTable( gentity_t *ent, qboolean toAll ) {
 					st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
 					st->weaponShots[WP_NAILGUN] > 0 ? ( 100 * st->weaponHits[WP_NAILGUN] / st->weaponShots[WP_NAILGUN] ) : 0,
 					st->damageGiven / 100, st->damageTaken / 100 ) );
-			} else {
+			else
 				trap_SendServerCommand( destNum, va( "print \"^1[ %2i - ^7%-10s ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7%3i ^1-^7  %3i ^1-^7  %3i^1 ]^7 \n\"",
 					i, shortName,
 					st->weaponShots[WP_MACHINEGUN] > 0 ? ( 100 * st->weaponHits[WP_MACHINEGUN] / st->weaponShots[WP_MACHINEGUN] ) : 0,
@@ -3055,7 +2521,6 @@ void G_SendStatsTable( gentity_t *ent, qboolean toAll ) {
 					st->weaponShots[WP_PLASMAGUN] > 0 ? ( 100 * st->weaponHits[WP_PLASMAGUN] / st->weaponShots[WP_PLASMAGUN] ) : 0,
 					st->weaponShots[WP_RAILGUN] > 0 ? ( 100 * st->weaponHits[WP_RAILGUN] / st->weaponShots[WP_RAILGUN] ) : 0,
 					st->damageGiven / 100, st->damageTaken / 100 ) );
-			}
 		}
 	}
 }
@@ -3075,41 +2540,38 @@ Cmd_Players_f (fn#717)
 =================
 */
 static void Cmd_Players_f( gentity_t *ent ) {
-	char	buf[4096];
-	int		i;
+	char		buf[4096];
+	int			i;
+	gentity_t	*target;
 
 	memset( buf, 0, sizeof( buf ) );
 	trap_SendServerCommand( ent - g_entities, va( "print \"^2[  # - Name            - Nudge -  Rate - Maxpackets - Snaps ]^7\n\"" ) );
 
 	for ( i = 0; i < level.maxclients; i++ ) {
-		gentity_t	*target = &g_entities[i];
-		gclient_t	*cl = target->client;
-		char		cleanName[64];
-		char		shortName[16];
-		char		*caret;
+		target = &g_entities[i];
+		if ( target->client && target->client->pers.connected == CON_CONNECTED ) {
+			char	cleanName[64];
+			char	shortName[16];
+			char	*caret;
 
-		if ( !cl || cl->pers.connected != CON_CONNECTED ) {
-			continue;
-		}
+			strncpy( cleanName, target->client->pers.netname, sizeof( cleanName ) );
+			cleanName[sizeof( cleanName ) - 1] = '\0';
+			Q_CleanStr( cleanName );
+			while ( ( caret = strstr( cleanName, "^" ) ) != NULL ) {
+				*caret = ' ';
+			}
+			strncpy( shortName, cleanName, 15 );
+			shortName[15] = '\0';
 
-		strncpy( cleanName, cl->pers.netname, sizeof( cleanName ) );
-		cleanName[sizeof( cleanName ) - 1] = '\0';
-		Q_CleanStr( cleanName );
-		while ( ( caret = strstr( cleanName, "^" ) ) != NULL ) {
-			*caret = ' ';
-		}
-		strncpy( shortName, cleanName, 15 );
-		shortName[15] = '\0';
-
-		if ( target == ent ) {
-			trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^3%2d ^2- ^3%-15s ^2- ^3%5d ^2- ^3%5d ^2-      ^3%5d ^2- ^3%5d ^2]^3\n\"",
-				i, shortName, cl->pers.echoNudge, cl->pers.echoRate, cl->pers.echoPackets, cl->pers.echoSnaps ) );
-		} else if ( cl->admin ) {
-			trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^5%2d ^2- ^5%-15s ^2- ^5%5d ^2- ^5%5d ^2-      ^5%5d ^2- ^5%5d ^2]^5\n\"",
-				i, shortName, cl->pers.echoNudge, cl->pers.echoRate, cl->pers.echoPackets, cl->pers.echoSnaps ) );
-		} else {
-			trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^7%2d ^2- ^7%-15s ^2- ^7%5d ^2- ^7%5d ^2-      ^7%5d ^2- ^7%5d ^2]^7\n\"",
-				i, shortName, cl->pers.echoNudge, cl->pers.echoRate, cl->pers.echoPackets, cl->pers.echoSnaps ) );
+			if ( target == ent )
+				trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^3%2d ^2- ^3%-15s ^2- ^3%5d ^2- ^3%5d ^2-      ^3%5d ^2- ^3%5d ^2]^3\n\"",
+					i, shortName, target->client->pers.echoNudge, target->client->pers.echoRate, target->client->pers.echoPackets, target->client->pers.echoSnaps ) );
+			else if ( target->client->admin )
+				trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^5%2d ^2- ^5%-15s ^2- ^5%5d ^2- ^5%5d ^2-      ^5%5d ^2- ^5%5d ^2]^5\n\"",
+					i, shortName, target->client->pers.echoNudge, target->client->pers.echoRate, target->client->pers.echoPackets, target->client->pers.echoSnaps ) );
+			else
+				trap_SendServerCommand( ent - g_entities, va( "print \"^2[ ^7%2d ^2- ^7%-15s ^2- ^7%5d ^2- ^7%5d ^2-      ^7%5d ^2- ^7%5d ^2]^7\n\"",
+					i, shortName, target->client->pers.echoNudge, target->client->pers.echoRate, target->client->pers.echoPackets, target->client->pers.echoSnaps ) );
 		}
 	}
 
@@ -3122,21 +2584,24 @@ Cmd_AdminClients_f (fn#718)
 =================
 */
 static void Cmd_AdminClients_f( int clientNum ) {
-	char	buf[1024];
-	int		len;
-	int		i;
+	char		buf[1024];
+	int			len;
+	int			i;
+	gentity_t	*target;
+	char		ipBuf[32];
 
 	memset( buf, 0, sizeof( buf ) );
 	len = Q_sprintf( buf, "^7Clients status:\n" );
 
 	for ( i = 0; i < level.maxclients; i++ ) {
-		gentity_t	*target = &g_entities[i];
-		char		ipBuf[32];
-
-		if ( !target->inuse || !target->client ) {
+		target = &level.gentities[i];
+		if ( !target->inuse ) {
 			continue;
 		}
-		trap_Cvar_VariableStringBuffer( va( "ip%i", i ), ipBuf, sizeof( ipBuf ) );
+		if ( !target->client ) {
+			continue;
+		}
+		trap_Cvar_VariableStringBuffer( va( "ip%i", i ), ipBuf, 32 );
 		len += Q_sprintf( buf + len, "^7Num=^2%2d^7 : Ip=^2%15s^7 : ^7%s\n",
 			i, ipBuf, target->client->pers.netname );
 
@@ -3236,17 +2701,23 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 
 	if ( !Q_stricmp( cmd, "adm_matchmode" ) ) {
 		G_ToggleMatchMode();
-	} else if ( !Q_stricmp( cmd, "adm_lockteams" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_lockteams" ) ) {
 		if ( !g_matchMode.integer ) {
 			trap_SendServerCommand( -1, "print \"^2Admin: Option only available in match mode.\n\"" );
 		}
 		G_ToggleLockTeams();
-	} else if ( !Q_stricmp( cmd, "adm_coaching" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_coaching" ) ) {
 		if ( !g_matchMode.integer ) {
 			trap_SendServerCommand( -1, "print \"^2Admin: Option only available in match mode.\n\"" );
 		}
 		G_ToggleCoaching();
-	} else if ( !Q_stricmp( cmd, "adm_pause" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_pause" ) ) {
 		if ( !level.paused ) {
 			trap_SendServerCommand( -1, "print \"^2Admin: Game is ^3PAUSED^2.\n\"" );
 			level.paused = qtrue;
@@ -3257,7 +2728,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 			level.pauseResumeTime = level.time + level.pauseElapsed + 5000;
 			trap_SetConfigstring( CS_PAUSED, "2" );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_capturelimit" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_capturelimit" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		val = atoi( arg );
 		if ( arg[0] ) {
@@ -3269,7 +2742,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Capturelimit is %d.\n\"", g_capturelimit.integer ) );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_timelimit" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_timelimit" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		val = atoi( arg );
 		if ( arg[0] ) {
@@ -3281,7 +2756,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Timelimit is %d.\n\"", g_timelimit.integer ) );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_pointlimit" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_pointlimit" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		val = atoi( arg );
 		if ( arg[0] ) {
@@ -3293,7 +2770,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Pointlimit is %d.\n\"", g_pointlimit.integer ) );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_roundlimit" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_roundlimit" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		val = atoi( arg );
 		if ( arg[0] ) {
@@ -3305,7 +2784,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Roundlimit is %d.\n\"", g_pointlimit.integer ) );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_fraglimit" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_fraglimit" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		val = atoi( arg );
 		if ( arg[0] ) {
@@ -3317,9 +2798,13 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Fraglimit is %d.\n\"", g_fraglimit.integer ) );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_status" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_status" ) ) {
 		Cmd_AdminClients_f( clientNum );
-	} else if ( !Q_stricmp( cmd, "adm_kick" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_kick" ) ) {
 		gclient_t *cl;
 
 		trap_Argv( 1, arg, sizeof( arg ) );
@@ -3329,7 +2814,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendConsoleCommand( EXEC_APPEND, va( "kick %s\n", arg ) );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_clientkick" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_clientkick" ) ) {
 		int num;
 
 		trap_Argv( 1, arg, sizeof( arg ) );
@@ -3343,10 +2830,13 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			Cmd_AdminClients_f( clientNum );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_ban" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_ban" ) ) {
+		gclient_t	*iter, *cl;
+
 		trap_Argv( 1, arg, sizeof( arg ) );
 		if ( arg[0] ) {
-			gclient_t	*iter, *cl;
 			int			i;
 			char		ipBuf[32];
 
@@ -3373,13 +2863,16 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_ban <client_name>.\n\"" );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_clientban" ) ) {
-		int num;
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_clientban" ) ) {
+		gclient_t	*iter;
+		int			num;
+		gclient_t	*cl;
 
 		trap_Argv( 1, arg, sizeof( arg ) );
 		num = atoi( arg );
 		if ( arg[0] && num >= 0 && num < level.maxclients ) {
-			gclient_t	*iter, *cl;
 			int			i;
 			char		ipBuf[32];
 
@@ -3407,7 +2900,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_clientban <client_num>.\n\"" );
 			Cmd_AdminClients_f( clientNum );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_banip" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_banip" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		if ( arg[0] ) {
 			if ( G_IsDigit( arg[0] ) ) {
@@ -3419,7 +2914,9 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_banip <ip>.\n\"" );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_unbanip" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_unbanip" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		if ( arg[0] ) {
 			if ( G_IsDigit( arg[0] ) ) {
@@ -3431,9 +2928,13 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_unbanip <ip>.\n\"" );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_banlist" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_banlist" ) ) {
 		G_PrintBanList( clientNum );
-	} else if ( !Q_stricmp( cmd, "adm_changemap" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_changemap" ) ) {
 		trap_Argv( 1, arg, sizeof( arg ) );
 		if ( arg[0] ) {
 			char nextBuf[MAX_STRING_CHARS];
@@ -3443,25 +2944,31 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 			trap_Cvar_VariableStringBuffer( "nextmap", nextBuf, sizeof( nextBuf ) );
 			if ( nextBuf[0] ) {
 				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap \"%s\"\n", arg, nextBuf ) );
-			} else if ( g_gametype.integer == GT_PORTAL && p_enablePortal.integer == 2 ) {
+			} else if ( g_gametype.integer == GT_PORTAL && p_enablePortal.integer == 2 )
 				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s; set nextmap vstr gotoportal\n", arg ) );
-			} else {
+			else
 				trap_SendConsoleCommand( EXEC_APPEND, va( "map %s\n", arg ) );
-			}
 		} else {
 			trap_SendServerCommand( clientNum, "print \"^2Admin: Usage: adm_changemap <mapname>.\n\"" );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_restart" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_restart" ) ) {
 		trap_SendConsoleCommand( EXEC_APPEND, va( "map_restart 0\n", arg ) );
 		level.restarted = qtrue;
-	} else if ( !Q_stricmp( cmd, "adm_ready" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_ready" ) ) {
 		int i;
 		for ( i = 0; i < level.maxclients; i++ ) {
-			if ( g_entities[i].client != NULL ) {
-				g_entities[i].client->ready = qtrue;
+			gentity_t *clEnt = &g_entities[i];
+			if ( clEnt->client != NULL ) {
+				clEnt->client->ready = qtrue;
 			}
 		}
-	} else if ( !Q_stricmp( cmd, "adm_forceteam" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_forceteam" ) ) {
 		int		num;
 		char	teamArg[8];
 
@@ -3477,31 +2984,33 @@ static void Cmd_Admin_f( gentity_t *ent, int clientNum, char *cmd ) {
 		} else {
 			trap_SendServerCommand( clientNum, va( "print \"^2Admin: Cant find client %d\n\"", num ) );
 		}
-	} else if ( !Q_stricmp( cmd, "adm_screenshot" ) ) {
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_screenshot" ) ) {
 		trap_SendServerCommand( -1, "screenshot \"1\"" );
-	} else {
-		if ( !Q_stricmp( cmd, "adm_gotoportal" ) ) {
-			if ( !p_enablePortal.integer ) {
-				trap_SendServerCommand( clientNum, "print \"^2Admin: The portal is not enabled on this server.\n\"" );
-				return;
-			}
-			trap_SendConsoleCommand( EXEC_APPEND, "vstr gotoportal;\n" );
+		return;
+	}
+	if ( !Q_stricmp( cmd, "adm_gotoportal" ) ) {
+		if ( !p_enablePortal.integer ) {
+			trap_SendServerCommand( clientNum, "print \"^2Admin: The portal is not enabled on this server.\n\"" );
+			return;
 		}
-		if ( !Q_stricmp( cmd, "adm_gametype" ) ) {
-			trap_Argv( 1, arg, sizeof( arg ) );
-			val = atoi( arg );
-			if ( arg[0] ) {
-				if ( val >= GT_FFA && val != GT_SINGLE_PLAYER && val < GT_MAX_GAME_TYPE ) {
-					trap_SendConsoleCommand( EXEC_APPEND, va( "g_gametype %d;map_restart 0;\n", val ) );
-				} else {
-					trap_SendServerCommand( clientNum, "print \"^2Admin: Bad gametype.\n\"" );
-				}
+		trap_SendConsoleCommand( EXEC_APPEND, "vstr gotoportal;\n" );
+	}
+	if ( !Q_stricmp( cmd, "adm_gametype" ) ) {
+		trap_Argv( 1, arg, sizeof( arg ) );
+		val = atoi( arg );
+		if ( arg[0] ) {
+			if ( val >= GT_FFA && val != GT_SINGLE_PLAYER && val < GT_MAX_GAME_TYPE ) {
+				trap_SendConsoleCommand( EXEC_APPEND, va( "g_gametype %d;map_restart 0;\n", val ) );
 			} else {
-				trap_SendServerCommand( clientNum, va( "print \"^2Admin: g_gametype is %d.\n\"", g_gametype.integer ) );
+				trap_SendServerCommand( clientNum, "print \"^2Admin: Bad gametype.\n\"" );
 			}
 		} else {
-			trap_SendServerCommand( clientNum, va( "print \"unknown admin cmd %s\n\"", cmd ) );
+			trap_SendServerCommand( clientNum, va( "print \"^2Admin: g_gametype is %d.\n\"", g_gametype.integer ) );
 		}
+	} else {
+		trap_SendServerCommand( clientNum, va( "print \"unknown admin cmd %s\n\"", cmd ) );
 	}
 }
 
@@ -3527,36 +3036,31 @@ G_SetupCoach (fn#724)
 =================
 */
 void G_SetupCoach( gentity_t *ent, int team ) {
-	int clientNum = ent - g_entities;
-
 	if ( !g_matchMode.integer ) {
-		trap_SendServerCommand( clientNum, "print \"You can only spectate a team while in matchmode\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"You can only spectate a team while in matchmode\n\"" );
 		return;
 	}
 	if ( g_lockedTeams.integer ) {
-		trap_SendServerCommand( clientNum, "print \"You can only switch spec mode while teams are unlocked\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"You can only switch spec mode while teams are unlocked\n\"" );
 		return;
 	}
 	if ( ent->client->sess.sessionTeam != TEAM_SPECTATOR ) {
-		trap_SendServerCommand( clientNum, "print \"You can only spectate a team if you're a spectator\n\"" );
+		trap_SendServerCommand( ent - g_entities, "print \"You can only spectate a team if you're a spectator\n\"" );
 		return;
 	}
-	if ( team < 0 || team > 2 ) {
-		return;
-	}
+	if ( team >= 0 && team <= 2 ) {
+		ent->client->sess.coachTeam = team;
+		ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
+		ent->client->sess.spectatorClient = 0;
+		ent->lastFollowClient = -1;
+		Cmd_FollowCycle_f( ent, 1 );
 
-	ent->client->sess.coachTeam = team;
-	ent->client->sess.spectatorState = SPECTATOR_FOLLOW;
-	ent->client->sess.spectatorClient = 0;
-	ent->lastFollowClient = -1;
-	Cmd_FollowCycle_f( ent, 1 );
-
-	if ( team == TEAM_RED || team == TEAM_BLUE ) {
-		trap_SendServerCommand( -1, va( "print \"%s ^7is now spectating the %s team\n\"",
-			ent->client->pers.netname, ( team == TEAM_RED ) ? "^1RED^7" : "^4BLUE^7" ) );
-	} else {
-		trap_SendServerCommand( -1, va( "print \"%s ^7is not spectating a team anymore\n\"",
-			ent->client->pers.netname ) );
+		if ( team == TEAM_RED || team == TEAM_BLUE )
+			trap_SendServerCommand( -1, va( "print \"%s ^7is now spectating the %s team\n\"",
+				ent->client->pers.netname, ( team == TEAM_RED ) ? "^1RED^7" : "^4BLUE^7" ) );
+		else
+			trap_SendServerCommand( -1, va( "print \"%s ^7is not spectating a team anymore\n\"",
+				ent->client->pers.netname ) );
 	}
 }
 
@@ -3630,7 +3134,10 @@ void ClientCommand( int clientNum ) {
 	char		cmd[MAX_TOKEN_CHARS];
 
 	ent = g_entities + clientNum;
-	if ( !ent->client || ent->client->pers.connected != CON_CONNECTED ) {
+	if ( !ent->client ) {
+		return;
+	}
+	if ( ent->client->pers.connected != CON_CONNECTED ) {
 		return;
 	}
 
@@ -3738,14 +3245,12 @@ void ClientCommand( int clientNum ) {
 		return;
 	}
 
-	if ( level.paused ) {
+	if ( level.paused )
 		if ( Q_stricmp( cmd, "team" ) != 0 &&
 			 Q_stricmp( cmd, "specred" ) != 0 &&
 			 Q_stricmp( cmd, "specblue" ) != 0 &&
-			 Q_stricmp( cmd, "specnone" ) != 0 ) {
+			 Q_stricmp( cmd, "specnone" ) != 0 )
 			return;
-		}
-	}
 
 	if ( G_CheckFlood( ent, 0 ) ) {
 		return;
@@ -3799,9 +3304,11 @@ void ClientCommand( int clientNum ) {
 	} else if ( Q_stricmp( cmd, "listmacros" ) == 0 ) {
 		Cmd_ListMacros_f( ent );
 	} else if ( Q_stricmp( cmd, "stopfollowing" ) == 0 ) {
-		if ( !( g_matchMode.integer && ent->client->sess.coachTeam ) &&
-			( ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA ) ||
-			  ent->client->sess.realTeam == TEAM_SPECTATOR ) ) {
+		if ( g_matchMode.integer && ent->client->sess.coachTeam ) {
+			return;
+		}
+		if ( ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA ) ||
+			 ent->client->sess.realTeam == TEAM_SPECTATOR ) {
 			StopFollowing( ent );
 			ent->lastFollowClient = -1;
 		}

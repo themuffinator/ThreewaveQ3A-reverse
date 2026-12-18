@@ -77,10 +77,8 @@ qboolean CheckGauntletAttack( gentity_t *ent ) {
 		return qfalse;
 	}
 
-	if ( g_gametype.integer == GT_CTFS && level.roundStartTime + 500 > level.time ) {
-		return qfalse;
-	}
-	if ( g_gametype.integer == GT_ARENA && level.roundStartTime + 500 > level.time ) {
+	if ( ( g_gametype.integer == GT_CTFS && level.roundCountdownTime + 500 > level.time ) ||
+		( g_gametype.integer == GT_ARENA && level.roundCountdownTime + 500 > level.time ) ) {
 		return qfalse;
 	}
 
@@ -305,7 +303,6 @@ qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent, int hitCount )
 	trace_t		tr;
 	int			damage, i, passent;
 	gentity_t	*traceEnt;
-	gentity_t	*tent;
 #ifdef MISSIONPACK
 	vec3_t		impactpoint, bouncedir;
 #endif
@@ -350,6 +347,8 @@ qboolean ShotgunPellet( vec3_t start, vec3_t end, gentity_t *ent, int hitCount )
 			G_Damage( traceEnt, ent, ent, forward, tr.endpos,	damage, 0, MOD_SHOTGUN);
 			if( LogAccuracyHit( traceEnt, ent ) ) {
 				if ( hitCount < 2 ) {
+					gentity_t *tent;
+
 					tent = G_TempEntity( tr.endpos, EV_BULLET_HIT_FLESH );
 					tent->s.eventParm = traceEnt->s.number;
 				}
@@ -369,6 +368,7 @@ void ShotgunPattern( vec3_t origin, vec3_t origin2, int seed, gentity_t *ent ) {
 	vec3_t		end;
 	vec3_t		forward, right, up;
 	int			oldScore;
+	qboolean	hitClient = qfalse;
 	int			hitCount = 0;
 
 	// derive the right and up vectors from the forward vector, because
@@ -646,25 +646,26 @@ void Weapon_HookRelease (gentity_t *ent)
 
 void Weapon_HookFree (gentity_t *ent)
 {
+	vec3_t	horizVel;
+	float	speed;
+
 	if ( !ent->parent ) {
 		return;
 	}
 
-	if ( ent->parent->client && !ent->parent->client->predictGrapple &&
-		( ent->parent->client->ps.pm_flags & PMF_GRAPPLE_PULL ) ) {
-		vec3_t	horizVel;
-		float	speed;
-
-		horizVel[0] = ent->parent->client->ps.velocity[0];
-		horizVel[1] = ent->parent->client->ps.velocity[1];
-		horizVel[2] = 0;
-		speed = VectorLength( horizVel );
-		if ( speed > 550.0f ) {
-			ent->parent->client->ps.velocity[0] *= 550.0f / speed;
-			ent->parent->client->ps.velocity[1] *= 550.0f / speed;
-		}
-		if ( ent->parent->client->ps.velocity[2] > 550.0f ) {
-			ent->parent->client->ps.velocity[2] = 550.0f;
+	if ( ent->parent->client && !ent->parent->client->predictGrapple ) {
+		if ( ent->parent->client->ps.pm_flags & PMF_GRAPPLE_PULL ) {
+			horizVel[0] = ent->parent->client->ps.velocity[0];
+			horizVel[1] = ent->parent->client->ps.velocity[1];
+			horizVel[2] = 0;
+			speed = VectorLength( horizVel );
+			if ( speed > 550.0f ) {
+				ent->parent->client->ps.velocity[0] *= 550.0f / speed;
+				ent->parent->client->ps.velocity[1] *= 550.0f / speed;
+			}
+			if ( ent->parent->client->ps.velocity[2] > 550.0f ) {
+				ent->parent->client->ps.velocity[2] = 550.0f;
+			}
 		}
 	}
 
@@ -678,12 +679,10 @@ void Weapon_HookFree (gentity_t *ent)
 void Weapon_HookThink (gentity_t *ent)
 {
 	int damage = 0;
+	vec3_t	v, oldorigin, dir;
+	float	dist, quadFactor;
 
-	if ( ent->enemy && ent->enemy->client ) {
-		vec3_t	v, oldorigin, dir;
-		float	dist, quadFactor;
-		trace_t	tr;
-
+	if ( ent->enemy->client ) {
 		if ( ent->enemy->r.contents == CONTENTS_CORPSE ) {
 			G_Damage( ent->enemy, ent, ent->parent, dir, ent->r.currentOrigin, 999, 0, MOD_GRAPPLE );
 			Weapon_HookFree( ent );
@@ -698,6 +697,7 @@ void Weapon_HookThink (gentity_t *ent)
 		// Prevent mutual hook deadlock
 		if ( ent->enemy->client->hook && ent->enemy->client->hook->enemy &&
 			ent->enemy->client->hook->enemy->client &&
+			ent->enemy->client->hook->enemy->client->hook &&
 			ent->enemy->client->hook->enemy->client->hook == ent ) {
 			Weapon_HookFree( ent );
 			return;
@@ -716,16 +716,18 @@ void Weapon_HookThink (gentity_t *ent)
 		if ( dist - ent->parent->client->hookMinDist > 256.0f ) {
 			Weapon_HookFree( ent );
 			return;
-		}
-		if ( dist < ent->parent->client->hookMinDist ) {
+		} else if ( dist < ent->parent->client->hookMinDist ) {
 			ent->parent->client->hookMinDist = dist;
 		}
 
-		trap_Trace( &tr, ent->parent->r.currentOrigin, NULL, NULL, ent->enemy->r.currentOrigin,
-			ent->parent - g_entities, CONTENTS_SOLID );
-		if ( tr.fraction < 1.0f ) {
-			Weapon_HookFree( ent );
-			return;
+		{
+			trace_t	tr;
+			trap_Trace( &tr, ent->parent->r.currentOrigin, NULL, NULL, ent->enemy->r.currentOrigin,
+				ent->parent - g_entities, CONTENTS_SOLID );
+			if ( tr.fraction < 1.0f ) {
+				Weapon_HookFree( ent );
+				return;
+			}
 		}
 
 		if ( ent->enemy->client->pers.connected != CON_CONNECTED ) {
@@ -733,7 +735,9 @@ void Weapon_HookThink (gentity_t *ent)
 			return;
 		}
 
-		VectorClear( dir );
+		dir[0] = 0;
+		dir[1] = 0;
+		dir[2] = 0;
 		VectorCopy( ent->r.currentOrigin, oldorigin );
 		v[0] = ent->enemy->r.currentOrigin[0] + ( ent->enemy->r.mins[0] + ent->enemy->r.maxs[0] ) * 0.5f;
 		v[1] = ent->enemy->r.currentOrigin[1] + ( ent->enemy->r.mins[1] + ent->enemy->r.maxs[1] ) * 0.5f;
@@ -803,11 +807,10 @@ void Weapon_LightningFire( gentity_t *ent ) {
 	for (i = 0; i < 10; i++) {
 		VectorMA( muzzle, LIGHTNING_RANGE, forward, end );
 
-		if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		if ( g_gametype.integer == GT_CCTF || level.isLithium )
 			trap_Trace( &tr, muzzle, NULL, NULL, end, passent, MASK_SHOT | CONTENTS_WATER | CONTENTS_SLIME | CONTENTS_LAVA );
-		} else {
+		else
 			trap_Trace( &tr, muzzle, NULL, NULL, end, passent, MASK_SHOT );
-		}
 
 		if ( tr.entityNum == ENTITYNUM_NONE ) {
 			return;

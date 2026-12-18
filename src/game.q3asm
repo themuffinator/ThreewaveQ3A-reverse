@@ -18,6 +18,7 @@ g_active
 g_arenas
 g_bot
 g_client
+g_macros
 g_cmds
 g_combat
 g_items

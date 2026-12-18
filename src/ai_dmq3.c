@@ -214,6 +214,18 @@ qboolean EntityIsDead(aas_entityinfo_t *entinfo) {
 
 /*
 ==================
+EntityIsInvisible
+==================
+*/
+qboolean EntityIsInvisible(aas_entityinfo_t *entinfo) {
+	if (entinfo->powerups & (1 << PW_INVIS)) {
+		return qtrue;
+	}
+	return qfalse;
+}
+
+/*
+==================
 EntityCarriesFlag
 ==================
 */
@@ -226,18 +238,6 @@ qboolean EntityCarriesFlag(aas_entityinfo_t *entinfo) {
 	if ( entinfo->powerups & ( 1 << PW_NEUTRALFLAG ) )
 		return qtrue;
 #endif
-	return qfalse;
-}
-
-/*
-==================
-EntityIsInvisible
-==================
-*/
-qboolean EntityIsInvisible(aas_entityinfo_t *entinfo) {
-	if (entinfo->powerups & (1 << PW_INVIS)) {
-		return qtrue;
-	}
 	return qfalse;
 }
 

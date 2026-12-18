@@ -958,6 +958,23 @@ gitem_t	*BG_FindItemForWeapon( weapon_t weapon ) {
 
 /*
 ===============
+BG_FindItem
+
+===============
+*/
+gitem_t	*BG_FindItem( const char *pickupName ) {
+	gitem_t	*it;
+	
+	for ( it = bg_itemlist + 1 ; it->classname ; it++ ) {
+		if ( !Q_stricmp( it->pickup_name, pickupName ) )
+			return it;
+	}
+
+	return NULL;
+}
+
+/*
+===============
 BG_FindItemForAmmo
 
 ===============
@@ -972,23 +989,6 @@ gitem_t	*BG_FindItemForAmmo( weapon_t weapon ) {
 	}
 
 	Com_Error( ERR_DROP, "Couldn't find item for ammo %i", weapon );
-	return NULL;
-}
-
-/*
-===============
-BG_FindItem
-
-===============
-*/
-gitem_t	*BG_FindItem( const char *pickupName ) {
-	gitem_t	*it;
-	
-	for ( it = bg_itemlist + 1 ; it->classname ; it++ ) {
-		if ( !Q_stricmp( it->pickup_name, pickupName ) )
-			return it;
-	}
-
 	return NULL;
 }
 

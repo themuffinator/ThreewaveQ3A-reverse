@@ -147,30 +147,6 @@ static void UpdateIPBans (void)
 
 /*
 =================
-G_PrintBanList
-=================
-*/
-void G_PrintBanList( int clientNum ) {
-	byte	b[4];
-	int		i;
-	int		count;
-	char	buf[1600];
-
-	buf[0] = '\0';
-	count = 0;
-	for ( i = 0; i < numIPFilters && count < 100; i++ ) {
-		if ( ipFilters[i].compare == 0xffffffff ) {
-			continue;
-		}
-		*(unsigned *)b = ipFilters[i].compare;
-		Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ),
-			"%i.%i.%i.%i\n", b[0], b[1], b[2], b[3] );
-	}
-	trap_SendServerCommand( clientNum, va( "print \"Banlist(max 100):\n%s\"", buf ) );
-}
-
-/*
-=================
 G_FilterPacket
 =================
 */
@@ -233,24 +209,48 @@ static void AddIP( char *str )
 
 /*
 =================
+G_PrintBanList
+=================
+*/
+void G_PrintBanList( int clientNum ) {
+	byte	b[4];
+	int		i;
+	int		count;
+	char	buf[1600];
+
+	buf[0] = '\0';
+	count = 0;
+	for ( i = 0; i < numIPFilters && count < 100; i++ ) {
+		if ( ipFilters[i].compare == 0xffffffff ) {
+			continue;
+		}
+		*(unsigned *)b = ipFilters[i].compare;
+		Com_sprintf( buf + strlen( buf ), sizeof( buf ) - strlen( buf ),
+			"%i.%i.%i.%i\n", b[0], b[1], b[2], b[3] );
+	}
+	trap_SendServerCommand( clientNum, va( "print \"Banlist(max 100):\n%s\"", buf ) );
+}
+
+/*
+=================
 G_ProcessIPBans
 =================
 */
 void G_ProcessIPBans(void) 
 {
 	char *s, *t;
-	char str[17409];
 	fileHandle_t f;
 	int len;
+	char str[17409];
 
 	len = trap_FS_FOpenFile( "ban.txt", &f, FS_READ );
 	if ( !f ) {
 		return;
 	}
-	if ( len > (int)sizeof( str ) ) {
-		len = sizeof( str );
+	if ( len > 17409 ) {
+		len = 17409;
 	}
-	memset( str, 0, sizeof( str ) );
+	memset( str, 0, 17409 );
 	trap_FS_Read( str, len, f );
 
 	for ( t = s = str; *t; /* */ ) {
@@ -258,9 +258,8 @@ void G_ProcessIPBans(void)
 		if ( !s ) {
 			break;
 		}
-		while ( *s == ' ' || *s == '\n' || *s == '\r' || *s == '\t' ) {
+		while ( *s == ' ' || *s == '\n' || *s == '\r' || *s == '\t' )
 			*s++ = 0;
-		}
 		if ( *t ) {
 			AddIP( t );
 		}

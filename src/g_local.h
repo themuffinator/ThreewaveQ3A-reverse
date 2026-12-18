@@ -428,6 +428,13 @@ typedef struct {
 } arenaConfig_t;
 
 typedef struct {
+	qboolean	isNew[10];
+	float		score[10];
+	char		name[10][40];
+	char		date[10][12];
+} highscoreTable_t;
+
+typedef struct {
 	struct gclient_s	*clients;		// [maxclients]
 
 	struct gentity_s	*gentities;
@@ -436,102 +443,6 @@ typedef struct {
 	int			num_entities;		// current number, <= MAX_GENTITIES
 
 	int			warmupTime;			// restart match at this time
-	qboolean	paused;
-	int			pauseTime;
-	int			pauseStartTime;
-	int			pauseLastTime;
-	int			pauseElapsed;
-	int			pauseTotal;
-	int			pauseResumeTime;
-	int			lastMatchScoreboardTime;
-	qboolean	matchReadyDone;
-	int			cctfBonusQuadTime;
-	qboolean	isLithium;
-	qboolean	ctfsRoundSwap;
-
-	// CTFS / Arena round state machine
-	int			roundNumber;
-	int			roundStartTime;
-	int			roundCountdownTime;
-	int			roundNextStartTime;
-	int			roundEndWaitTime;
-	int			roundCheckTeamTime;
-	qboolean	roundStarted;
-	qboolean	roundCountdown;
-	qboolean	roundPreStart;
-	qboolean	roundEnding;
-	qboolean	roundFlagCaptured;
-	qboolean	roundFlagWasCaptured;
-	qboolean	roundBonusPending;
-	qboolean	roundFlagTaken;
-	qboolean	roundFlagDropped;
-	int			roundFlagHoldBonusTime;
-	int			roundWinner;
-	int			lastRoundWinner;
-	qboolean	roundLastDefenderSuicided;
-	qboolean	roundInit;
-
-	// Bonus quad & missing item monitoring
-	gentity_t	*bonusQuadRed;
-	gentity_t	*bonusQuadBlue;
-	qboolean	bonusQuadRedActive;
-	qboolean	bonusQuadBlueActive;
-	int			bonusQuadRedTime;
-	int			bonusQuadBlueTime;
-	int			bonusQuadCheckTime;
-	int			lastSeenRune[6];
-	int			lastSeenFlag[3];
-	int			emptyServerPortalTime;
-	int			emptyMatchModeTime;
-
-	// Flag capture timers & team counts
-	int			flagTakenTime[TEAM_NUM_TEAMS];
-	int			redFlagDropLocation;
-	int			blueFlagDropLocation;
-	int			redAliveCount;
-	int			blueAliveCount;
-	int			numDeathmatchSpawns;
-	int			lastSeeCarrierTime[TEAM_NUM_TEAMS];
-	qboolean	scoreDirty;
-	qboolean	playersDirty;
-	int			scoreUpdateTime;
-	int			serverInfoSyncTime;
-
-	// MOTD & intermission flags
-	char		motdText[2048];
-	qboolean	intermissionSentStats;
-	qboolean	intermissionSentShot;
-	qboolean	intermissionSentRec;
-	qboolean	intermissionSentHighscores;
-	qboolean	highscoreUpdated[4];
-
-	// Arena multi-arena .cfg support
-	qboolean	hasArenaConfig;
-	int			selectedArena;
-	arenaConfig_t arenaConfig;
-
-	// Vote caller tracking
-	int			voteCallerClient;
-	int			voteStartTime;
-
-	// Portal state
-	int			minigamesEnabled[7];
-	int			portalDisabled[65];
-	int			numDisabledPortals;
-	gentity_t	*gtPortalEnts[5];
-	qboolean	portalCustomGametypes;
-	int			portalGametypes[5];
-	int			portalTourneyRound;
-	int			portalVoteState;
-	qboolean	portalVoteStarted;
-	qboolean	portalVoteComplete;
-	qboolean	portalGtVoteTransitioned;
-	int			portalGtVoteStartTime;
-	int			portalVoteStartSec;
-	int			portalVoteElapsedSec;
-	int			portalCountdownMask;
-	int			portalVoteGametype;
-	char		portalVoteMap[MAX_QPATH];
 
 	fileHandle_t	logFile;
 
@@ -561,6 +472,7 @@ typedef struct {
 	int			snd_fry;				// sound index for standing in lava
 
 	int			warmupModificationCount;	// for detecting if g_warmup is changed
+	int			emptyServerPortalTime;
 
 	// voting state
 	char		voteString[MAX_STRING_CHARS];
@@ -569,6 +481,7 @@ typedef struct {
 	int			voteExecuteTime;		// time the vote is executed
 	int			voteYes;
 	int			voteNo;
+	int			voteCallerClient;
 	int			numVotingClients;		// set by CalculateRanks
 
 	// team voting state
@@ -602,11 +515,84 @@ typedef struct {
 	gentity_t	*locationHead;			// head of the location list
 	int			bodyQueIndex;			// dead bodies
 	gentity_t	*bodyQue[BODY_QUEUE_SIZE];
-	int			lastRuneTeam;
-	int			serverInfoLastMod[12];
 #ifdef MISSIONPACK
 	int			portalSequence;
 #endif
+
+	// Threewave extensions (exact retail v1.7 layout: offset 9224..14044)
+	int			lastRuneTeam;
+	int			roundNumber;
+	int			roundStartTime;
+	qboolean	roundCountdown;
+	int			roundNextStartTime;
+	int			roundCheckTeamTime;
+	qboolean	roundEnding;
+	int			roundEndWaitTime;
+	qboolean	roundBonusPending;
+	int			roundWinner;
+	qboolean	roundFlagCaptured;
+	qboolean	roundFlagWasCaptured;
+	qboolean	roundStarted;
+	int			roundPad;
+	qboolean	roundInit;
+	qboolean	roundFlagTaken;
+	int			roundFlagHoldBonusTime;
+	qboolean	roundFlagDropped;
+	qboolean	roundLastDefenderSuicided;
+	qboolean	roundPreStart;
+	qboolean	roundCountdownStarted;
+	int			roundCountdownTime;
+	int			lastRoundWinner;
+
+	highscoreTable_t hs;
+	char		motdText[2048];
+
+	int			redFlagTakenTime;
+	int			blueFlagTakenTime;
+	int			neutralFlagTakenTime;
+	int			scoreUpdateTime;
+	qboolean	scoreDirty;
+	qboolean	playersDirty;
+	int			serverInfoLastMod[13];
+	int			serverInfoSyncTime;
+	int			blueSeeCarrierTime;
+	int			redSeeCarrierTime;
+	qboolean	isLithium;
+	int			lastSeenRune[6];
+	int			lastSeenFlag[3];
+
+	qboolean	portalCustomGametypes;
+	int			portalGametypes[5];
+	gentity_t	*gtPortalEnts[5];
+
+	int			redFlagDropLocation;
+	int			blueFlagDropLocation;
+	int			flagDropPad[2];
+
+	qboolean	paused;
+	int			pauseElapsed;
+	int			pauseStartTime;
+	int			pauseTotal;
+	int			pauseLastTime;
+	int			pauseTime;
+	int			lastMatchScoreboardTime;
+	qboolean	matchReadyDone;
+	int			pauseResumeTime;
+
+	int			numDeathmatchSpawns;
+	qboolean	hasArenaConfig;
+	int			selectedArena;
+	qboolean	ctfsRoundSwap;
+	arenaConfig_t arenaConfig;
+
+	int			bonusQuadRedTime;
+	int			bonusQuadBlueTime;
+	gentity_t	*bonusQuadRed;
+	gentity_t	*bonusQuadBlue;
+	qboolean	bonusQuadRedActive;
+	qboolean	bonusQuadBlueActive;
+
+	gentity_t	altSpot;
 } level_locals_t;
 
 
@@ -647,6 +633,8 @@ void G_PrintBanList( int clientNum );
 void G_UpdateHighscores( int type );
 void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText );
 void Cmd_Score_f (gentity_t *ent);
+void Cmd_ListMacros_f( gentity_t *ent );
+void G_ExpandMacros( char *dst, int maxLen, const char *src, gentity_t *ent );
 void StopFollowing( gentity_t *ent );
 void BroadcastTeamChange( gclient_t *client, int oldTeam );
 void SetTeam( gentity_t *ent, char *s );
@@ -683,8 +671,9 @@ gentity_t *Drop_Rune( gentity_t *ent, gitem_t *item, float angle );
 void SpawnNewRune( gentity_t *unused, gitem_t *item );
 void FinishSpawningRune( gentity_t *ent );
 void G_PrintClient( gentity_t *ent, const char *cmd );
+qboolean G_PortalIsHallBlocked( int hall );
 void G_RespawnMissingRune( powerup_t pw );
-void G_RespawnMissingFlag( powerup_t pw );
+void G_RespawnMissingFlag( int pw );
 void G_SpawnBonusQuad( team_t team );
 void G_ActivateBonusQuad( int team );
 void G_DescribeServer( void );
@@ -911,6 +900,7 @@ void G_RunClient( gentity_t *ent );
 qboolean OnSameRealTeam( gentity_t *ent1, gentity_t *ent2 );
 qboolean OnSameTeam( gentity_t *ent1, gentity_t *ent2 );
 void Team_CheckDroppedItem( gentity_t *dropped );
+void Team_SetFlagStatus( int team, flagStatus_t status );
 qboolean CheckObeliskAttack( gentity_t *obelisk, gentity_t *attacker );
 
 //
@@ -972,24 +962,34 @@ void BotTestAAS(vec3_t origin);
 #include "g_team.h" // teamplay specific stuff
 
 
+extern	int				numDisabledPortals;
+extern	int				portalDisabled[65];
+extern	int				minigamesEnabled[7];
+extern	int				portalTourneyRound;
 extern	level_locals_t	level;
 extern	gentity_t		g_entities[MAX_GENTITIES];
+extern	gclient_t		g_clients[MAX_CLIENTS];
+extern	clientStats_t	g_clientStats[MAX_CLIENTS];
+extern	char			g_unusedBuffer[2048];
+extern	int				portalVoteStarted;
+extern	int				portalVoteComplete;
+extern	int				portalVoteState;
+extern	int				portalVoteGametype;
+extern	int				portalGtVoteStartTime;
 
 #define	FOFS(x) ((int)&(((gentity_t *)0)->x))
 
 extern	vmCvar_t	g_gametype;
 extern	vmCvar_t	g_dedicated;
 extern	vmCvar_t	g_cheats;
-extern	vmCvar_t	g_maxclients;			// allow this many total, including spectators
-extern	vmCvar_t	g_maxGameClients;		// allow this many active
+extern	vmCvar_t	g_maxclients;
+extern	vmCvar_t	g_maxGameClients;
 extern	vmCvar_t	g_restarted;
-
 extern	vmCvar_t	g_dmflags;
 extern	vmCvar_t	g_fraglimit;
 extern	vmCvar_t	g_timelimit;
 extern	vmCvar_t	g_capturelimit;
 extern	vmCvar_t	g_friendlyFire;
-extern	vmCvar_t	g_adminpassword;
 extern	vmCvar_t	g_password;
 extern	vmCvar_t	g_needpass;
 extern	vmCvar_t	g_gravity;
@@ -1013,6 +1013,131 @@ extern	vmCvar_t	g_teamAutoJoin;
 extern	vmCvar_t	g_teamForceBalance;
 extern	vmCvar_t	g_banIPs;
 extern	vmCvar_t	g_filterBan;
+extern	vmCvar_t	g_smoothClients;
+extern	vmCvar_t	pmove_fixed;
+extern	vmCvar_t	pmove_msec;
+extern	vmCvar_t	g_rankings;
+extern	vmCvar_t	p_portalMap01;
+extern	vmCvar_t	p_portalMap02;
+extern	vmCvar_t	p_portalMap03;
+extern	vmCvar_t	p_portalMap04;
+extern	vmCvar_t	p_portalMap05;
+extern	vmCvar_t	p_portalMap06;
+extern	vmCvar_t	p_portalMap07;
+extern	vmCvar_t	p_portalMap08;
+extern	vmCvar_t	p_portalMap09;
+extern	vmCvar_t	p_portalMap10;
+extern	vmCvar_t	p_portalMap11;
+extern	vmCvar_t	p_portalMap12;
+extern	vmCvar_t	p_portalMap13;
+extern	vmCvar_t	p_portalMap14;
+extern	vmCvar_t	p_portalMap15;
+extern	vmCvar_t	p_portalMap16;
+extern	vmCvar_t	p_portalMap17;
+extern	vmCvar_t	p_portalMap18;
+extern	vmCvar_t	p_portalMap19;
+extern	vmCvar_t	p_portalMap20;
+extern	vmCvar_t	p_portalMap21;
+extern	vmCvar_t	p_portalMap22;
+extern	vmCvar_t	p_portalMap23;
+extern	vmCvar_t	p_portalMap24;
+extern	vmCvar_t	p_portalMap25;
+extern	vmCvar_t	p_portalMap26;
+extern	vmCvar_t	p_portalMap27;
+extern	vmCvar_t	p_portalMap28;
+extern	vmCvar_t	p_portalMap29;
+extern	vmCvar_t	p_portalMap30;
+extern	vmCvar_t	p_portalMap31;
+extern	vmCvar_t	p_portalMap32;
+extern	vmCvar_t	p_portalMap33;
+extern	vmCvar_t	p_portalMap34;
+extern	vmCvar_t	p_portalMap35;
+extern	vmCvar_t	p_portalMap36;
+extern	vmCvar_t	p_portalMap37;
+extern	vmCvar_t	p_portalMap38;
+extern	vmCvar_t	p_portalMap39;
+extern	vmCvar_t	p_portalMap40;
+extern	vmCvar_t	p_portalMap41;
+extern	vmCvar_t	p_portalMap42;
+extern	vmCvar_t	p_portalMap43;
+extern	vmCvar_t	p_portalMap44;
+extern	vmCvar_t	p_portalMap45;
+extern	vmCvar_t	p_portalMap46;
+extern	vmCvar_t	p_portalMap47;
+extern	vmCvar_t	p_portalMap48;
+extern	vmCvar_t	p_portalMap49;
+extern	vmCvar_t	p_portalMap50;
+extern	vmCvar_t	p_portalMap51;
+extern	vmCvar_t	p_portalMap52;
+extern	vmCvar_t	p_portalMap53;
+extern	vmCvar_t	p_portalMap54;
+extern	vmCvar_t	p_portalMap55;
+extern	vmCvar_t	p_portalMap56;
+extern	vmCvar_t	p_portalMap57;
+extern	vmCvar_t	p_portalMap58;
+extern	vmCvar_t	p_portalMap59;
+extern	vmCvar_t	p_portalMap60;
+extern	vmCvar_t	p_portalMap61;
+extern	vmCvar_t	p_portalMap62;
+extern	vmCvar_t	p_portalMap63;
+extern	vmCvar_t	p_portalMap64;
+extern	vmCvar_t	p_miniGame;
+extern	vmCvar_t	p_voteSeconds;
+extern	vmCvar_t	p_randomPortal;
+extern	vmCvar_t	p_gametypeVote;
+extern	vmCvar_t	p_enablePortal;
+extern	vmCvar_t	p_defaultGametype;
+extern	vmCvar_t	p_tourneyRounds;
+extern	vmCvar_t	p_disableLastPlayedPortals;
+extern	vmCvar_t	p_gtPortal01;
+extern	vmCvar_t	p_gtPortal02;
+extern	vmCvar_t	p_gtPortal03;
+extern	vmCvar_t	p_gtPortal04;
+extern	vmCvar_t	p_gtPortal05;
+extern	vmCvar_t	g_pointlimit;
+extern	vmCvar_t	g_botQuickRound;
+extern	vmCvar_t	g_maxTeamKnockback;
+extern	vmCvar_t	g_CTFSswitch;
+extern	vmCvar_t	g_roundlimit;
+extern	vmCvar_t	g_unusedCvar1;
+extern	vmCvar_t	g_runerepick;
+extern	vmCvar_t	g_weaponRespawnCCTF;
+extern	vmCvar_t	g_fixedRunes;
+extern	vmCvar_t	g_runes;
+extern	vmCvar_t	g_highscores;
+extern	vmCvar_t	g_safeFloodProtect;
+extern	vmCvar_t	g_specLaggedClients;
+extern	vmCvar_t	g_overtime;
+extern	vmCvar_t	g_describeServer;
+extern	vmCvar_t	g_minPlayersForHighscores;
+extern	vmCvar_t	g_minTimeForHighscores;
+extern	vmCvar_t	g_instagib;
+extern	vmCvar_t	g_reportScores;
+extern	vmCvar_t	echo_version;
+extern	vmCvar_t	echo_svfps;
+extern	vmCvar_t	g_keepTeams;
+extern	vmCvar_t	g_lithium;
+extern	vmCvar_t	g_motdfile;
+extern	vmCvar_t	g_profanity;
+extern	vmCvar_t	g_serverData;
+extern	vmCvar_t	g_adminpassword;
+extern	vmCvar_t	g_matchMode;
+extern	vmCvar_t	g_lockedTeams;
+extern	vmCvar_t	g_unusedCvar2;
+extern	vmCvar_t	g_coaching;
+extern	vmCvar_t	g_minNudge;
+extern	vmCvar_t	g_maxNudge;
+extern	vmCvar_t	g_minPackets;
+extern	vmCvar_t	g_maxPackets;
+extern	vmCvar_t	g_offhandGrapple;
+extern	vmCvar_t	g_ctfs_roundswap;
+extern	vmCvar_t	g_ctfsRoundTimeLimit;
+extern	vmCvar_t	g_cctfBonusQuadTime;
+extern	vmCvar_t	g_cctfNewRunes;
+extern	vmCvar_t	g_ctfsFlagHoldForBonus;
+extern	vmCvar_t	g_ctfsQuickMatchEnd;
+extern	vmCvar_t	g_arenaRoundLimitExit;
+#ifdef MISSIONPACK
 extern	vmCvar_t	g_obeliskHealth;
 extern	vmCvar_t	g_obeliskRegenPeriod;
 extern	vmCvar_t	g_obeliskRegenAmount;
@@ -1020,71 +1145,11 @@ extern	vmCvar_t	g_obeliskRespawnDelay;
 extern	vmCvar_t	g_cubeTimeout;
 extern	vmCvar_t	g_redteam;
 extern	vmCvar_t	g_blueteam;
-extern	vmCvar_t	g_smoothClients;
-extern	vmCvar_t	pmove_fixed;
-extern	vmCvar_t	pmove_msec;
-extern	vmCvar_t	g_rankings;
-extern	vmCvar_t	g_CTFSswitch;
-extern	vmCvar_t	g_arenaRoundLimitExit;
-extern	vmCvar_t	g_botQuickRound;
-extern	vmCvar_t	g_cctfBonusQuadTime;
-extern	vmCvar_t	g_cctfNewRunes;
-extern	vmCvar_t	g_coaching;
-extern	vmCvar_t	g_ctfsFlagHoldForBonus;
-extern	vmCvar_t	g_ctfsQuickMatchEnd;
-extern	vmCvar_t	g_ctfsRoundTimeLimit;
-extern	vmCvar_t	g_ctfs_roundswap;
-extern	vmCvar_t	g_describeServer;
-extern	vmCvar_t	g_fixedRunes;
-extern	vmCvar_t	g_highscores;
-extern	vmCvar_t	g_instagib;
-extern	vmCvar_t	g_keepTeams;
-extern	vmCvar_t	g_lithium;
-extern	vmCvar_t	g_lockedTeams;
-extern	vmCvar_t	g_matchMode;
-extern	vmCvar_t	g_maxNudge;
-extern	vmCvar_t	g_maxPackets;
-extern	vmCvar_t	g_maxTeamKnockback;
-extern	vmCvar_t	g_minNudge;
-extern	vmCvar_t	g_minPackets;
-extern	vmCvar_t	g_minPlayersForHighscores;
-extern	vmCvar_t	g_minTimeForHighscores;
-extern	vmCvar_t	g_motdfile;
-extern	vmCvar_t	g_offhandGrapple;
-extern	vmCvar_t	g_overtime;
-extern	vmCvar_t	g_pointlimit;
-extern	vmCvar_t	g_profanity;
-extern	vmCvar_t	g_reportScores;
-extern	vmCvar_t	g_roundlimit;
-extern	vmCvar_t	g_runerepick;
-extern	vmCvar_t	g_runes;
-extern	vmCvar_t	g_safeFloodProtect;
-extern	vmCvar_t	g_specLaggedClients;
-extern	vmCvar_t	g_weaponRespawnCCTF;
-extern	vmCvar_t	p_defaultGametype;
-extern	vmCvar_t	p_disableLastPlayedPortals;
-extern	vmCvar_t	p_disablePortalList;
-extern	vmCvar_t	p_disablePortalTemp;
-extern	vmCvar_t	p_enablePortal;
-extern	vmCvar_t	p_gametypeVote;
-extern	vmCvar_t	p_gtPortal01;
-extern	vmCvar_t	p_gtPortal02;
-extern	vmCvar_t	p_gtPortal03;
-extern	vmCvar_t	p_gtPortal04;
-extern	vmCvar_t	p_gtPortal05;
-extern	vmCvar_t	p_miniGame;
-extern	vmCvar_t	p_randomPortal;
-extern	vmCvar_t	p_tourneyRounds;
-extern	vmCvar_t	p_voteSeconds;
-extern	vmCvar_t	p_portalMap[64];
-extern	vmCvar_t	g_trigger;
-extern	vmCvar_t	echo_svfps;
-extern	vmCvar_t	echo_version;
-extern	vmCvar_t	g_serverData;
 extern	vmCvar_t	g_enableDust;
 extern	vmCvar_t	g_enableBreath;
 extern	vmCvar_t	g_singlePlayer;
 extern	vmCvar_t	g_proxMineTimeout;
+#endif
 
 void	trap_Printf( const char *fmt );
 void	trap_Error( const char *fmt );

@@ -120,13 +120,13 @@ SpotInSolid
 ================
 */
 qboolean SpotInSolid( gentity_t *from, gentity_t *to ) {
-	trace_t	tr;
 	vec3_t	mins, maxs;
+	trace_t	tr;
 
 	VectorCopy( playerMins, mins );
-	VectorCopy( playerMaxs, maxs );
 	mins[2] += 10;
-	trap_Trace( &tr, from->s.origin, mins, maxs, to->s.origin, ENTITYNUM_NONE, MASK_SOLID );
+	VectorCopy( playerMaxs, maxs );
+	trap_Trace( &tr, from->s.origin, mins, maxs, to->s.origin, -1, MASK_SOLID );
 	if ( tr.fraction < 1.0f ) {
 		return qtrue;
 	}
@@ -144,102 +144,11 @@ qboolean SpotOutsideWorld( gentity_t *spot ) {
 
 	VectorCopy( spot->s.origin, end );
 	end[2] -= 100;
-	trap_Trace( &tr, spot->s.origin, NULL, NULL, end, ENTITYNUM_NONE, MASK_SOLID );
+	trap_Trace( &tr, spot->s.origin, NULL, NULL, end, -1, MASK_SOLID );
 	if ( tr.fraction < 1.0f ) {
 		return qfalse;
 	}
 	return qtrue;
-}
-
-/*
-================
-SelectPortalSpawnPoint
-================
-*/
-gentity_t *SelectPortalSpawnPoint( team_t team, int teamstate, vec3_t origin, vec3_t angles, const char *targetname, qboolean checkTelefrag ) {
-	gentity_t	*spot;
-	gentity_t	*spots[32];
-	int			count;
-	int			selection;
-
-	spot = NULL;
-	count = 0;
-
-	while ( ( spot = G_Find( spot, FOFS( targetname ), targetname ) ) != NULL ) {
-		if ( checkTelefrag && SpotWouldTelefrag( spot ) ) {
-			continue;
-		}
-		spots[count] = spot;
-		count++;
-		if ( count == 32 ) {
-			break;
-		}
-	}
-
-	if ( count == 0 && checkTelefrag ) {
-		return SelectPortalSpawnPoint( team, teamstate, origin, angles, targetname, qfalse );
-	}
-	if ( count == 0 ) {
-		return SelectCTFSpawnPoint( team, teamstate, origin, angles, NULL );
-	}
-
-	selection = rand() % count;
-	VectorCopy( spots[selection]->s.origin, origin );
-	origin[2] += 9;
-	VectorCopy( spots[selection]->s.angles, angles );
-	return spots[selection];
-}
-
-/*
-================
-G_GiveMinigameWeapons
-================
-*/
-void G_GiveMinigameWeapons( gentity_t *ent ) {
-	switch ( p_miniGame.integer ) {
-	case 0:
-		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
-		break;
-	case 1:
-		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
-		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_SHOTGUN );
-		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
-		ent->client->ps.ammo[WP_SHOTGUN] = -1;
-		ent->client->ps.ammo[WP_RAILGUN] = -1;
-		break;
-	case 2:
-		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_RAILGUN );
-		ent->client->ps.ammo[WP_RAILGUN] = -1;
-		break;
-	case 3:
-		ent->client->ps.ammo[WP_MACHINEGUN] = 75;
-		ent->client->ps.powerups[PW_HASTE] += 1000000000;
-		break;
-	case 4:
-		ent->client->ps.stats[STAT_PERSISTANT_POWERUP] = 0;
-		ent->client->ps.persistant[PERS_SCORE] = 0;
-		ent->client->ps.powerups[PW_REGEN] += 1000000000;
-		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
-		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_SHOTGUN );
-		ent->client->ps.ammo[WP_SHOTGUN] = 50;
-		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_ROCKET_LAUNCHER );
-		ent->client->ps.ammo[WP_ROCKET_LAUNCHER] = 50;
-		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
-		ent->client->ps.ammo[WP_RAILGUN] = 50;
-		ent->client->ps.weapon = WP_ROCKET_LAUNCHER;
-		break;
-	case 5:
-		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
-		break;
-	case 6:
-		ent->client->ps.weapon = WP_NONE;
-		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_RAILGUN );
-		ent->client->ps.ammo[WP_RAILGUN] = -1;
-		ent->client->ps.weapon = WP_RAILGUN;
-		break;
-	default:
-		break;
-	}
 }
 
 /*
@@ -916,7 +825,6 @@ void ClientUserinfoChanged( int clientNum ) {
 	char	blueTeam[MAX_INFO_STRING];
 	char	userinfo[MAX_INFO_STRING];
 	char	color[6];
-	char	csBuf[MAX_INFO_STRING];
 
 	ent = g_entities + clientNum;
 	client = ent->client;
@@ -1048,17 +956,20 @@ void ClientUserinfoChanged( int clientNum ) {
 
 	// autoradio
 	s = Info_ValueForKey( userinfo, "cg_autoradio" );
-	if ( G_IsDigit( *s ) ) {
+	if ( G_IsDigit( *s ) )
 		client->pers.autoradio = atoi( s );
-	} else {
+	else
 		client->pers.autoradio = 0;
-	}
 
 	// echo / network settings
-	client->pers.echoNudge = atoi( Info_ValueForKey( userinfo, "echo_nudge" ) );
-	client->pers.echoRate = atoi( Info_ValueForKey( userinfo, "rate" ) );
-	client->pers.echoPackets = atoi( Info_ValueForKey( userinfo, "echo_packets" ) );
-	client->pers.echoSnaps = atoi( Info_ValueForKey( userinfo, "snaps" ) );
+	s = Info_ValueForKey( userinfo, "echo_nudge" );
+	client->pers.echoNudge = atoi( s );
+	s = Info_ValueForKey( userinfo, "rate" );
+	client->pers.echoRate = atoi( s );
+	s = Info_ValueForKey( userinfo, "echo_packets" );
+	client->pers.echoPackets = atoi( s );
+	s = Info_ValueForKey( userinfo, "snaps" );
+	client->pers.echoSnaps = atoi( s );
 
 	// admin password
 	s = Info_ValueForKey( userinfo, "adminpassword" );
@@ -1159,9 +1070,13 @@ void ClientUserinfoChanged( int clientNum ) {
 		s = va( "%s\\c\\%s", s, color );
 	}
 
-	memset( csBuf, 0, sizeof( csBuf ) );
-	Q_strncpyz( csBuf, s, sizeof( csBuf ) );
-	trap_SetConfigstring( CS_PLAYERS+clientNum, csBuf );
+	{
+		char	csBuf[MAX_INFO_STRING];
+
+		memset( csBuf, 0, sizeof( csBuf ) );
+		Q_strncpyz( csBuf, s, sizeof( csBuf ) );
+		trap_SetConfigstring( CS_PLAYERS+clientNum, csBuf );
+	}
 
 	// this is not the userinfo, more like the configstring actually
 	G_LogPrintf( "ClientUserinfoChanged: %i %s\n", clientNum, s );
@@ -1193,10 +1108,7 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 	gclient_t	*client;
 	char		userinfo[MAX_INFO_STRING];
 	gentity_t	*ent;
-	char		*ipStr;
-	char		*guidStr;
-	char		ipBuf[32];
-	char		*colon;
+	clientStats_t *stats;
 
 	ent = &g_entities[ clientNum ];
 
@@ -1210,16 +1122,20 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 
 	// check for a password (bots bypass)
 	value = Info_ValueForKey (userinfo, "password");
-	if ( !isBot ) {
-		if ( g_password.string[0] && Q_stricmp( g_password.string, "none" ) &&
-			strcmp( g_password.string, value) != 0) {
-			return "Invalid password";
-		}
+	if ( isBot ) {
+	} else if ( g_password.string[0] && Q_stricmp( g_password.string, "none" ) &&
+		strcmp( g_password.string, value) != 0) {
+		return "Invalid password";
 	}
 
-	ipStr = Info_ValueForKey( userinfo, "ip" );
-	guidStr = Info_ValueForKey( userinfo, "cl_guid" );
-	G_LogPrintf( "Client Connect Using IP Address: %s (%s)\n", ipStr, guidStr );
+	{
+		char *ipStr;
+		char *guidStr;
+
+		ipStr = Info_ValueForKey( userinfo, "ip" );
+		guidStr = Info_ValueForKey( userinfo, "cl_guid" );
+		G_LogPrintf( "Client Connect Using IP Address: %s (%s)\n", ipStr, guidStr );
+	}
 
 	// they can connect
 	ent->client = level.clients + clientNum;
@@ -1230,20 +1146,26 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 	client->pers.connected = CON_CONNECTING;
 	client->isBot = isBot;
 	ent->client->stats = &level.clientStats[clientNum];
-	memset( ent->client->stats, 0, sizeof( *ent->client->stats ) );
+	stats = ent->client->stats;
+	memset( stats, 0, sizeof( *stats ) );
 
 	// read or initialize the session data
 	if ( firstTime || level.newSession ) {
 		G_InitSessionData( client, userinfo );
 
-		memset( ipBuf, 0, sizeof( ipBuf ) );
-		strcpy( ipBuf, Info_ValueForKey( userinfo, "ip" ) );
-		if ( strlen( ipBuf ) > 5 && ipBuf[0] != ' ' ) {
-			colon = strstr( ipBuf, ":" );
-			if ( colon ) {
-				*colon = '\0';
+		{
+			char		ipBuf[32];
+			char		*colon;
+
+			memset( ipBuf, 0, sizeof( ipBuf ) );
+			strcpy( ipBuf, Info_ValueForKey( userinfo, "ip" ) );
+			if ( strlen( ipBuf ) > 5 && ipBuf[0] != ' ' ) {
+				colon = strstr( ipBuf, ":" );
+				if ( colon ) {
+					*colon = '\0';
+				}
+				trap_Cvar_Set( va( "ip%i", clientNum ), ipBuf );
 			}
-			trap_Cvar_Set( va( "ip%i", clientNum ), ipBuf );
 		}
 		trap_SendServerCommand( clientNum, va( "motd" ) );
 	}
@@ -1350,9 +1272,10 @@ void ClientBegin( int clientNum ) {
 	}
 
 	if ( g_matchMode.integer && level.warmupTime < 0 &&
-		client->sess.sessionTeam != TEAM_SPECTATOR &&
-		( g_entities[clientNum].r.svFlags & SVF_BOT ) ) {
-		client->ready = qtrue;
+		client->sess.sessionTeam != TEAM_SPECTATOR ) {
+		if ( g_entities[clientNum].r.svFlags & SVF_BOT ) {
+			client->ready = qtrue;
+		}
 	}
 
 	client->inactivityTime = 0;
@@ -1380,8 +1303,10 @@ void ClientBegin( int clientNum ) {
 		ent->lastFollowClient = -1;
 	}
 
-	if ( g_matchMode.integer && client->sess.coachTeam ) {
-		G_SetupCoach( ent, client->sess.coachTeam );
+	if ( g_matchMode.integer ) {
+		if ( client->sess.coachTeam ) {
+			G_SetupCoach( ent, client->sess.coachTeam );
+		}
 	}
 
 	G_LogPrintf( "ClientBegin: %i\n", clientNum );
@@ -1411,14 +1336,14 @@ void ClientSpawn(gentity_t *ent) {
 	gentity_t	*spawnPoint;
 	int		flags;
 	int		savedPing;
+	int		accuracy_hits, accuracy_shots;
+	int		eventSequence;
 	qboolean savedIsBot;
 	qboolean savedReady;
 	clientStats_t *savedStats;
 	qboolean savedAdmin;
 	qboolean savedPredictGrapple;
 	int		savedInactivity;
-	int		accuracy_hits, accuracy_shots;
-	int		eventSequence;
 	char	userinfo[MAX_INFO_STRING];
 
 	index = ent - g_entities;
@@ -1440,9 +1365,10 @@ void ClientSpawn(gentity_t *ent) {
 		if ( client->sess.realTeam == TEAM_SPECTATOR ) {
 			spawnPoint = SelectSpectatorSpawnPoint( spawn_origin, spawn_angles );
 		} else {
-			team_t rTeam = ( rand() % 2 == 0 ) ? TEAM_RED : TEAM_BLUE;
-			int rState = ( rand() % 2 == 0 ) ? TEAM_BEGIN : TEAM_ACTIVE;
-			spawnPoint = SelectCTFSpawnPoint( rTeam, rState, spawn_origin, spawn_angles, NULL );
+			spawnPoint = SelectCTFSpawnPoint(
+				( rand() % 2 == 0 ) ? TEAM_RED : TEAM_BLUE,
+				( rand() % 2 == 0 ) ? TEAM_BEGIN : TEAM_ACTIVE,
+				spawn_origin, spawn_angles, NULL );
 		}
 	} else if ( client->sess.sessionTeam == TEAM_SPECTATOR ) {
 		spawnPoint = SelectSpectatorSpawnPoint( spawn_origin, spawn_angles );
@@ -1454,10 +1380,10 @@ void ClientSpawn(gentity_t *ent) {
 				Com_sprintf( targetname, sizeof( targetname ), "%s_%i", "CTX_MINIGAME", p_miniGame.integer );
 				spawnPoint = SelectPortalSpawnPoint( client->sess.sessionTeam, client->pers.teamState.state,
 					spawn_origin, spawn_angles, targetname, qtrue );
-			} else if ( level.portalVoteState == 2 ) {
+			} else if ( portalVoteState == 2 ) {
 				spawnPoint = SelectPortalSpawnPoint( client->sess.sessionTeam, client->pers.teamState.state,
 					spawn_origin, spawn_angles, "CTX_GAMETYPE_VOTING", qtrue );
-			} else if ( level.portalVoteState == 0 ) {
+			} else if ( portalVoteState == 0 ) {
 				spawnPoint = SelectPortalSpawnPoint( client->sess.sessionTeam, client->pers.teamState.state,
 					spawn_origin, spawn_angles, "CTX_MAIN_VOTING", qtrue );
 			}
@@ -1466,6 +1392,7 @@ void ClientSpawn(gentity_t *ent) {
 					spawn_origin, spawn_angles, NULL );
 			}
 			if ( ent->inMinigame == 1 && p_miniGame.integer == 0 ) {
+				ent->client->ps.stats[STAT_WEAPONS] &= ~WP_NONE;
 				ent->client->ps.ammo[WP_MACHINEGUN] = 0;
 			}
 		} else {
@@ -1604,7 +1531,7 @@ void ClientSpawn(gentity_t *ent) {
 		client->ps.ammo[WP_MACHINEGUN] = 100;
 	}
 
-	client->ps.stats[STAT_PERSISTANT_POWERUP] = -1;
+	ent->client->ps.stats[STAT_PERSISTANT_POWERUP] = -1;
 	client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_GAUNTLET );
 	client->ps.ammo[WP_GAUNTLET] = -1;
 	client->ps.ammo[WP_GRAPPLING_HOOK] = -1;
@@ -1855,5 +1782,5 @@ void ClientDisconnect( int clientNum ) {
 		BotAIShutdownClient( clientNum, qfalse );
 	}
 
-	level.scoreDirty = qtrue;
+	level.playersDirty = qtrue;
 }

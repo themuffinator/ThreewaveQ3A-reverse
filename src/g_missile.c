@@ -405,8 +405,8 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace ) {
 		VectorCopy( ent->r.currentOrigin, ent->parent->client->ps.grapplePoint);
 
 		if ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) {
-			float dz = ent->parent->r.currentOrigin[2] - ent->r.currentOrigin[2];
-			if ( dz > 0 && dz < 100 &&
+			if ( ( ent->parent->r.currentOrigin[2] - ent->r.currentOrigin[2] ) > 0 &&
+				( ent->parent->r.currentOrigin[2] - ent->r.currentOrigin[2] ) < 100 &&
 				trace->plane.normal[0] == 0 && trace->plane.normal[1] == 0 && trace->plane.normal[2] > 0 ) {
 				ent->parent->hookedToFloor = qtrue;
 				ent->parent->client->ps.pm_flags |= PMF_GRAPPLE_FLOOR;
@@ -480,8 +480,8 @@ void G_RunMissile( gentity_t *ent ) {
 	int			passent;
 
 	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && !g_offhandGrapple.integer ) {
-		if ( ent->parent && ent->parent->client &&
-			ent->parent->client->ps.weaponstate == WEAPON_DROPPING &&
+		if ( ent->parent->client->ps.weaponstate == WEAPON_DROPPING &&
+			ent->parent &&
 			ent->parent->client->hook == ent ) {
 			ent->parent->client->hook = NULL;
 			G_FreeEntity( ent );
@@ -489,10 +489,12 @@ void G_RunMissile( gentity_t *ent ) {
 		}
 	}
 
-	if ( g_offhandGrapple.integer && !strcmp( ent->classname, "hook" ) ) {
-		if ( ent->parent && ent->parent->client && ent->parent->client->hook != ent ) {
-			G_FreeEntity( ent );
-			return;
+	if ( g_offhandGrapple.integer ) {
+		if ( !strcmp( ent->classname, "hook" ) ) {
+			if ( ent->parent && ent->parent->client && ent->parent->client->hook != ent ) {
+				G_FreeEntity( ent );
+				return;
+			}
 		}
 	}
 
@@ -529,12 +531,11 @@ void G_RunMissile( gentity_t *ent ) {
 
 	if ( tr.fraction != 1 ) {
 		if ( ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) &&
-			( tr.surfaceFlags & SURF_NOGRAPPLE ) ) {
+			( tr.surfaceFlags & SURF_NOGRAPPLE ) )
 			if ( ent->parent && ent->parent->client && ent->parent->client->hook == ent ) {
 				Weapon_HookRelease( ent );
 				return;
 			}
-		}
 
 		// never explode or bounce on sky
 		if ( tr.surfaceFlags & SURF_NOIMPACT ) {
@@ -598,9 +599,7 @@ gentity_t *fire_plasma (gentity_t *self, vec3_t start, vec3_t dir) {
 	bolt->splashMethodOfDeath = MOD_PLASMA_SPLASH;
 	bolt->clipmask = MASK_SHOT;
 	bolt->target_ent = NULL;
-	if ( self->client ) {
-		bolt->s.generic1 = self->client->ps.clientNum;
-	}
+	bolt->s.generic1 = self->client->ps.clientNum;
 
 	bolt->s.pos.trType = TR_LINEAR;
 	bolt->s.pos.trTime = level.time - MISSILE_PRESTEP_TIME;		// move a bit on the very first frame
@@ -643,9 +642,7 @@ gentity_t *fire_grenade (gentity_t *self, vec3_t start, vec3_t dir) {
 	bolt->splashMethodOfDeath = MOD_GRENADE_SPLASH;
 	bolt->clipmask = MASK_SHOT;
 	bolt->target_ent = NULL;
-	if ( self->client ) {
-		bolt->s.generic1 = self->client->ps.clientNum;
-	}
+	bolt->s.generic1 = self->client->ps.clientNum;
 
 	bolt->s.pos.trType = TR_GRAVITY;
 	bolt->s.pos.trTime = level.time - MISSILE_PRESTEP_TIME;		// move a bit on the very first frame
@@ -727,9 +724,7 @@ gentity_t *fire_rocket (gentity_t *self, vec3_t start, vec3_t dir) {
 	bolt->splashMethodOfDeath = MOD_ROCKET_SPLASH;
 	bolt->clipmask = MASK_SHOT;
 	bolt->target_ent = NULL;
-	if ( self->client ) {
-		bolt->s.generic1 = self->client->ps.clientNum;
-	}
+	bolt->s.generic1 = self->client->ps.clientNum;
 
 	bolt->s.pos.trType = TR_LINEAR;
 	bolt->s.pos.trTime = level.time - MISSILE_PRESTEP_TIME;		// move a bit on the very first frame
@@ -797,7 +792,7 @@ gentity_t *fire_nail( gentity_t *self, vec3_t start, vec3_t forward, vec3_t righ
 	vec3_t		dir;
 	vec3_t		end;
 	float		r, u;
-	float		roff = 0, uoff = 0;
+	vec3_t		offset;
 
 	VectorNormalize( forward );
 	VectorNormalize( right );
@@ -813,35 +808,35 @@ gentity_t *fire_nail( gentity_t *self, vec3_t start, vec3_t forward, vec3_t righ
 	bolt->r.ownerNum = self->s.number;
 	bolt->parent = self;
 	bolt->damage = 22;
-	bolt->methodOfDeath = MOD_NAILGUN;
 	bolt->splashMethodOfDeath = MOD_NAILGUN;
+	bolt->methodOfDeath = MOD_NAILGUN;
 	bolt->clipmask = MASK_SHOT;
-	bolt->target_ent = NULL;
 
 	bolt->s.pos.trType = TR_LINEAR;
 	bolt->s.pos.trTime = level.time;
 
+	offset[0] = 0;
 	switch ( self->client->nailCount % 4 ) {
 	case 0:
-		roff = 10.0f;
-		uoff = 0.0f;
+		offset[1] = 10.0f;
+		offset[2] = 0.0f;
 		break;
 	case 1:
-		roff = 0.0f;
-		uoff = 10.0f;
+		offset[1] = 0.0f;
+		offset[2] = 10.0f;
 		break;
 	case 2:
-		roff = -10.0f;
-		uoff = 0.0f;
+		offset[1] = -10.0f;
+		offset[2] = 0.0f;
 		break;
 	case 3:
-		roff = 0.0f;
-		uoff = -10.0f;
+		offset[1] = 0.0f;
+		offset[2] = -10.0f;
 		break;
 	}
 
-	VectorMA( start, roff, right, start );
-	VectorMA( start, uoff, up, start );
+	VectorMA( start, offset[1], right, start );
+	VectorMA( start, offset[2], up, start );
 
 	r = random() * M_PI * 2.0f;
 	u = sin( r ) * crandom() * NAILGUN_SPREAD * 16;

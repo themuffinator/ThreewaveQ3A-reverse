@@ -92,9 +92,10 @@ void TeleportPlayer( gentity_t *player, vec3_t origin, vec3_t angles ) {
 	}
 
 	if ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) {
+		gentity_t *other;
 		int i;
 		for ( i = 0; i < g_maxclients.integer; i++ ) {
-			gentity_t *other = &g_entities[i];
+			other = &g_entities[i];
 			if ( !other->client ) {
 				continue;
 			}

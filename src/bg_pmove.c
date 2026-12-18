@@ -720,23 +720,22 @@ static void PM_GrappleMove( void ) {
 	vlen = VectorLength( vel );
 	VectorNormalize( vel );
 
-	if ( pm->gametype == GT_CCTF || pm->lithium ) {
-		if ( vlen <= 100.0f ) {
+	if ( pm->gametype == GT_CCTF || pm->lithium )
+		if ( vlen <= 100.0f )
 			VectorScale( vel, 10.0f * vlen, vel );
-		} else if ( pm->ps->powerups[PW_HASTE_RUNE] > 0 ) {
-			VectorScale( vel, 660.0f, vel );
-		} else if ( pm->ps->powerups[PW_GRAPPLE_RUNE] > 0 ) {
-			VectorScale( vel, 750.0f, vel );
-		} else {
-			VectorScale( vel, 650.0f, vel );
+		else {
+			if ( pm->ps->powerups[PW_HASTE_RUNE] > 0 )
+				VectorScale( vel, 660.0f, vel );
+			else if ( pm->ps->powerups[PW_GRAPPLE_RUNE] > 0 ) {
+				VectorScale( vel, 750.0f, vel );
+			} else
+				VectorScale( vel, 650.0f, vel );
 		}
-	} else {
-		if ( vlen <= 100.0f ) {
+	else
+		if ( vlen <= 100.0f )
 			VectorScale( vel, 10.0f * vlen, vel );
-		} else {
+		else
 			VectorScale( vel, 800.0f, vel );
-		}
-	}
 
 	VectorCopy( vel, pm->ps->velocity );
 	pml.groundPlane = qfalse;
@@ -1557,11 +1556,10 @@ static void PM_BeginWeaponChange( int weapon ) {
 		pm->ps->weaponTime += 25;
 		break;
 	default:
-		if ( pm->lithium ) {
+		if ( pm->lithium )
 			pm->ps->weaponTime += 25;
-		} else {
+		else
 			pm->ps->weaponTime += 25;
-		}
 		break;
 	}
 	PM_StartTorsoAnim( TORSO_DROP );
@@ -1601,11 +1599,10 @@ static void PM_FinishWeaponChange( void ) {
 		pm->ps->weaponTime += 25;
 		break;
 	default:
-		if ( pm->lithium ) {
+		if ( pm->lithium )
 			pm->ps->weaponTime += 25;
-		} else {
+		else
 			pm->ps->weaponTime += 25;
-		}
 		break;
 	}
 	PM_StartTorsoAnim( TORSO_RAISE );

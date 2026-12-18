@@ -82,14 +82,17 @@ qboolean	G_TryPushingEntity( gentity_t *check, gentity_t *pusher, vec3_t move, v
 	vec3_t		forward, right, up;
 	vec3_t		org, org2, move2;
 	gentity_t	*block;
-	char		serverinfo[MAX_INFO_STRING];
-	char		mapname[64];
 
-	trap_GetServerinfo( serverinfo, sizeof( serverinfo ) );
-	Q_strncpyz( mapname, Info_ValueForKey( serverinfo, "mapname" ), sizeof( mapname ) );
-	if ( ( !strcmp( mapname, "q3wc1" ) || !strcmp( mapname, "q3wc3" ) ) &&
-		!strcmp( pusher->classname, "func_rotating" ) ) {
-		return qfalse;
+	{
+		char		serverinfo[MAX_INFO_STRING];
+		char		mapname[64];
+
+		trap_GetServerinfo( serverinfo, sizeof( serverinfo ) );
+		Q_strncpyz( mapname, Info_ValueForKey( serverinfo, "mapname" ), sizeof( mapname ) );
+		if ( ( !strcmp( mapname, "q3wc1" ) || !strcmp( mapname, "q3wc3" ) ) &&
+			!strcmp( pusher->classname, "func_rotating" ) ) {
+			return qfalse;
+		}
 	}
 
 	// EF_MOVER_STOP will just stop when contacting another entity
@@ -240,9 +243,7 @@ static void G_TryPushingGrapple( gentity_t *check, gentity_t *pusher, vec3_t mov
 	VectorAdd( check->s.pos.trBase, move2, check->s.pos.trBase );
 
 	VectorCopy( check->s.pos.trBase, check->r.currentOrigin );
-	if ( check->parent && check->parent->client ) {
-		VectorCopy( check->s.pos.trBase, check->parent->client->ps.grapplePoint );
-	}
+	VectorCopy( check->s.pos.trBase, check->parent->client->ps.grapplePoint );
 	trap_LinkEntity( check );
 }
 
@@ -1639,7 +1640,6 @@ func_portal_touch
 */
 void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 	gentity_t	*dest;
-	char		targetBuf[MAX_TOKEN_CHARS];
 
 	if ( !other->client ) {
 		return;
@@ -1653,7 +1653,9 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 	}
 
 	if ( g_gametype.integer == GT_PORTAL && self->target && !strcmp( self->target, "p_randomPortal" ) ) {
-		int portalNum;
+		int			portalNum;
+		char		targetBuf[MAX_TOKEN_CHARS];
+		vmCvar_t	*cv;
 
 		portalNum = G_PickRandomPortal();
 		if ( portalNum < 10 ) {
@@ -1661,19 +1663,22 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 		} else {
 			Com_sprintf( targetBuf, sizeof( targetBuf ), "p_portalMap%i", portalNum );
 		}
-		G_FindCvar( targetBuf );
+		cv = G_FindCvar( targetBuf );
 		other->votedPortal = portalNum;
-		level.portalVoteStarted = qtrue;
+		portalVoteStarted = qtrue;
 		strcpy( self->target, targetBuf );
 	}
 
 	if ( g_gametype.integer == GT_PORTAL && self->target && strstr( self->target, "p_portalMap" ) ) {
-		vmCvar_t *cv = G_FindCvar( self->target );
-		if ( cv && G_PortalCvarHasValue( cv ) == 1 ) {
-			int num = G_ParsePortalNumber( self->target );
+		vmCvar_t *cv;
+		int num;
+
+		cv = G_FindCvar( self->target );
+		if ( G_PortalCvarHasValue( cv ) == 1 ) {
+			num = G_ParsePortalNumber( self->target );
 			other->votedPortal = num;
 			G_PortalUpdateVote( num, 1 );
-			level.portalVoteStarted = qtrue;
+			portalVoteStarted = qtrue;
 			trap_SendServerCommand( -1, va( "print \"%s ^7voted for %s\n\"",
 				other->client->pers.netname, cv->string ) );
 			other->inMinigame = 1;
@@ -1682,7 +1687,12 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 	}
 
 	if ( g_gametype.integer == GT_PORTAL && self->target && strstr( self->target, "p_episode" ) ) {
-		int ep = atoi( self->target + 9 );
+		int ep;
+		char *p;
+
+		p = self->target;
+		p += 9;
+		ep = atoi( p );
 		switch ( ep ) {
 		case 1:
 			other->votedPortal = 1;
@@ -1700,14 +1710,14 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 			break;
 		}
 		G_PortalUpdateVote( other->votedPortal, 1 );
-		level.portalVoteStarted = qtrue;
+		portalVoteStarted = qtrue;
 		trap_SendServerCommand( -1, va( "print \"%s ^7voted for ^2Episode %i\n\"",
 			other->client->pers.netname, ep ) );
 		other->inMinigame = 1;
 		G_GiveMinigameWeapons( other );
 	}
 
-	if ( g_gametype.integer == GT_PORTAL && self->target && strstr( self->target, "p_gtPortal0" ) ) {
+	if ( g_gametype.integer == GT_PORTAL && strstr( self->target, "p_gtPortal0" ) ) {
 		vmCvar_t *gtCvars[5] = { &p_gtPortal01, &p_gtPortal02, &p_gtPortal03, &p_gtPortal04, &p_gtPortal05 };
 		int gtList[5];
 		int i;
@@ -1741,19 +1751,19 @@ void func_portal_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 				other->inMinigame = 3;
 			}
 		}
-		if ( !level.portalGtVoteStartTime ) {
-			level.portalGtVoteStartTime = level.time;
+		if ( !portalGtVoteStartTime ) {
+			portalGtVoteStartTime = level.time;
 		}
 	}
 
-	if ( g_gametype.integer == GT_PORTAL && self->target && !strcmp( self->target, "respawn" ) ) {
-		gentity_t *tent;
+	if ( g_gametype.integer == GT_PORTAL && !strcmp( self->target, "respawn" ) ) {
+		gentity_t *tent, *tent2;
 
 		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_IN );
 		tent->s.clientNum = other->s.clientNum;
 		ClientSpawn( other );
-		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
-		tent->s.clientNum = other->s.clientNum;
+		tent2 = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
+		tent2->s.clientNum = other->s.clientNum;
 		G_Sound( other, CHAN_AUTO, G_SoundIndex( "sound/items/medium_coin.wav" ) );
 		return;
 	}
@@ -1775,7 +1785,6 @@ SP_func_portal
 void SP_func_portal( gentity_t *ent ) {
 	int			portalNum;
 	qboolean	active = qtrue;
-	char		buf[MAX_TOKEN_CHARS];
 
 	trap_SetBrushModel( ent, ent->model );
 	InitMover( ent );
@@ -1792,23 +1801,27 @@ void SP_func_portal( gentity_t *ent ) {
 		}
 	} else if ( portalNum < 0 || portalNum >= 70 ) {
 		active = qfalse;
-	} else if ( portalNum > 0 && portalNum < 65 ) {
-		vmCvar_t *cv;
-		if ( portalNum < 10 ) {
-			Com_sprintf( buf, sizeof( buf ), "p_portalMap0%i", portalNum );
-		} else {
-			Com_sprintf( buf, sizeof( buf ), "p_portalMap%i", portalNum );
+	} else {
+		char		buf[MAX_TOKEN_CHARS];
+		vmCvar_t	*cv;
+
+		if ( portalNum > 0 && portalNum < 65 ) {
+			if ( portalNum < 10 ) {
+				Com_sprintf( buf, sizeof( buf ), "p_portalMap0%i", portalNum );
+			} else {
+				Com_sprintf( buf, sizeof( buf ), "p_portalMap%i", portalNum );
+			}
+			cv = G_FindCvar( buf );
+			G_SplitString( cv->string, buf, 0, ';' );
+			if ( !buf[0] ) {
+				active = qfalse;
+			} else if ( portalDisabled[portalNum] ) {
+				active = qfalse;
+			}
+		} else if ( portalNum >= 65 && portalNum <= 69 ) {
+			level.gtPortalEnts[portalNum - 65] = ent;
+			active = qtrue;
 		}
-		cv = G_FindCvar( buf );
-		G_SplitString( cv->string, buf, 0, ';' );
-		if ( !buf[0] ) {
-			active = qfalse;
-		} else if ( level.portalDisabled[portalNum] ) {
-			active = qfalse;
-		}
-	} else if ( portalNum >= 65 && portalNum <= 69 ) {
-		level.gtPortalEnts[portalNum - 65] = ent;
-		active = qtrue;
 	}
 
 	ent->s.eType = ET_PORTAL_TRIGGER;

@@ -175,7 +175,7 @@ void G_InitWorldSession( void ) {
 	int		gt;
 
 	trap_Cvar_VariableStringBuffer( "session", s, sizeof(s) );
-	sscanf( s, "%i %i", &gt, &level.portalTourneyRound );
+	sscanf( s, "%i %i", &gt, &portalTourneyRound );
 
 	// if switching between team and non-team gametypes, clear client sessions
 	if ( ( g_gametype.integer >= GT_TEAM && gt < GT_TEAM ) ||
@@ -193,7 +193,7 @@ G_WriteSessionData
 void G_WriteSessionData( void ) {
 	int		i;
 
-	trap_Cvar_Set( "session", va("%i %i", g_gametype.integer, level.portalTourneyRound) );
+	trap_Cvar_Set( "session", va("%i %i", g_gametype.integer, portalTourneyRound) );
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		if ( level.clients[i].pers.connected == CON_CONNECTED ) {

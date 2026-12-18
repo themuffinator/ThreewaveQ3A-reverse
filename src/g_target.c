@@ -453,7 +453,7 @@ void SP_target_position( gentity_t *self ){
 void G_FixLocationName( const char *in, char *out ) {
 	char	clean[128];
 	char	upper[128];
-	char	*p, *q;
+	char	*q, *p, *up;
 
 	if ( !in ) {
 		Q_strncpyz( out, "^1unknown", 128 );
@@ -465,16 +465,19 @@ void G_FixLocationName( const char *in, char *out ) {
 	Q_strncpyz( upper, clean, sizeof( upper ) );
 	Q_strupr( upper );
 
+	up = upper;
 	q = clean;
 	if ( ( p = strstr( upper, "RED" ) ) != NULL ) {
-		q += ( p - upper );
+		int diff = p - up;
+		q += diff;
 		*q = '\0';
 		Com_sprintf( out, 128, "%s", clean );
 		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "^1Red^7" );
 		q += 3;
 		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "%s", q );
 	} else if ( ( p = strstr( upper, "BLUE" ) ) != NULL ) {
-		q += ( p - upper );
+		int diff = p - up;
+		q += diff;
 		*q = '\0';
 		Com_sprintf( out, 128, "%s", clean );
 		Com_sprintf( out + strlen( out ), 128 - strlen( out ), "^4Blue^7" );
@@ -492,7 +495,6 @@ static void target_location_linkup(gentity_t *ent)
 {
 	int i;
 	int n;
-	char fixed[128];
 
 	if (level.locationLinked) 
 		return;
@@ -507,6 +509,7 @@ static void target_location_linkup(gentity_t *ent)
 			i < level.num_entities;
 			i++, ent++) {
 		if (ent->classname && !Q_stricmp(ent->classname, "target_location")) {
+			char fixed[128];
 			if ( ent->message ) {
 				if ( !strcmp( ent->message, lastLocationName ) ) {
 					G_FreeEntity( ent );

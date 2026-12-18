@@ -538,23 +538,35 @@ void ClientTimerActions( gentity_t *ent, int msec ) {
 
 		// clear dropped rune cooldown locks
 		if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && g_runerepick.integer ) {
-			if ( ent->client->runeDropTimes[0] < level.time && ent->client->ps.powerups[PW_STRENGTH] == -666 ) {
-				ent->client->ps.powerups[PW_STRENGTH] = 0;
+			if ( ent->client->runeDropTimes[0] < level.time ) {
+				if ( ent->client->ps.powerups[PW_STRENGTH] == -666 ) {
+					ent->client->ps.powerups[PW_STRENGTH] = 0;
+				}
 			}
-			if ( ent->client->runeDropTimes[1] < level.time && ent->client->ps.powerups[PW_RESISTANCE] == -666 ) {
-				ent->client->ps.powerups[PW_RESISTANCE] = 0;
+			if ( ent->client->runeDropTimes[1] < level.time ) {
+				if ( ent->client->ps.powerups[PW_HASTE_RUNE] == -666 ) {
+					ent->client->ps.powerups[PW_HASTE_RUNE] = 0;
+				}
 			}
-			if ( ent->client->runeDropTimes[2] < level.time && ent->client->ps.powerups[PW_REGEN_RUNE] == -666 ) {
-				ent->client->ps.powerups[PW_REGEN_RUNE] = 0;
+			if ( ent->client->runeDropTimes[2] < level.time ) {
+				if ( ent->client->ps.powerups[PW_REGEN_RUNE] == -666 ) {
+					ent->client->ps.powerups[PW_REGEN_RUNE] = 0;
+				}
 			}
-			if ( ent->client->runeDropTimes[3] < level.time && ent->client->ps.powerups[PW_HASTE_RUNE] == -666 ) {
-				ent->client->ps.powerups[PW_HASTE_RUNE] = 0;
+			if ( ent->client->runeDropTimes[3] < level.time ) {
+				if ( ent->client->ps.powerups[PW_RESISTANCE] == -666 ) {
+					ent->client->ps.powerups[PW_RESISTANCE] = 0;
+				}
 			}
-			if ( ent->client->runeDropTimes[4] < level.time && ent->client->ps.powerups[PW_VAMPIRE] == -666 ) {
-				ent->client->ps.powerups[PW_VAMPIRE] = 0;
+			if ( ent->client->runeDropTimes[4] < level.time ) {
+				if ( ent->client->ps.powerups[PW_VAMPIRE] == -666 ) {
+					ent->client->ps.powerups[PW_VAMPIRE] = 0;
+				}
 			}
-			if ( ent->client->runeDropTimes[5] < level.time && ent->client->ps.powerups[PW_GRAPPLE_RUNE] == -666 ) {
-				ent->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
+			if ( ent->client->runeDropTimes[5] < level.time ) {
+				if ( ent->client->ps.powerups[PW_GRAPPLE_RUNE] == -666 ) {
+					ent->client->ps.powerups[PW_GRAPPLE_RUNE] = 0;
+				}
 			}
 		}
 
@@ -891,7 +903,7 @@ void ClientThink_real( gentity_t *ent ) {
 	}
 
 	// move lagged clients to spectator
-	if ( g_specLaggedClients.integer && !g_matchMode.integer ) {
+	if ( g_specLaggedClients.integer && !g_matchMode.integer )
 		if ( ( ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA &&
 				 client->sess.sessionTeam != TEAM_SPECTATOR ) ||
 			   ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
@@ -905,7 +917,6 @@ void ClientThink_real( gentity_t *ent ) {
 				SetTeam( ent, "s" );
 			}
 		}
-	}
 
 	//
 	// check for exiting intermission
@@ -938,26 +949,28 @@ void ClientThink_real( gentity_t *ent ) {
 		client->ps.pm_type = PM_NOCLIP;
 	} else if ( client->ps.stats[STAT_HEALTH] <= 0 ) {
 		client->ps.pm_type = PM_DEAD;
-	} else if ( g_matchMode.integer && level.warmupTime < 0 && client->sess.sessionTeam != TEAM_SPECTATOR ) {
-		client->ps.pm_type = PM_FREEZE_DROP;
-	} else if ( g_gametype.integer == GT_CTFS ) {
-		if ( level.roundCountdownTime + 500 > level.time ) {
-			if ( ( level.roundCountdownTime + 500 ) - level.time > 500 ) {
-				client->ps.pm_type = PM_FREEZE_DROP;
+	} else {
+		if ( g_matchMode.integer && level.warmupTime < 0 && client->sess.sessionTeam != TEAM_SPECTATOR ) {
+			client->ps.pm_type = PM_FREEZE_DROP;
+		} else if ( g_gametype.integer == GT_CTFS ) {
+			if ( level.roundCountdownTime + 500 > level.time ) {
+				if ( ( level.roundCountdownTime + 500 ) - level.time > 500 ) {
+					client->ps.pm_type = PM_FREEZE_DROP;
+				} else {
+					client->ps.pm_type = PM_FREEZE_WEAPONS;
+				}
 			} else {
+				client->ps.pm_type = PM_NORMAL;
+			}
+		} else if ( g_gametype.integer == GT_ARENA ) {
+			if ( level.roundCountdownTime + 100 > level.time ) {
 				client->ps.pm_type = PM_FREEZE_WEAPONS;
+			} else {
+				client->ps.pm_type = PM_NORMAL;
 			}
 		} else {
 			client->ps.pm_type = PM_NORMAL;
 		}
-	} else if ( g_gametype.integer == GT_ARENA ) {
-		if ( level.roundCountdownTime + 100 > level.time ) {
-			client->ps.pm_type = PM_FREEZE_WEAPONS;
-		} else {
-			client->ps.pm_type = PM_NORMAL;
-		}
-	} else {
-		client->ps.pm_type = PM_NORMAL;
 	}
 
 	if ( g_gametype.integer == GT_PORTAL && ent->inMinigame == 3 ) {
@@ -1023,9 +1036,11 @@ void ClientThink_real( gentity_t *ent ) {
 
 	// in CCTF/Lithium non-offhand grapple, switching away from grapple releases if > 100u away
 	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) && !g_offhandGrapple.integer ) {
-		if ( client->ps.weapon != WP_GRAPPLING_HOOK && client->hook ) {
-			if ( Distance( client->ps.origin, client->ps.grapplePoint ) > 100.0f ) {
-				Weapon_HookRelease( client->hook );
+		if ( client->ps.weapon != WP_GRAPPLING_HOOK ) {
+			if ( client->hook ) {
+				if ( Distance( client->ps.origin, client->ps.grapplePoint ) > 100.0f ) {
+					Weapon_HookRelease( client->hook );
+				}
 			}
 		}
 	}
@@ -1194,21 +1209,19 @@ SpectatorClientEndFrame
 */
 void SpectatorClientEndFrame( gentity_t *ent ) {
 	gclient_t	*cl;
+	int			savedPersistant[MAX_PERSISTANT];
+	int			savedPing;
 
 	if ( ( g_gametype.integer != GT_CTFS && g_gametype.integer != GT_ARENA ) ||
 		 ( ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) &&
-		   ent->client->sess.realTeam == TEAM_SPECTATOR ) ) {
+		   ent->client->sess.realTeam == TEAM_SPECTATOR ) )
 		ent->client->pers.enterTime += level.time - level.previousTime;
-	}
-	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA ) {
+	if ( g_gametype.integer == GT_CTFS || g_gametype.integer == GT_ARENA )
 		ent->client->inactivityTime += level.time - level.previousTime;
-	}
 
 	// if we are doing a chase cam or a remote view, grab the latest info
 	if ( ent->client->sess.spectatorState == SPECTATOR_FOLLOW ) {
 		int		clientNum, flags;
-		int		savedPersistant[MAX_PERSISTANT];
-		int		savedPing;
 
 		clientNum = ent->client->sess.spectatorClient;
 

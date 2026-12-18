@@ -439,30 +439,6 @@ static qboolean G_PortalFilterDefinedCVar( int idx, gentity_t *ent ) {
 
 /*
 ===================
-G_PortalIsHallBlocked
-===================
-*/
-static qboolean G_PortalIsHallBlocked( int hall ) {
-	int			i;
-	char		cvarName[1024];
-	vmCvar_t	*cv;
-
-	for ( i = (hall * 8) - 8 + 1; i < (hall * 8) + 1; i++ ) {
-		if ( i > 9 ) {
-			Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap%i", i );
-		} else {
-			Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap0%i", i );
-		}
-		cv = G_FindCvar( cvarName );
-		if ( strlen( cv->string ) != 0 ) {
-			return qtrue;
-		}
-	}
-	return qfalse;
-}
-
-/*
-===================
 G_SpawnGEntityFromSpawnVars
 
 Spawn an entity and fill in all of the level fields from
@@ -496,86 +472,91 @@ void G_SpawnGEntityFromSpawnVars( void ) {
 		G_ParseField( level.spawnVars[i][0], level.spawnVars[i][1], ent );
 	}
 
-	// Portal entity filtering: DefinedCVar
-	G_SpawnInt( "DefinedCVar", "0", &i );
-	if ( i ) {
-		if ( i >= 65 ) {
-			if ( G_PortalFilterDefinedCVar( i, ent ) ) {
-				return;
-			}
-		} else {
-			char		cvarName[1024];
-			vmCvar_t	*cv;
+	// Portal entity filtering: DefinedCVar, episode, p_blockHall
+	{
+		char		cvarName[1024];
+		vmCvar_t	*cv;
 
-			if ( i < 10 ) {
-				Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap0%i", i );
+		G_SpawnInt( "DefinedCVar", "0", &i );
+		if ( i ) {
+			if ( i >= 65 ) {
+				if ( G_PortalFilterDefinedCVar( i, ent ) ) {
+					return;
+				}
 			} else {
-				Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap%i", i );
-			}
-			cv = G_FindCvar( cvarName );
-			G_SplitString( cv->string, cvarName, 0, ';' );
-			if ( cvarName[0] && !level.portalDisabled[i] ) {
-				G_FreeEntity( ent );
-				return;
+				if ( i < 10 ) {
+					Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap0%i", i );
+				} else {
+					Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap%i", i );
+				}
+				cv = G_FindCvar( cvarName );
+				G_SplitString( cv->string, cvarName, 0, ';' );
+				if ( cvarName[0] ) {
+					if ( !portalDisabled[i] ) {
+						G_FreeEntity( ent );
+						return;
+					}
+				}
 			}
 		}
-	}
 
-	// Portal entity filtering: episode
-	G_SpawnInt( "episode", "0", &i );
-	if ( i ) {
-		char tempBuf[8];
-		int tempEpisode = -1;
+		// Portal entity filtering: episode
+		G_SpawnInt( "episode", "0", &i );
+		if ( i ) {
+			char tempBuf[8];
+			int tempEpisode = -1;
 
-		memset( tempBuf, 0, sizeof( tempBuf ) );
-		trap_Cvar_VariableStringBuffer( "p_disablePortalTemp", tempBuf, sizeof( tempBuf ) );
-		if ( p_disableLastPlayedPortals.integer && strlen( tempBuf ) == 1 ) {
-			tempEpisode = atoi( tempBuf );
+			memset( tempBuf, 0, sizeof( tempBuf ) );
+			trap_Cvar_VariableStringBuffer( "p_disablePortalTemp", tempBuf, sizeof( tempBuf ) );
+			if ( p_disableLastPlayedPortals.integer && strlen( tempBuf ) == 1 )
+				tempEpisode = atoi( tempBuf );
+			switch ( i ) {
+			case 1:
+				if ( strlen( G_FindCvar( "p_portalMap01" )->string ) > 0 && tempEpisode != 1 ) {
+					G_FreeEntity( ent );
+					return;
+				}
+				break;
+			case 2:
+				if ( strlen( G_FindCvar( "p_portalMap09" )->string ) > 0 && tempEpisode != 2 ) {
+					G_FreeEntity( ent );
+					return;
+				}
+				break;
+			case 3:
+				if ( strlen( G_FindCvar( "p_portalMap17" )->string ) > 0 && tempEpisode != 3 ) {
+					G_FreeEntity( ent );
+					return;
+				}
+				break;
+			case 4:
+				if ( strlen( G_FindCvar( "p_portalMap25" )->string ) > 0 && tempEpisode != 4 ) {
+					G_FreeEntity( ent );
+					return;
+				}
+				break;
+			default:
+				break;
+			}
 		}
-		switch ( i ) {
-		case 1:
-			if ( strlen( G_FindCvar( "p_portalMap01" )->string ) > 0 && tempEpisode != 1 ) {
-				G_FreeEntity( ent );
-				return;
-			}
-			break;
-		case 2:
-			if ( strlen( G_FindCvar( "p_portalMap09" )->string ) > 0 && tempEpisode != 2 ) {
-				G_FreeEntity( ent );
-				return;
-			}
-			break;
-		case 3:
-			if ( strlen( G_FindCvar( "p_portalMap17" )->string ) > 0 && tempEpisode != 3 ) {
-				G_FreeEntity( ent );
-				return;
-			}
-			break;
-		case 4:
-			if ( strlen( G_FindCvar( "p_portalMap25" )->string ) > 0 && tempEpisode != 4 ) {
-				G_FreeEntity( ent );
-				return;
-			}
-			break;
-		default:
-			break;
-		}
-	}
 
-	// Portal entity filtering: p_blockHall
-	G_SpawnInt( "p_blockHall", "0", &i );
-	if ( i && G_PortalIsHallBlocked( i ) ) {
-		G_FreeEntity( ent );
-		return;
+		// Portal entity filtering: p_blockHall
+		G_SpawnInt( "p_blockHall", "0", &i );
+		if ( i && G_PortalIsHallBlocked( i ) ) {
+			G_FreeEntity( ent );
+			return;
+		}
 	}
 
 	// Portal entity filtering: RandomPortal
 	if ( g_gametype.integer == GT_PORTAL ) {
 		G_SpawnInt( "RandomPortal", "0", &i );
 		G_SpawnString( "classname", "0", &value );
-		if ( i && !strcmp( value, "func_static" ) && p_randomPortal.integer ) {
-			G_FreeEntity( ent );
-			return;
+		if ( i && !strcmp( value, "func_static" ) ) {
+			if ( p_randomPortal.integer ) {
+				G_FreeEntity( ent );
+				return;
+			}
 		}
 	}
 
@@ -617,7 +598,8 @@ void G_SpawnGEntityFromSpawnVars( void ) {
 		G_SpawnInt( "notq3a", "0", &i );
 		if ( i ) {
 			G_SpawnInt( "notq3ayescctf", "0", &i );
-			if ( !i && !allowOneFlag ) {
+			if ( i ) {
+			} else if ( !allowOneFlag ) {
 				G_FreeEntity( ent );
 				return;
 			}
@@ -768,7 +750,7 @@ static void G_ParseEnableMinigames( const char *str ) {
 	int			i;
 
 	p = str;
-	memset( level.minigamesEnabled, 0, sizeof( level.minigamesEnabled ) );
+	memset( minigamesEnabled, 0, sizeof( minigamesEnabled ) );
 	while ( *p ) {
 		if ( *p == ',' ) {
 			count++;
@@ -782,7 +764,7 @@ static void G_ParseEnableMinigames( const char *str ) {
 		if ( atoi( tok ) >= 7 ) {
 			Com_Error( ERR_FATAL, "In worldspawn: %i is out of range.  Max minigame is %i.\n", atoi( tok ), 6 );
 		}
-		level.minigamesEnabled[atoi( tok )] = 1;
+		minigamesEnabled[atoi( tok )] = 1;
 	}
 }
 
@@ -829,16 +811,16 @@ void SP_worldspawn( void ) {
 	trap_Cvar_Set( "g_enableBreath", s );
 
 	if ( g_gametype.integer == GT_CTFS ) {
+		int roundSwap;
 		if ( g_ctfs_roundswap.integer == 1 ) {
-			int roundSwap;
-			char info[MAX_INFO_STRING];
 			char *mapname;
+			char info[MAX_INFO_STRING];
 
 			G_SpawnInt( "ctfs_roundswap", "0", &roundSwap );
 			if ( roundSwap ) {
 				level.ctfsRoundSwap = qtrue;
 			}
-			trap_GetConfigstring( CS_SERVERINFO, info, sizeof( info ) );
+			trap_GetConfigstring( CS_SERVERINFO, info, 1024 );
 			mapname = Info_ValueForKey( info, "mapname" );
 			if ( !strcmp( mapname, "q3wc7" ) ) {
 				level.ctfsRoundSwap = qtrue;

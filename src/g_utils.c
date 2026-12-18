@@ -209,11 +209,12 @@ gentity_t *G_PickTarget (char *targetname)
 
 	if ( g_gametype.integer == GT_PORTAL ) {
 		if ( strstr( targetname, "p_portalMap" ) ) {
-			vmCvar_t *cv = G_FindCvar( targetname );
-			if ( !cv || !G_PortalCvarHasValue( cv ) ) {
+			vmCvar_t *cv;
+			char mapBuf[MAX_TOKEN_CHARS];
+			cv = G_FindCvar( targetname );
+			if ( !G_PortalCvarHasValue( cv ) ) {
 				G_Printf( "%s not properly defined.\n", targetname );
 			} else {
-				char mapBuf[MAX_TOKEN_CHARS];
 				G_SplitString( cv->string, mapBuf, 0, ';' );
 				Com_sprintf( targetname, 11, "minigame%i", p_miniGame.integer );
 			}
@@ -241,6 +242,59 @@ gentity_t *G_PickTarget (char *targetname)
 
 	targetname = origTarget;
 	return choice[rand() % num_choices];
+}
+
+
+/*
+================
+G_GiveMinigameWeapons
+================
+*/
+void G_GiveMinigameWeapons( gentity_t *ent ) {
+	switch ( p_miniGame.integer ) {
+	case 0:
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		break;
+	case 1:
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_SHOTGUN );
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
+		ent->client->ps.ammo[WP_SHOTGUN] = -1;
+		ent->client->ps.ammo[WP_RAILGUN] = -1;
+		break;
+	case 2:
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_RAILGUN );
+		ent->client->ps.ammo[WP_RAILGUN] = -1;
+		break;
+	case 3:
+		ent->client->ps.ammo[WP_MACHINEGUN] = 75;
+		ent->client->ps.powerups[PW_HASTE] += 1000000000;
+		break;
+	case 4:
+		ent->client->ps.stats[STAT_PERSISTANT_POWERUP] = 0;
+		ent->client->ps.persistant[PERS_SCORE] = 0;
+		ent->client->ps.powerups[PW_REGEN] += 1000000000;
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_SHOTGUN );
+		ent->client->ps.ammo[WP_SHOTGUN] = 50;
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_ROCKET_LAUNCHER );
+		ent->client->ps.ammo[WP_ROCKET_LAUNCHER] = 50;
+		ent->client->ps.stats[STAT_WEAPONS] |= ( 1 << WP_RAILGUN );
+		ent->client->ps.ammo[WP_RAILGUN] = 50;
+		ent->client->ps.weapon = WP_ROCKET_LAUNCHER;
+		break;
+	case 5:
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_GAUNTLET );
+		break;
+	case 6:
+		ent->client->ps.weapon = WP_NONE;
+		ent->client->ps.stats[STAT_WEAPONS] = ( 1 << WP_RAILGUN );
+		ent->client->ps.ammo[WP_RAILGUN] = -1;
+		ent->client->ps.weapon = WP_RAILGUN;
+		break;
+	default:
+		break;
+	}
 }
 
 
@@ -699,4 +753,92 @@ int DebugLine(vec3_t start, vec3_t end, int color) {
 	VectorMA(points[3], 2, cross, points[3]);
 
 	return trap_DebugPolygonCreate(color, 4, points);
+}
+
+/*
+================
+G_LoadArenaConfig
+================
+*/
+void G_LoadArenaConfig( void ) {
+	char			mapname[64];
+	char			serverinfo[MAX_INFO_STRING];
+	char			buf[4096];
+	int				linePos, lineNum;
+	char			line[256];
+	fileHandle_t	f;
+	int				len;
+	char			*p;
+	int				curIdx = 0;
+
+	memset( &level.arenaConfig, 0, sizeof( level.arenaConfig ) );
+	trap_GetServerinfo( serverinfo, MAX_INFO_STRING );
+	Q_strncpyz( mapname, Info_ValueForKey( serverinfo, "mapname" ), 64 );
+
+	len = trap_FS_FOpenFile( va( "%s.cfg", mapname ), &f, FS_READ );
+	if ( !f ) {
+		level.hasArenaConfig = qfalse;
+		return;
+	}
+	if ( len >= 4096 ) {
+		trap_FS_FCloseFile( f );
+		return;
+	}
+
+	level.hasArenaConfig = qtrue;
+	trap_FS_Read( buf, len, f );
+	buf[len] = '\0';
+	trap_FS_FCloseFile( f );
+
+	p = buf;
+	linePos = 0;
+	lineNum = 0;
+	memset( line, 0, 256 );
+
+	while ( *p ) {
+		if ( *p != '\0' && *p != '\n' && *p != '\r' ) {
+			line[linePos] = *p;
+			p++;
+			linePos = linePos + 1;
+			continue;
+		}
+		lineNum++;
+		if ( lineNum == 1 ) {
+			char *tokPtr = line;
+			strncpy( level.arenaConfig.mapTitle, COM_Parse( &tokPtr ), 64 );
+		} else {
+			char *s = line;
+			while ( *s == '\t' || *s == ' ' ) {
+				s++;
+			}
+			if ( G_IsDigit( *s ) ) {
+				char *q = s;
+				int arenaNum = atoi( q );
+				curIdx = level.arenaConfig.numArenas++;
+				level.arenaConfig.arenas[curIdx].number = arenaNum;
+				while ( *q != '/' ) {
+					q++;
+				}
+				q++;
+				q++;
+				strcpy( level.arenaConfig.arenas[curIdx].name, q );
+			} else {
+				char *q = s;
+				if ( strstr( q, "pickup" ) || strstr( q, "clanarena" ) ) {
+					level.arenaConfig.arenas[curIdx].valid = qtrue;
+					if ( !trap_Cvar_VariableIntegerValue( "arenaselected" ) ) {
+						level.selectedArena = curIdx;
+					} else {
+						level.selectedArena = trap_Cvar_VariableIntegerValue( "arenaselected" ) - 1;
+						if ( !level.warmupTime ) {
+							trap_SendConsoleCommand( EXEC_APPEND, "set arenaselected 0;" );
+						}
+					}
+				}
+			}
+		}
+		memset( line, 0, 256 );
+		linePos = 0;
+		p++;
+	}
 }

@@ -87,6 +87,8 @@ void TossClientItems( gentity_t *self ) {
 	float		angle;
 	int			i;
 	gentity_t	*drop;
+	vec3_t		origin;
+	gentity_t	*te;
 
 	if ( g_gametype.integer == GT_ARENA ) {
 		return;
@@ -108,20 +110,20 @@ void TossClientItems( gentity_t *self ) {
 				angle += 45;
 
 				if ( g_gametype.integer == GT_CTFS ) {
-					gentity_t	*te;
-					vec3_t		origin;
-					char		locBuf[512];
-					char		*msg;
-
 					level.roundFlagDropped = qtrue;
 					VectorClear( origin );
 					te = G_TempEntity( origin, EV_FLAGDROPPED );
 					te->r.svFlags |= SVF_BROADCAST;
 
-					memset( locBuf, 0, sizeof( locBuf ) );
-					trap_GetConfigstring( CS_LOCATIONS + self->client->pers.teamState.location, locBuf, sizeof( locBuf ) );
-					msg = va( "print \"Flag was dropped at ^3%s^7\n\"", locBuf );
-					trap_SendServerCommand( -1, msg );
+					{
+						char		locBuf[512];
+						char		*msg;
+
+						memset( locBuf, 0, sizeof( locBuf ) );
+						trap_GetConfigstring( CS_LOCATIONS + self->client->pers.teamState.location, locBuf, sizeof( locBuf ) );
+						msg = va( "print \"Flag was dropped at ^3%s^7\n\"", locBuf );
+						trap_SendServerCommand( -1, msg );
+					}
 				}
 			}
 		}
@@ -574,17 +576,17 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 	}
 
 	if ( g_gametype.integer == GT_CTFS ) {
-		if ( ( level.roundNumber % 2 ) == 0 &&
-			self->client->sess.realTeam == TEAM_RED &&
-			Team_AliveCount( TEAM_RED ) == 1 ) {
-			if ( !attacker || !attacker->client || attacker == self ) {
-				level.roundLastDefenderSuicided = qtrue;
+		if ( ( level.roundNumber % 2 ) == 0 && self->client->sess.realTeam == TEAM_RED ) {
+			if ( Team_AliveCount( TEAM_RED ) == 1 ) {
+				if ( !attacker || !attacker->client || self == attacker ) {
+					level.roundLastDefenderSuicided = qtrue;
+				}
 			}
-		} else if ( ( level.roundNumber % 2 ) == 1 &&
-			self->client->sess.realTeam == TEAM_BLUE &&
-			Team_AliveCount( TEAM_BLUE ) == 1 ) {
-			if ( !attacker || !attacker->client || attacker == self ) {
-				level.roundLastDefenderSuicided = qtrue;
+		} else if ( ( level.roundNumber % 2 ) == 1 && self->client->sess.realTeam == TEAM_BLUE ) {
+			if ( Team_AliveCount( TEAM_BLUE ) == 1 ) {
+				if ( !attacker || !attacker->client || self == attacker ) {
+					level.roundLastDefenderSuicided = qtrue;
+				}
 			}
 		}
 	}
@@ -648,68 +650,71 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		self->client->stats->deaths++;
 	}
 
-	if ( meansOfDeath != MOD_TEAMSWITCH ) {
-		if ( attacker && attacker->client ) {
-			attacker->client->lastkilled_client = self->s.number;
+	if ( meansOfDeath == MOD_TEAMSWITCH ) {
+	} else if ( attacker && attacker->client ) {
+		attacker->client->lastkilled_client = self->s.number;
 
-			if ( attacker == self || OnSameTeam( self, attacker ) ) {
-				AddScore( attacker, self->r.currentOrigin, -1 );
-			} else {
-				AddScore( attacker, self->r.currentOrigin, 1 );
-				attacker->client->stats->frags++;
+		if ( attacker == self || OnSameTeam( self, attacker ) ) {
+			AddScore( attacker, self->r.currentOrigin, -1 );
+		} else {
+			AddScore( attacker, self->r.currentOrigin, 1 );
+			attacker->client->stats->frags++;
 
-				if ( meansOfDeath == MOD_GRAPPLE ) {
-					attacker->client->stats->weaponHits[WP_GRAPPLING_HOOK]++;
-				}
+			if ( meansOfDeath == MOD_GRAPPLE ) {
+				attacker->client->stats->weaponHits[WP_GRAPPLING_HOOK]++;
+			}
 
-				if ( meansOfDeath == MOD_GAUNTLET ) {
-					if ( g_gametype.integer == GT_PORTAL ) {
-						if ( attacker->inMinigame == 1 && p_miniGame.integer == 0 &&
-							self->client->ps.powerups[PW_QUAD] ) {
-							// play humiliation on player
-							attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
-							attacker->client->stats->gauntletCount++;
+			if ( meansOfDeath == MOD_GAUNTLET ) {
+				if ( g_gametype.integer == GT_PORTAL ) {
+					if ( attacker->inMinigame == 1 ) {
+						if ( p_miniGame.integer == 0 ) {
+							if ( self->client->ps.powerups[PW_QUAD] ) {
+								// play humiliation on player
+								attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
+								attacker->client->stats->gauntletCount++;
 
-							// add the sprite over the player's head
-							attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
-							attacker->client->ps.eFlags |= EF_AWARD_GAUNTLET;
-							attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+								// add the sprite over the player's head
+								attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
+								attacker->client->ps.eFlags |= EF_AWARD_GAUNTLET;
+								attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
 
-							// also play humiliation on target
-							self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_GAUNTLETREWARD;
+								// also play humiliation on target
+								self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_GAUNTLETREWARD;
+							}
 						}
-					} else {
-						// play humiliation on player
-						attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
-						attacker->client->stats->gauntletCount++;
-
-						// add the sprite over the player's head
-						attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
-						attacker->client->ps.eFlags |= EF_AWARD_GAUNTLET;
-						attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
-
-						// also play humiliation on target
-						self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_GAUNTLETREWARD;
 					}
-				}
-
-				// check for two kills in a short amount of time
-				if ( level.time - attacker->client->lastKillTime < CARNAGE_REWARD_TIME ) {
-					// play excellent on player
-					attacker->client->ps.persistant[PERS_EXCELLENT_COUNT]++;
-					attacker->client->stats->excellentCount++;
+				} else {
+					// play humiliation on player
+					attacker->client->ps.persistant[PERS_GAUNTLET_FRAG_COUNT]++;
+					attacker->client->stats->gauntletCount++;
 
 					// add the sprite over the player's head
 					attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
-					attacker->client->ps.eFlags |= EF_AWARD_EXCELLENT;
+					attacker->client->ps.eFlags |= EF_AWARD_GAUNTLET;
 					attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+
+					// also play humiliation on target
+					self->client->ps.persistant[PERS_PLAYEREVENTS] ^= PLAYEREVENT_GAUNTLETREWARD;
 				}
-				attacker->client->lastKillTime = level.time;
 			}
+
+			// check for two kills in a short amount of time
+			if ( level.time - attacker->client->lastKillTime < CARNAGE_REWARD_TIME ) {
+				// play excellent on player
+				attacker->client->ps.persistant[PERS_EXCELLENT_COUNT]++;
+				attacker->client->stats->excellentCount++;
+
+				// add the sprite over the player's head
+				attacker->client->ps.eFlags &= ~(EF_AWARD_IMPRESSIVE | EF_AWARD_EXCELLENT | EF_AWARD_GAUNTLET | EF_AWARD_ASSIST | EF_AWARD_DEFEND | EF_AWARD_CAP );
+				attacker->client->ps.eFlags |= EF_AWARD_EXCELLENT;
+				attacker->client->rewardTime = level.time + REWARD_SPRITE_TIME;
+			}
+			attacker->client->lastKillTime = level.time;
+		}
+	} else {
+		if ( meansOfDeath == MOD_CRUSH && p_miniGame.integer == 6 && g_gametype.integer == GT_PORTAL ) {
 		} else {
-			if ( !( meansOfDeath == MOD_CRUSH && p_miniGame.integer == 6 && g_gametype.integer == GT_PORTAL ) ) {
-				AddScore( self, self->r.currentOrigin, -1 );
-			}
+			AddScore( self, self->r.currentOrigin, -1 );
 		}
 	}
 
@@ -754,9 +759,9 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 			int runeTag = 0;
 
 			if ( self->client->ps.powerups[PW_STRENGTH] > 0 ) runeTag = PW_STRENGTH;
+			if ( self->client->ps.powerups[PW_RESISTANCE] > 0 ) runeTag = PW_RESISTANCE;
 			if ( self->client->ps.powerups[PW_REGEN_RUNE] > 0 ) runeTag = PW_REGEN_RUNE;
 			if ( self->client->ps.powerups[PW_HASTE_RUNE] > 0 ) runeTag = PW_HASTE_RUNE;
-			if ( self->client->ps.powerups[PW_RESISTANCE] > 0 ) runeTag = PW_RESISTANCE;
 			if ( self->client->ps.powerups[PW_VAMPIRE] > 0 ) runeTag = PW_VAMPIRE;
 			if ( self->client->ps.powerups[PW_GRAPPLE_RUNE] > 0 ) runeTag = PW_GRAPPLE_RUNE;
 
@@ -912,9 +917,8 @@ int CheckArmor (gentity_t *ent, int damage, int dflags)
 			save = ceil( damage * 0.8f );
 			break;
 		}
-	} else {
+	} else
 		save = ceil( damage * ARMOR_PROTECTION );
-	}
 	if (save >= count)
 		save = count;
 
@@ -924,6 +928,43 @@ int CheckArmor (gentity_t *ent, int damage, int dflags)
 	client->ps.stats[STAT_ARMOR] -= save;
 
 	return save;
+}
+
+/*
+================
+RaySphereIntersections
+================
+*/
+int RaySphereIntersections( vec3_t origin, float radius, vec3_t point, vec3_t dir, vec3_t intersections[2] ) {
+	float b, c, d, t;
+
+	//	| origin - (point + t * dir) | = radius
+	//	a = dir[0]^2 + dir[1]^2 + dir[2]^2;
+	//	b = 2 * (dir[0] * (point[0] - origin[0]) + dir[1] * (point[1] - origin[1]) + dir[2] * (point[2] - origin[2]));
+	//	c = (point[0] - origin[0])^2 + (point[1] - origin[1])^2 + (point[2] - origin[2])^2 - radius^2;
+
+	// normalize dir so a = 1
+	VectorNormalize(dir);
+	b = 2 * (dir[0] * (point[0] - origin[0]) + dir[1] * (point[1] - origin[1]) + dir[2] * (point[2] - origin[2]));
+	c = (point[0] - origin[0]) * (point[0] - origin[0]) +
+		(point[1] - origin[1]) * (point[1] - origin[1]) +
+		(point[2] - origin[2]) * (point[2] - origin[2]) -
+		radius * radius;
+
+	d = b * b - 4 * c;
+	if (d > 0) {
+		t = (- b + sqrt(d)) / 2;
+		VectorMA(point, t, dir, intersections[0]);
+		t = (- b - sqrt(d)) / 2;
+		VectorMA(point, t, dir, intersections[1]);
+		return 2;
+	}
+	else if (d == 0) {
+		t = (- b ) / 2;
+		VectorMA(point, t, dir, intersections[0]);
+		return 1;
+	}
+	return 0;
 }
 
 /*
@@ -993,43 +1034,6 @@ int G_HitSoundTier( int damage ) {
 	}
 	if ( damage >= 1 ) {
 		return 0;
-	}
-	return 0;
-}
-
-/*
-================
-RaySphereIntersections
-================
-*/
-int RaySphereIntersections( vec3_t origin, float radius, vec3_t point, vec3_t dir, vec3_t intersections[2] ) {
-	float b, c, d, t;
-
-	//	| origin - (point + t * dir) | = radius
-	//	a = dir[0]^2 + dir[1]^2 + dir[2]^2;
-	//	b = 2 * (dir[0] * (point[0] - origin[0]) + dir[1] * (point[1] - origin[1]) + dir[2] * (point[2] - origin[2]));
-	//	c = (point[0] - origin[0])^2 + (point[1] - origin[1])^2 + (point[2] - origin[2])^2 - radius^2;
-
-	// normalize dir so a = 1
-	VectorNormalize(dir);
-	b = 2 * (dir[0] * (point[0] - origin[0]) + dir[1] * (point[1] - origin[1]) + dir[2] * (point[2] - origin[2]));
-	c = (point[0] - origin[0]) * (point[0] - origin[0]) +
-		(point[1] - origin[1]) * (point[1] - origin[1]) +
-		(point[2] - origin[2]) * (point[2] - origin[2]) -
-		radius * radius;
-
-	d = b * b - 4 * c;
-	if (d > 0) {
-		t = (- b + sqrt(d)) / 2;
-		VectorMA(point, t, dir, intersections[0]);
-		t = (- b - sqrt(d)) / 2;
-		VectorMA(point, t, dir, intersections[1]);
-		return 2;
-	}
-	else if (d == 0) {
-		t = (- b ) / 2;
-		VectorMA(point, t, dir, intersections[0]);
-		return 1;
 	}
 	return 0;
 }
@@ -1203,8 +1207,10 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 		}
 	}
 
-	if ( g_gametype.integer == GT_CCTF && g_instagib.integer && OnSameTeam( targ, attacker ) ) {
-		knockback = 100;
+	if ( g_gametype.integer == GT_CCTF ) {
+		if ( g_instagib.integer && OnSameTeam( targ, attacker ) ) {
+			knockback = 100;
+		}
 	}
 
 	// figure momentum add, even if the damage won't be taken
@@ -1238,7 +1244,11 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	if ( !(dflags & DAMAGE_NO_PROTECTION) ) {
 		if ( targ != attacker && OnSameRealTeam( targ, attacker ) ) {
 			if ( !g_friendlyFire.integer ) {
-				if ( g_gametype.integer != GT_PORTAL || attacker->inMinigame != 1 || ( !attacker->inMinigame ) == 1 ) {
+				if ( g_gametype.integer == GT_PORTAL && attacker->inMinigame == 1 ) {
+					if ( ( !attacker->inMinigame ) == 1 ) {
+						return;
+					}
+				} else {
 					return;
 				}
 			}
@@ -1266,11 +1276,12 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 	}
 
 	// Resistance rune
-	if ( ( g_gametype.integer == GT_CCTF || level.isLithium ) &&
-		client && client->ps.powerups[PW_RESISTANCE] > 0 ) {
-		if ( targ != attacker ) {
-			G_AddEvent( targ, EV_RES_CCTF, 0 );
-			damage = (int)( 0.67f * damage );
+	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
+		if ( client && client->ps.powerups[PW_RESISTANCE] > 0 ) {
+			if ( targ != attacker ) {
+				G_AddEvent( targ, EV_RES_CCTF, 0 );
+				damage = (int)( 0.67f * damage );
+			}
 		}
 	}
 
@@ -1359,7 +1370,7 @@ void G_Damage( gentity_t *targ, gentity_t *inflictor, gentity_t *attacker,
 		targ->client->lasthurt_mod = mod;
 	}
 
-	if ( targ->client && attacker && attacker != targ && attacker->client ) {
+	if ( targ->client && attacker && targ != attacker && attacker->client ) {
 		attacker->lastHurtTime = targ->s.number;
 	}
 

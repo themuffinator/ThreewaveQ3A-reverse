@@ -285,20 +285,21 @@ int G_PickRandomPortal( void ) {
 	int			i;
 	int			numValid = 0;
 	int			validPortals[65];
+	vmCvar_t	*cv;
 	char		cvarName[MAX_TOKEN_CHARS];
 	char		mapBuf[MAX_TOKEN_CHARS];
-	vmCvar_t	*cv;
+	int			pick;
 
 	for ( i = 1; i < 65; i++ ) {
 		if ( i < 10 ) {
-			Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap0%i", i );
+			Com_sprintf( cvarName, 1024, "p_portalMap0%i", i );
 		} else {
-			Com_sprintf( cvarName, sizeof( cvarName ), "p_portalMap%i", i );
+			Com_sprintf( cvarName, 1024, "p_portalMap%i", i );
 		}
 		cv = G_FindCvar( cvarName );
 		if ( G_PortalCvarHasValue( cv ) ) {
 			G_SplitString( cv->string, mapBuf, 0, ';' );
-			if ( strlen( mapBuf ) >= 1 && !level.portalDisabled[i] ) {
+			if ( strlen( mapBuf ) >= 1 && !portalDisabled[i] ) {
 				validPortals[numValid] = i;
 				numValid++;
 			}
@@ -309,8 +310,8 @@ int G_PickRandomPortal( void ) {
 		G_Error( "No portals have been defined.  The serveradmin MUST set at least one p_portalMap variable.  See ThreeWave documentation for more details." );
 	}
 
-	i = (int)( 100.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % numValid;
-	return validPortals[i];
+	pick = (int)( 100.0f * ( (float)( rand() & 0x7fff ) / 32767.0f ) ) % numValid;
+	return validPortals[pick];
 }
 
 void trigger_teleporter_touch (gentity_t *self, gentity_t *other, trace_t *trace ) {
@@ -333,14 +334,14 @@ void trigger_teleporter_touch (gentity_t *self, gentity_t *other, trace_t *trace
 		Weapon_HookFree( other->client->hook );
 	}
 
-	if ( g_gametype.integer == GT_PORTAL && self->target && !strcmp( self->target, "respawn" ) ) {
-		gentity_t *tent;
+	if ( g_gametype.integer == GT_PORTAL && !strcmp( self->target, "respawn" ) ) {
+		gentity_t *tent, *tent2;
 
 		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_IN );
 		tent->s.clientNum = other->s.clientNum;
 		ClientSpawn( other );
-		tent = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
-		tent->s.clientNum = other->s.clientNum;
+		tent2 = G_TempEntity( other->client->ps.origin, EV_PLAYER_TELEPORT_OUT );
+		tent2->s.clientNum = other->s.clientNum;
 		G_Sound( other, CHAN_AUTO, G_SoundIndex( "sound/items/medium_coin.wav" ) );
 		return;
 	}
@@ -440,21 +441,30 @@ void hurt_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 		dflags = 0;
 
 	if ( g_gametype.integer == GT_PORTAL && p_miniGame.integer == 2 ) {
-		int i;
-		int bestIdx = -1;
-		float bestDist = 99999999.0f;
 		gentity_t *bestDoor;
 
-		for ( i = MAX_CLIENTS; i < level.num_entities; i++ ) {
-			gentity_t *ent = &g_entities[i];
-			vec3_t center, playerPos;
+		{
+			gentity_t *ent;
+			int i;
 			float dist;
+			float bestDist;
+			int bestIdx;
 
-			if ( ent->moverState != MOVER_POS1 ) {
+			bestIdx = -1;
+			bestDist = 99999999.0f;
+
+			for ( i = MAX_CLIENTS; i < level.num_entities; i++ ) {
+				ent = &g_entities[i];
+
+				if ( ent->moverState == MOVER_POS1 ) {
+					continue;
+				}
 				if ( !strcmp( ent->classname, "func_door" ) ) {
-					VectorSubtract( ent->r.absmax, ent->r.absmin, center );
+					vec3_t center, playerPos;
+
+					VectorSubtract( ent->r.maxs, ent->r.mins, center );
 					VectorScale( center, 0.5f, center );
-					VectorAdd( center, ent->r.absmin, center );
+					VectorAdd( center, ent->r.mins, center );
 					center[2] = 0;
 
 					VectorCopy( other->r.currentOrigin, playerPos );
@@ -467,12 +477,12 @@ void hurt_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 					}
 				}
 			}
-		}
 
-		if ( bestIdx >= 0 ) {
-			bestDoor = &g_entities[bestIdx];
-		} else {
-			bestDoor = NULL;
+			if ( bestIdx >= 0 ) {
+				bestDoor = &g_entities[bestIdx];
+			} else {
+				bestDoor = NULL;
+			}
 		}
 		if ( bestDoor && bestDoor->activator ) {
 			G_Damage( other, self, bestDoor->activator, NULL, NULL, self->damage, dflags, MOD_LAVADOOM );
@@ -484,11 +494,10 @@ void hurt_touch( gentity_t *self, gentity_t *other, trace_t *trace ) {
 
 	if ( g_gametype.integer == GT_CCTF || level.isLithium ) {
 		if ( other->client &&
-			( other->client->ps.powerups[PW_REGEN_RUNE] > 0 || other->client->ps.powerups[PW_RESISTANCE] > 0 ) ) {
+			( other->client->ps.powerups[PW_REGEN_RUNE] > 0 || other->client->ps.powerups[PW_RESISTANCE] > 0 ) )
 			G_Damage( other, self, self, NULL, NULL, self->damage * 2, dflags, MOD_TRIGGER_HURT );
-			return;
-		}
-		G_Damage( other, self, self, NULL, NULL, self->damage, dflags, MOD_TRIGGER_HURT );
+		else
+			G_Damage( other, self, self, NULL, NULL, self->damage, dflags, MOD_TRIGGER_HURT );
 		return;
 	}
 
