@@ -3488,7 +3488,7 @@ static void CG_ScanForCrosshairEntity( void ) {
 	int					content;
 	portalInfo_t		*portal = NULL;
 	static portalInfo_t	*cachedPortal = NULL;
-	static int			cachedPortalTime = 0;
+	static int			cachedPortalTime;
 
 	VectorCopy( cg.refdef.vieworg, start );
 	VectorMA( start, 131072, cg.refdef.viewaxis[0], end );
@@ -3500,9 +3500,8 @@ static void CG_ScanForCrosshairEntity( void ) {
 		int entNum;
 		VectorMA( start, 500, cg.refdef.viewaxis[0], end );
 		entNum = CG_TracePortalTrigger( start, end );
-		if ( entNum > 0 ) {
+		if ( entNum > 0 )
 			portal = CG_FindPortal( entNum );
-		}
 		if ( !portal && cachedPortal ) {
 			if ( cg.time - cachedPortalTime < 1000 ) {
 				CG_DrawPortalInfo( cachedPortal );
@@ -4312,23 +4311,23 @@ static void CG_Draw2D( void ) {
 		vec4_t tint;
 
 		if ( contents & CONTENTS_WATER ) {
-			tint[0] = 0.0f;
-			tint[1] = 0.75f;
-			tint[2] = 0.75f;
+			tint[0] = colorCyan[0] * 0.75f;
+			tint[1] = colorCyan[1] * 0.75f;
+			tint[2] = colorCyan[2] * 0.75f;
 			tint[3] = 0.15f;
 			CG_FillRect( 0, 0, 640, 480, tint );
 		}
 		if ( contents & CONTENTS_SLIME ) {
-			tint[0] = 0.0f;
-			tint[1] = 0.75f;
-			tint[2] = 0.0f;
+			tint[0] = colorGreen[0] * 0.75f;
+			tint[1] = colorGreen[1] * 0.75f;
+			tint[2] = colorGreen[2] * 0.75f;
 			tint[3] = 0.35f;
 			CG_FillRect( 0, 0, 640, 480, tint );
 		}
 		if ( contents & CONTENTS_LAVA ) {
-			tint[0] = 0.75f;
-			tint[1] = 0.30f;
-			tint[2] = 0.0f;
+			tint[0] = colorOrange[0] * 0.75f;
+			tint[1] = colorOrange[1] * 0.75f;
+			tint[2] = colorOrange[2] * 0.75f;
 			tint[3] = 0.35f;
 			CG_FillRect( 0, 0, 640, 480, tint );
 		}

@@ -35,6 +35,44 @@ static	int			cg_numTriggerEntities;
 static	centity_t	*cg_triggerEntities[MAX_ENTITIES_IN_SNAPSHOT];
 
 /*
+================
+CG_TracePortalTrigger
+================
+*/
+int CG_TracePortalTrigger( vec3_t start, vec3_t end ) {
+	int				i;
+	centity_t		*cent;
+	trace_t			trace;
+	entityState_t	*ent;
+	clipHandle_t	cmodel;
+
+	for ( i = 0; i < cg_numTriggerEntities; i++ ) {
+		cent = cg_triggerEntities[i];
+		ent = &cent->currentState;
+
+		if ( ent->eType != ET_PORTAL_TRIGGER ) {
+			continue;
+		}
+		if ( !ent->generic1 ) {
+			continue;
+		}
+		if ( ent->solid != SOLID_BMODEL ) {
+			continue;
+		}
+		cmodel = trap_CM_InlineModel( ent->modelindex );
+		if ( !cmodel ) {
+			continue;
+		}
+		trap_CM_BoxTrace( &trace, start, end, vec3_origin, vec3_origin, cmodel, CONTENTS_TRIGGER | CONTENTS_SOLID );
+		if ( trace.fraction == 1.0f ) {
+			continue;
+		}
+		return ent->number;
+	}
+	return 0;
+}
+
+/*
 ====================
 CG_BuildSolidList
 
@@ -141,43 +179,6 @@ static void CG_ClipMoveToEntities ( const vec3_t start, const vec3_t mins, const
 			return;
 		}
 	}
-}
-
-/*
-================
-CG_TracePortalTrigger
-================
-*/
-int CG_TracePortalTrigger( vec3_t start, vec3_t end ) {
-	int				i;
-	trace_t			trace;
-	entityState_t	*ent;
-	clipHandle_t	cmodel;
-	centity_t		*cent;
-
-	for ( i = 0; i < cg_numTriggerEntities; i++ ) {
-		cent = cg_triggerEntities[i];
-		ent = &cent->currentState;
-
-		if ( ent->eType != ET_PORTAL_TRIGGER ) {
-			continue;
-		}
-		if ( !ent->generic1 ) {
-			continue;
-		}
-		if ( ent->solid != SOLID_BMODEL ) {
-			continue;
-		}
-		cmodel = trap_CM_InlineModel( ent->modelindex );
-		if ( !cmodel ) {
-			continue;
-		}
-		trap_CM_BoxTrace( &trace, start, end, vec3_origin, vec3_origin, cmodel, CONTENTS_TRIGGER | CONTENTS_SOLID );
-		if ( trace.fraction != 1.0f ) {
-			return ent->number;
-		}
-	}
-	return 0;
 }
 
 /*
@@ -341,7 +342,7 @@ static void CG_TouchItem( centity_t *cent ) {
 	if ( cgs.gametype == GT_CTFS ) {
 		if ( ( cg.ctfsRound % 2 ) == 0 ) {
 			if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
-				!Q_stricmp( item->classname, "team_CTF_neutralflag" ) ) {
+				!strcmp( item->classname, "team_CTF_neutralflag" ) ) {
 				return;
 			}
 			if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
@@ -350,7 +351,7 @@ static void CG_TouchItem( centity_t *cent ) {
 			}
 		} else {
 			if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_BLUE &&
-				!Q_stricmp( item->classname, "team_CTF_neutralflag" ) ) {
+				!strcmp( item->classname, "team_CTF_neutralflag" ) ) {
 				return;
 			}
 			if ( cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_RED &&
@@ -412,9 +413,8 @@ static void CG_TouchTriggerPrediction( void ) {
 
 	spectator = ( cg.predictedPlayerState.pm_type == PM_SPECTATOR );
 
-	if ( cg.predictedPlayerState.pm_type != PM_NORMAL &&
-		 cg.predictedPlayerState.pm_type != PM_FREEZE_WEAPONS &&
-		 !spectator ) {
+	if ( cg.predictedPlayerState.pm_type == PM_FREEZE_WEAPONS ) {
+	} else if ( cg.predictedPlayerState.pm_type != PM_NORMAL && !spectator ) {
 		return;
 	}
 
@@ -450,8 +450,10 @@ static void CG_TouchTriggerPrediction( void ) {
 				continue;
 			}
 			BG_TouchJumpPad( &cg.predictedPlayerState, ent );
-		} else if ( ent->eType == ET_PORTAL_TRIGGER && ent->generic1 ) {
-			cg.hyperspace = qtrue;
+		} else if ( ent->eType == ET_PORTAL_TRIGGER ) {
+			if ( ent->generic1 ) {
+				cg.hyperspace = qtrue;
+			}
 		}
 	}
 
