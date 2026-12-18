@@ -58,17 +58,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 static qboolean localClient; // true if local client has been displayed
 
-/*
-=================
-CG_DrawCornerFrames
-=================
-*/
-static void CG_DrawCornerFrames( int x, int y, int w, int h ) {
-	CG_DrawPic( (float)( x - 3 ), (float)( y - 3 ), 32.0f, 32.0f, cgs.media.motdShaders[0] );
-	CG_DrawPic( (float)( x + w - 29 ), (float)( y - 3 ), 32.0f, 32.0f, cgs.media.motdShaders[1] );
-	CG_DrawPic( (float)( x - 3 ), (float)( y + h - 29 ), 32.0f, 32.0f, cgs.media.motdShaders[2] );
-	CG_DrawPic( (float)( x + w - 29 ), (float)( y + h - 29 ), 32.0f, 32.0f, cgs.media.motdShaders[3] );
-}
+#define CG_DrawCornerFrames( x, y, w, h ) do { \
+	CG_DrawPic( (float)( (x) - 3 ), (float)( (y) - 3 ), 32.0f, 32.0f, cgs.media.motdShaders[0] ); \
+	CG_DrawPic( (float)( (x) + (w) - 29 ), (float)( (y) - 3 ), 32.0f, 32.0f, cgs.media.motdShaders[1] ); \
+	CG_DrawPic( (float)( (x) - 3 ), (float)( (y) + (h) - 29 ), 32.0f, 32.0f, cgs.media.motdShaders[2] ); \
+	CG_DrawPic( (float)( (x) + (w) - 29 ), (float)( (y) + (h) - 29 ), 32.0f, 32.0f, cgs.media.motdShaders[3] ); \
+} while ( 0 )
 
 /*
 =================
@@ -1011,8 +1006,10 @@ qboolean CG_DrawScoreboard( void ) {
 		CG_TeamScoreboardNew();
 
 		// Corner frames for Red and Blue panels
-		CG_DrawCornerFrames( 5, y, w, h );
-		CG_DrawCornerFrames( 325, y, w, h );
+		x = 5;
+		CG_DrawCornerFrames( x, y, w, h );
+		x = 325;
+		CG_DrawCornerFrames( x, y, w, h );
 
 		if ( cgs.matchMode != 1 && cgs.matchMode != 2 ) {
 			CG_DrawStatsTable();

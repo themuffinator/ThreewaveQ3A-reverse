@@ -1510,6 +1510,9 @@ void CG_DrawBigString( int x, int y, const char *s, float alpha );
 void CG_DrawBigStringColor( int x, int y, const char *s, vec4_t color );
 void CG_DrawSmallString( int x, int y, const char *s, float alpha );
 void CG_DrawSmallStringColor( int x, int y, const char *s, vec4_t color );
+void CG_DrawSizedString( int x, int y, const char *s, int charSize, vec4_t color );
+void CG_DrawString( int x, int y, const char *s, int charWidth, int charHeight, vec4_t color );
+void CG_DrawTinyString( int x, int y, const char *s, vec4_t color );
 
 int CG_DrawStrlen( const char *str );
 
@@ -1757,9 +1760,6 @@ void CG_DrawRadioMenu( int page );
 void CG_RadioMenuToggle( void );
 void CG_DrawFieldSize( int x, int y, int width, int value, int charWidth, int charHeight );
 void CG_DrawCoachHead( float x, float y, float w, float h, int scoreIndex, vec3_t headAngles );
-void CG_DrawSizedString( int x, int y, const char *s, int charSize, vec4_t color );
-void CG_DrawString( int x, int y, const char *s, int charWidth, int charHeight, vec4_t color );
-void CG_DrawTinyString( int x, int y, const char *s, vec4_t color );
 qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName );
 char *CG_BuildDemoName( void );
 qboolean CG_IsDigit( char c );

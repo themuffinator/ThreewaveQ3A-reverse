@@ -548,13 +548,7 @@ extern	vec4_t		colorTeamRed;
 #define COLOR_CYAN		'5'
 #define COLOR_MAGENTA	'6'
 #define COLOR_WHITE		'7'
-#ifdef UI
 #define ColorIndex(c)	( ( (c) - '0' ) & 7 )
-#else
-#define ColorIndex(c)	Q_ColorIndex( c )
-#endif
-
-int Q_ColorIndex( char c );
 
 #define S_COLOR_BLACK	"^0"
 #define S_COLOR_RED		"^1"

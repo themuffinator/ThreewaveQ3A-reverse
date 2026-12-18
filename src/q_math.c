@@ -65,19 +65,6 @@ vec4_t	g_color_table[16] =
 	{0.55f, 0.55f, 0.55f, 1.0f},
 	};
 
-int Q_ColorIndex( char c ) {
-	if ( c >= '0' && c <= '9' ) {
-		return c - '0';
-	}
-	if ( c >= 'a' && c <= 'f' ) {
-		return 10 + ( c - 'a' );
-	}
-	if ( c >= 'A' && c <= 'F' ) {
-		return 10 + ( c - 'A' );
-	}
-	return 7;
-}
-
 
 vec3_t	bytedirs[NUMVERTEXNORMALS] =
 {

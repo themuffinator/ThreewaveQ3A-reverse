@@ -1210,24 +1210,57 @@ static void CG_DrawThreewaveStatusBar( void ) {
 
 	// CCTF / Lithium active rune icon at (195, 445)
 	if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
-		static const int runePw[6] = { PW_STRENGTH, PW_HASTE_RUNE, PW_RESISTANCE, PW_REGEN_RUNE, PW_VAMPIRE, PW_GRAPPLE_RUNE };
-		int r;
-
 		origin[0] = 90;
 		origin[1] = 0;
 		origin[2] = -10;
 		angles[YAW] = ( cg.time & 2047 ) * 360 / 2048.0f;
 
-		for ( r = 0; r < 6; r++ ) {
-			if ( ps->powerups[runePw[r]] > 0 ) {
-				gitem_t *runeItem = BG_FindItemForPowerup( runePw[r] );
-				if ( runeItem ) {
-					int itemIdx = runeItem - bg_itemlist;
-					CG_Draw3DModel( 195, 445, 43, 43, cg_items[itemIdx].models[0], 0, origin, angles, -1 );
-					if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
-						CG_DrawPic( 195, 445, 35, 35, cg_items[itemIdx].icon );
-					}
-				}
+		if ( ps->powerups[PW_STRENGTH] > 0 ) {
+			qhandle_t h = cg_items[37].models[0];
+			CG_Draw3DModel( 195, 445, 43, 43, h, 0, origin, angles, -1 );
+			if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
+				h = cg_items[37].icon;
+				CG_DrawPic( 195, 445, 35, 35, h );
+			}
+		}
+		if ( ps->powerups[PW_HASTE_RUNE] > 0 ) {
+			qhandle_t h = cg_items[39].models[0];
+			CG_Draw3DModel( 195, 445, 43, 43, h, 0, origin, angles, -1 );
+			if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
+				h = cg_items[39].icon;
+				CG_DrawPic( 195, 445, 35, 35, h );
+			}
+		}
+		if ( ps->powerups[PW_RESISTANCE] > 0 ) {
+			qhandle_t h = cg_items[38].models[0];
+			CG_Draw3DModel( 195, 445, 43, 43, h, 0, origin, angles, -1 );
+			if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
+				h = cg_items[38].icon;
+				CG_DrawPic( 195, 445, 35, 35, h );
+			}
+		}
+		if ( ps->powerups[PW_REGEN_RUNE] > 0 ) {
+			qhandle_t h = cg_items[40].models[0];
+			CG_Draw3DModel( 195, 445, 43, 43, h, 0, origin, angles, -1 );
+			if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
+				h = cg_items[40].icon;
+				CG_DrawPic( 195, 445, 35, 35, h );
+			}
+		}
+		if ( ps->powerups[PW_VAMPIRE] > 0 ) {
+			qhandle_t h = cg_items[41].models[0];
+			CG_Draw3DModel( 195, 445, 43, 43, h, 0, origin, angles, -1 );
+			if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
+				h = cg_items[41].icon;
+				CG_DrawPic( 195, 445, 35, 35, h );
+			}
+		}
+		if ( ps->powerups[PW_GRAPPLE_RUNE] > 0 ) {
+			qhandle_t h = cg_items[42].models[0];
+			CG_Draw3DModel( 195, 445, 43, 43, h, 0, origin, angles, -1 );
+			if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
+				h = cg_items[42].icon;
+				CG_DrawPic( 195, 445, 35, 35, h );
 			}
 		}
 	}
@@ -1356,14 +1389,17 @@ static void CG_DrawThreewaveStatusBar( void ) {
 		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_BLUE ) {
 			CG_DrawPic( 599, 440, 40, 40, cgs.media.teamSelectShader );
 		}
-		trap_R_SetColor( colorLtBlue );
 		if ( ( cg.ctfsRound % 2 ) == 0 ) {
+			trap_R_SetColor( colorLtBlue );
 			CG_DrawPic( 599, 440, 40, 40, cgs.media.fistBlueShader );
+			trap_R_SetColor( NULL );
+			CG_DrawBigString( 603, 462, s, 1.0f );
 		} else {
+			trap_R_SetColor( colorLtBlue );
 			CG_DrawPic( 599, 440, 40, 40, cgs.media.teamBlueFlagShader );
+			trap_R_SetColor( NULL );
+			CG_DrawBigString( 603, 462, s, 1.0f );
 		}
-		trap_R_SetColor( NULL );
-		CG_DrawBigString( 603, 462, s, 1.0f );
 
 		// Red score box
 		s = va( "%2i", cgs.scores1 );
@@ -1377,15 +1413,19 @@ static void CG_DrawThreewaveStatusBar( void ) {
 		if ( cg.snap->ps.persistant[PERS_TEAM] == TEAM_RED ) {
 			CG_DrawPic( 560, 440, 40, 40, cgs.media.teamSelectShader );
 		}
-		trap_R_SetColor( colorLtRed );
 		if ( ( cg.ctfsRound % 2 ) == 1 ) {
+			trap_R_SetColor( colorLtRed );
 			CG_DrawPic( 560, 440, 40, 40, cgs.media.fistRedShader );
+			trap_R_SetColor( NULL );
+			CG_DrawBigString( 564, 462, s, 1.0f );
+			return;
 		} else {
+			trap_R_SetColor( colorLtRed );
 			CG_DrawPic( 560, 440, 40, 40, cgs.media.teamRedFlagShader );
+			trap_R_SetColor( NULL );
+			CG_DrawBigString( 564, 462, s, 1.0f );
+			return;
 		}
-		trap_R_SetColor( NULL );
-		CG_DrawBigString( 564, 462, s, 1.0f );
-		return;
 	}
 
 	// Non-CTFS limit display
@@ -1561,15 +1601,17 @@ static float CG_DrawSnapshot( float y ) {
 
 	s = va( "time:%i snap:%i cmd:%i", cg.snap->serverTime,
 		cg.latestSnapshotNum, cgs.serverCommandSequence );
+	w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH;
+
 	if ( cg_threewaveStatusBar.integer ) {
 		w = CG_DrawStrlen( s ) * SMALLCHAR_WIDTH;
 		CG_DrawSmallString( 635 - w, y + 2, s, 1.0F );
+		return y + BIGCHAR_HEIGHT + 4;
 	} else {
 		w = CG_DrawStrlen( s ) * BIGCHAR_WIDTH;
 		CG_DrawBigString( 635 - w, y + 2, s, 1.0F );
+		return y + BIGCHAR_HEIGHT + 4;
 	}
-
-	return y + BIGCHAR_HEIGHT + 4;
 }
 
 /*
@@ -3533,33 +3575,23 @@ static void CG_DrawCrosshairNames( void ) {
 		cgs.clientinfo[cg.snap->ps.clientNum].team == cgs.clientinfo[cg.crosshairClientNum].team &&
 		cg_drawTeamHealth.integer ) {
 		int health = cgs.clientinfo[cg.crosshairClientNum].health;
-		int armor = cgs.clientinfo[cg.crosshairClientNum].armor;
 
 		if ( health > 0 ) {
-			int colOffset;
-			if ( health < 10 ) {
-				colOffset = 5;
-			} else if ( health < 100 ) {
-				colOffset = 6;
-			} else {
-				colOffset = 7;
-			}
+			int colOffset = ( health < 10 ) ? 5 : ( ( health < 100 ) ? 6 : 7 );
 
-			name = va( "  %d    %d", health, armor );
+			name = va( "  %d    %d", health, cgs.clientinfo[cg.crosshairClientNum].armor );
 			w = CG_DrawStrlen( name ) * SMALLCHAR_WIDTH;
-			CG_DrawSmallString( (int)( 320 - w / 2 ), 190, name, color[3] * 0.5f );
+			CG_DrawSmallString( 320 - w / 2, 190, name, color[3] * 0.5f );
 			CG_DrawPic( 320 - w / 2, 190, 16, 16, cgs.clientinfo[cg.crosshairClientNum].modelIcon );
 
-			if ( armor > 0 ) {
-				qhandle_t armorIcon;
+			if ( cgs.clientinfo[cg.crosshairClientNum].armor > 0 ) {
 				if ( cgs.clientinfo[cg.crosshairClientNum].armorType == ARMOR_YELLOW ) {
-					armorIcon = cgs.media.armorIcon;
+					CG_DrawPic( 320 - w / 2 + ( colOffset << 3 ), 190, 16, 16, cgs.media.armorIcon );
 				} else if ( cgs.clientinfo[cg.crosshairClientNum].armorType == ARMOR_RED ) {
-					armorIcon = cgs.media.redArmorIcon;
+					CG_DrawPic( 320 - w / 2 + ( colOffset << 3 ), 190, 16, 16, cgs.media.redArmorIcon );
 				} else {
-					armorIcon = cgs.media.greenArmorIcon;
+					CG_DrawPic( 320 - w / 2 + ( colOffset << 3 ), 190, 16, 16, cgs.media.greenArmorIcon );
 				}
-				CG_DrawPic( 320 - w / 2 + (float)( colOffset << 3 ), 190, 16, 16, armorIcon );
 			}
 		}
 	}

@@ -153,6 +153,34 @@ void CG_DrawChar( int x, int y, int width, int height, int ch ) {
 
 /*
 ==================
+CG_ColorIndex
+==================
+*/
+static int CG_ColorIndex( char c ) {
+	c = tolower( c );
+	switch ( c ) {
+	case '0': return 0;
+	case '1': return 1;
+	case '2': return 2;
+	case '3': return 3;
+	case '4': return 4;
+	case '5': return 5;
+	case '6': return 6;
+	case '7': return 7;
+	case '8': return 8;
+	case '9': return 9;
+	case 'a': return 10;
+	case 'b': return 11;
+	case 'c': return 12;
+	case 'd': return 13;
+	case 'e': return 14;
+	case 'f': return 15;
+	default: return 7;
+	}
+}
+
+/*
+==================
 CG_DrawStringExt
 
 Draws a multi-colored string with a drop shadow, optionally forcing
@@ -199,7 +227,7 @@ void CG_DrawStringExt( int x, int y, const char *string, const float *setColor,
 	while ( *s && cnt < maxChars) {
 		if ( Q_IsColorString( s ) ) {
 			if ( !forceColor ) {
-				memcpy( color, g_color_table[ColorIndex(*(s+1))], sizeof( color ) );
+				memcpy( color, g_color_table[CG_ColorIndex(*(s+1))], sizeof( color ) );
 				color[3] = setColor[3];
 				trap_R_SetColor( color );
 			}
@@ -262,7 +290,7 @@ int CG_DrawStrlen( const char *str ) {
 	int count = 0;
 
 	while ( *s ) {
-		if ( Q_IsColorString( s ) ) {
+		if ( *s == Q_COLOR_ESCAPE ) {
 			s += 2;
 		} else {
 			count++;
@@ -608,7 +636,7 @@ UI_DrawBannerString
 static void UI_DrawBannerString2( int x, int y, const char* str, vec4_t color )
 {
 	const char* s;
-	unsigned char	ch; // bk001204 : array subscript
+	char	ch;
 	float	ax;
 	float	ay;
 	float	aw;
@@ -718,7 +746,7 @@ int UI_ProportionalStringWidth( const char* str ) {
 static void UI_DrawProportionalString2( int x, int y, const char* str, vec4_t color, float sizeScale, qhandle_t charset )
 {
 	const char* s;
-	unsigned char	ch; // bk001204 - unsigned
+	char	ch;
 	float	ax;
 	float	ay;
 	float	aw;
@@ -732,7 +760,7 @@ static void UI_DrawProportionalString2( int x, int y, const char* str, vec4_t co
 	trap_R_SetColor( color );
 	
 	ax = x * cgs.screenXScale + cgs.screenXBias;
-	ay = y * cgs.screenXScale;
+	ay = y * cgs.screenYScale;
 
 	s = str;
 	while ( *s )
