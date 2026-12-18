@@ -312,6 +312,8 @@ static qhandle_t CG_RegisterSkin( const char *name ) {
 	return h;
 }
 
+static qboolean CG_AllowPromodeSkins( void );
+
 /*
 ==========================
 CG_RegisterClientSkin
@@ -319,15 +321,16 @@ CG_RegisterClientSkin
 */
 static qboolean	CG_RegisterClientSkin( clientInfo_t *ci, const char *teamName, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName ) {
 	char filename[MAX_QPATH];
+	qhandle_t (*RegisterSkin)( const char *name ) = CG_RegisterSkin;
 
 	Com_sprintf( filename, sizeof( filename ), "models/players/%s/%slower_%s.skin", modelName, teamName, skinName );
-	ci->legsSkin = CG_RegisterSkin( filename );
+	ci->legsSkin = RegisterSkin( filename );
 	if (!ci->legsSkin) {
 		Com_Printf( "Leg skin load failure: %s\n", filename );
 	}
 
 	Com_sprintf( filename, sizeof( filename ), "models/players/%s/%supper_%s.skin", modelName, teamName, skinName );
-	ci->torsoSkin = CG_RegisterSkin( filename );
+	ci->torsoSkin = RegisterSkin( filename );
 	if (!ci->torsoSkin) {
 		Com_Printf( "Torso skin load failure: %s\n", filename );
 	}
@@ -337,10 +340,10 @@ static qboolean	CG_RegisterClientSkin( clientInfo_t *ci, const char *teamName, c
 	} else {
 		Com_sprintf( filename, sizeof( filename ), "models/players/%s/%shead_%s.skin", headModelName, teamName, headSkinName );
 	}
-	ci->headSkin = CG_RegisterSkin( filename );
+	ci->headSkin = RegisterSkin( filename );
 	if ( !ci->headSkin && headModelName[0] != '*' ) {
 		Com_sprintf( filename, sizeof( filename ), "models/players/heads/%s/head_%s.skin", headModelName, headSkinName );
-		ci->headSkin = CG_RegisterSkin( filename );
+		ci->headSkin = RegisterSkin( filename );
 	}
 	if (!ci->headSkin) {
 		Com_Printf( "Head skin load failure: %s\n", filename );
@@ -359,9 +362,9 @@ CG_RegisterClientModelname
 ==========================
 */
 qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName ) {
-	char	filename[MAX_QPATH*2];
+	char	filename[MAX_QPATH];
 	const char		*headName;
-	char newTeamName[MAX_QPATH*2];
+	char newTeamName[MAX_QPATH];
 
 	if ( headModelName[0] == '\0' ) {
 		headName = modelName;
@@ -807,20 +810,29 @@ void CG_NewClientInfo( int clientNum ) {
 		char *skin;
 
 		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
-			if ( newInfo.team == cgs.clientinfo[cg.clientNum].team ||
-				( cgs.clientinfo[cg.clientNum].team == TEAM_SPECTATOR && newInfo.team == cgs.clientinfo[cg.clientNum].coachTeam ) ||
+			int myTeam = newInfo.team;
+
+			if ( myTeam == cgs.clientinfo[cg.clientNum].team ||
+				( cgs.clientinfo[cg.clientNum].team == TEAM_SPECTATOR && myTeam == cgs.clientinfo[cg.clientNum].coachTeam ) ||
 				clientNum == cg.clientNum ) {
 				trap_Cvar_VariableStringBuffer( "model", modelStr, sizeof( modelStr ) );
+				if ( ( skin = strchr( modelStr, '/' ) ) == NULL ) {
+					skin = "default";
+				} else {
+					*skin++ = 0;
+				}
+				Q_strncpyz( newInfo.skinName, "default", sizeof( newInfo.skinName ) );
+				Q_strncpyz( newInfo.modelName, modelStr, sizeof( newInfo.modelName ) );
 			} else {
 				trap_Cvar_VariableStringBuffer( "cg_enemymodel", modelStr, sizeof( modelStr ) );
+				if ( ( skin = strchr( modelStr, '/' ) ) == NULL ) {
+					skin = "default";
+				} else {
+					*skin++ = 0;
+				}
+				Q_strncpyz( newInfo.skinName, "default", sizeof( newInfo.skinName ) );
+				Q_strncpyz( newInfo.modelName, modelStr, sizeof( newInfo.modelName ) );
 			}
-			if ( ( skin = strchr( modelStr, '/' ) ) == NULL ) {
-				skin = "default";
-			} else {
-				*skin++ = 0;
-			}
-			Q_strncpyz( newInfo.skinName, "default", sizeof( newInfo.skinName ) );
-			Q_strncpyz( newInfo.modelName, modelStr, sizeof( newInfo.modelName ) );
 		} else {
 			if ( clientNum != cg.clientNum ) {
 				trap_Cvar_VariableStringBuffer( "cg_enemymodel", modelStr, sizeof( modelStr ) );
@@ -844,7 +856,7 @@ void CG_NewClientInfo( int clientNum ) {
 				Q_strncpyz( newInfo.skinName, slash + 1, sizeof( newInfo.skinName ) );
 			}
 		}
-		if ( cg_usepromodeskins.integer ) {
+		if ( cg_usepromodeskins.integer && CG_AllowPromodeSkins() ) {
 			Q_strncpyz( newInfo.skinName, "pm", sizeof( newInfo.skinName ) );
 		}
 	} else {
@@ -859,7 +871,7 @@ void CG_NewClientInfo( int clientNum ) {
 			// truncate modelName
 			*slash = 0;
 		}
-		if ( cg_usepromodeskins.integer ) {
+		if ( cg_usepromodeskins.integer && CG_AllowPromodeSkins() ) {
 			Q_strncpyz( newInfo.skinName, "pm", sizeof( newInfo.skinName ) );
 		}
 	}
@@ -873,20 +885,29 @@ void CG_NewClientInfo( int clientNum ) {
 		char *skin;
 
 		if ( cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
-			if ( newInfo.team == cgs.clientinfo[cg.clientNum].team ||
-				( cgs.clientinfo[cg.clientNum].team == TEAM_SPECTATOR && newInfo.team == TEAM_RED ) ||
+			int myTeam = newInfo.team;
+
+			if ( myTeam == cgs.clientinfo[cg.clientNum].team ||
+				( cgs.clientinfo[cg.clientNum].team == TEAM_SPECTATOR && myTeam == TEAM_RED ) ||
 				clientNum == cg.clientNum ) {
 				trap_Cvar_VariableStringBuffer( "headmodel", modelStr, sizeof( modelStr ) );
+				if ( ( skin = strchr( modelStr, '/' ) ) == NULL ) {
+					skin = "default";
+				} else {
+					*skin++ = 0;
+				}
+				Q_strncpyz( newInfo.headSkinName, "default", sizeof( newInfo.headSkinName ) );
+				Q_strncpyz( newInfo.headModelName, modelStr, sizeof( newInfo.headModelName ) );
 			} else {
 				trap_Cvar_VariableStringBuffer( "cg_enemyheadmodel", modelStr, sizeof( modelStr ) );
+				if ( ( skin = strchr( modelStr, '/' ) ) == NULL ) {
+					skin = "default";
+				} else {
+					*skin++ = 0;
+				}
+				Q_strncpyz( newInfo.headSkinName, "default", sizeof( newInfo.headSkinName ) );
+				Q_strncpyz( newInfo.headModelName, modelStr, sizeof( newInfo.headModelName ) );
 			}
-			if ( ( skin = strchr( modelStr, '/' ) ) == NULL ) {
-				skin = "default";
-			} else {
-				*skin++ = 0;
-			}
-			Q_strncpyz( newInfo.headSkinName, "default", sizeof( newInfo.headSkinName ) );
-			Q_strncpyz( newInfo.headModelName, modelStr, sizeof( newInfo.headModelName ) );
 		} else {
 			if ( clientNum != cg.clientNum ) {
 				trap_Cvar_VariableStringBuffer( "cg_enemyheadmodel", modelStr, sizeof( modelStr ) );
@@ -910,7 +931,7 @@ void CG_NewClientInfo( int clientNum ) {
 				Q_strncpyz( newInfo.headSkinName, slash + 1, sizeof( newInfo.headSkinName ) );
 			}
 		}
-		if ( cg_usepromodeskins.integer ) {
+		if ( cg_usepromodeskins.integer && CG_AllowPromodeSkins() ) {
 			Q_strncpyz( newInfo.headSkinName, "pm", sizeof( newInfo.headSkinName ) );
 		}
 	} else {
@@ -925,7 +946,7 @@ void CG_NewClientInfo( int clientNum ) {
 			// truncate modelName
 			*slash = 0;
 		}
-		if ( cg_usepromodeskins.integer ) {
+		if ( cg_usepromodeskins.integer && CG_AllowPromodeSkins() ) {
 			Q_strncpyz( newInfo.headSkinName, "pm", sizeof( newInfo.headSkinName ) );
 		}
 	}
@@ -984,6 +1005,15 @@ void CG_LoadDeferredPlayers( void ) {
 //			break;
 		}
 	}
+}
+
+/*
+======================
+CG_AllowPromodeSkins
+======================
+*/
+static qboolean CG_AllowPromodeSkins( void ) {
+	return qtrue;
 }
 
 /*
@@ -1662,7 +1692,6 @@ static void CG_PlayerFlag( centity_t *cent, qhandle_t hSkin, refEntity_t *torso 
 }
 
 
-#ifdef MISSIONPACK // bk001204
 /*
 ===============
 CG_PlayerTokens
@@ -1727,7 +1756,6 @@ static void CG_PlayerTokens( centity_t *cent, int renderfx ) {
 		VectorCopy(trail->positions[i], origin);
 	}
 }
-#endif
 
 
 /*
@@ -1738,9 +1766,9 @@ CG_PlayerPowerups
 static void CG_PlayerPowerups( centity_t *cent, refEntity_t *torso ) {
 	int		powerups;
 	clientInfo_t	*ci;
-	static int		redFlagTrailTime;
-	static int		blueFlagTrailTime;
-	static int		neutralFlagTrailTime;
+	static int redFlagTrailTime = 0;
+	static int blueFlagTrailTime = 0;
+	static int neutralFlagTrailTime = 0;
 
 	powerups = cent->currentState.powerups;
 	if ( !powerups ) {
@@ -1749,11 +1777,10 @@ static void CG_PlayerPowerups( centity_t *cent, refEntity_t *torso ) {
 
 	// quad gives a dlight
 	if ( powerups & ( 1 << PW_QUAD ) ) {
-		if ( cgs.clientinfo[ cent->currentState.clientNum ].team == TEAM_BLUE ) {
+		if ( cgs.clientinfo[ cent->currentState.clientNum ].team == TEAM_BLUE )
 			trap_R_AddLightToScene( cent->lerpOrigin, 200 + (rand()&31), 0.2f, 0.2f, 1 );
-		} else {
+		else
 			trap_R_AddLightToScene( cent->lerpOrigin, 200 + (rand()&31), 1, 0.2f, 0.2f );
-		}
 	}
 
 	if ( powerups & ( 1 << PW_SILLYQUAD ) ) {
@@ -1773,9 +1800,9 @@ static void CG_PlayerPowerups( centity_t *cent, refEntity_t *torso ) {
 		}
 		else {
 			CG_TrailItem( cent, cgs.media.redFlagModel );
-			if ( cg_flagtrails.integer &&
-				!( cg_flagtrails.integer == 2 && cent->currentState.number == cg.snap->ps.clientNum ) ) {
-				if ( cg.time - redFlagTrailTime > 100 ) {
+			if ( cg_flagtrails.integer ) {
+				if ( cg_flagtrails.integer == 2 && cent->currentState.number == cg.snap->ps.clientNum ) {
+				} else if ( cg.time - redFlagTrailTime > 100 ) {
 					redFlagTrailTime = cg.time + ( rand() % 100 );
 					CG_FlagTrail( cent->lerpOrigin, 1 );
 				}
@@ -1791,9 +1818,9 @@ static void CG_PlayerPowerups( centity_t *cent, refEntity_t *torso ) {
 		}
 		else {
 			CG_TrailItem( cent, cgs.media.blueFlagModel );
-			if ( cg_flagtrails.integer &&
-				!( cg_flagtrails.integer == 2 && cent->currentState.number == cg.snap->ps.clientNum ) ) {
-				if ( cg.time - blueFlagTrailTime > 100 ) {
+			if ( cg_flagtrails.integer ) {
+				if ( cg_flagtrails.integer == 2 && cent->currentState.number == cg.snap->ps.clientNum ) {
+				} else if ( cg.time - blueFlagTrailTime > 100 ) {
 					blueFlagTrailTime = cg.time + ( rand() % 100 );
 					CG_FlagTrail( cent->lerpOrigin, 2 );
 				}
@@ -1809,9 +1836,9 @@ static void CG_PlayerPowerups( centity_t *cent, refEntity_t *torso ) {
 		}
 		else {
 			CG_TrailItem( cent, cgs.media.whiteFlagModel );
-			if ( cg_flagtrails.integer &&
-				!( cg_flagtrails.integer == 2 && cent->currentState.number == cg.snap->ps.clientNum ) ) {
-				if ( cg.time - neutralFlagTrailTime > 100 ) {
+			if ( cg_flagtrails.integer ) {
+				if ( cg_flagtrails.integer == 2 && cent->currentState.number == cg.snap->ps.clientNum ) {
+				} else if ( cg.time - neutralFlagTrailTime > 100 ) {
 					neutralFlagTrailTime = cg.time + ( rand() % 100 );
 					CG_FlagTrail( cent->lerpOrigin, 0 );
 				}
@@ -1965,7 +1992,7 @@ static qboolean CG_PlayerShadow( centity_t *cent, float *shadowPlane ) {
 	trap_CM_BoxTrace( &trace, cent->lerpOrigin, end, mins, maxs, 0, MASK_PLAYERSOLID );
 
 	// no shadow if too high
-	if ( trace.fraction == 1.0 || trace.startsolid || trace.allsolid ) {
+	if ( trace.fraction == 1.0 ) {
 		return qfalse;
 	}
 
@@ -2213,6 +2240,70 @@ int CG_LightVerts( vec3_t normal, int numVerts, polyVert_t *verts )
 		verts[i].modulate[3] = 255;
 	}
 	return qtrue;
+}
+
+/*
+===============
+CG_PlayerVisible
+===============
+*/
+static qboolean CG_PlayerVisible( centity_t *cent ) {
+	int		i;
+	vec3_t	points[4];
+	vec3_t	perp;
+	trace_t	trace;
+	vec3_t	start;
+
+	if ( cgs.gametype == GT_PORTAL ) {
+		return qtrue;
+	}
+
+	if ( cgs.gametype >= GT_TEAM ) {
+		if ( cgs.clientinfo[cent->currentState.clientNum].team == cgs.clientinfo[cg.snap->ps.clientNum].team ) {
+			return qtrue;
+		}
+	}
+
+	if ( cg.snap->ps.clientNum == cent->currentState.clientNum ) {
+		return qtrue;
+	}
+
+	VectorCopy( cg.refdef.vieworg, start );
+
+	VectorCopy( cent->lerpOrigin, points[0] );
+	points[0][2] += 64;
+
+	VectorCopy( cent->lerpOrigin, points[1] );
+	points[1][2] -= 20;
+
+	VectorCopy( cent->lerpOrigin, points[2] );
+	perp[0] = cg.refdef.vieworg[1];
+	if ( ( cg.refdef.vieworg[0] >= 0 && cg.refdef.vieworg[1] < 0 ) ||
+		( cg.refdef.vieworg[1] >= 0 && cg.refdef.vieworg[0] < 0 ) ) {
+		perp[0] *= -1;
+	}
+	perp[1] = cg.refdef.vieworg[0];
+	if ( ( cg.refdef.vieworg[0] >= 0 && cg.refdef.vieworg[1] >= 0 ) ||
+		( cg.refdef.vieworg[1] < 0 && cg.refdef.vieworg[0] < 0 ) ) {
+		perp[1] *= -1;
+	}
+	perp[2] = cent->lerpOrigin[2];
+	VectorNormalize( perp );
+	VectorScale( perp, 25, perp );
+	VectorAdd( points[2], perp, points[2] );
+
+	VectorCopy( cent->lerpOrigin, points[3] );
+	VectorScale( perp, -1, perp );
+	VectorAdd( points[3], perp, points[3] );
+
+	for ( i = 0; i < 4; i++ ) {
+		CG_Trace( &trace, start, NULL, NULL, points[i], -1, CONTENTS_SOLID );
+		if ( trace.fraction == 1.0f ) {
+			return qtrue;
+		}
+	}
+
+	return qfalse;
 }
 
 /*
@@ -2646,76 +2737,61 @@ PROMODE / TEAM COLOR RESOLUTION
 =============================================================================
 */
 
-static float pmColors[16][4] = {
-	{ 0.01f, 0.01f, 0.01f, 1.0f },
-	{ 1.0f,  0.0f,  0.0f,  1.0f },
-	{ 0.0f,  1.0f,  0.0f,  1.0f },
-	{ 1.0f,  1.0f,  0.0f,  1.0f },
-	{ 0.0f,  0.0f,  1.0f,  1.0f },
-	{ 0.0f,  1.0f,  1.0f,  1.0f },
-	{ 1.0f,  0.0f,  1.0f,  1.0f },
-	{ 1.0f,  1.0f,  1.0f,  1.0f },
-	{ 0.15f, 0.15f, 0.15f, 1.0f },
-	{ 0.4f,  0.0f,  0.0f,  1.0f },
-	{ 0.1f,  0.4f,  0.05f, 1.0f },
-	{ 0.45f, 0.4f,  0.05f, 1.0f },
-	{ 0.0f,  0.1f,  0.4f,  1.0f },
-	{ 1.0f,  0.4f,  0.0f,  1.0f },
-	{ 0.5f,  0.13f, 0.63f, 1.0f },
-	{ 0.55f, 0.55f, 0.55f, 1.0f }
-};
-
-static float pmRedDefault[4]   = { 0.8f,  0.1f,  0.1f,  1.0f };
-static float pmRedNeg[4]       = { 0.88f, 0.0f,  0.0f,  1.0f };
-static float pmRedRail[4]      = { 1.0f,  0.4f,  0.0f,  1.0f };
-static float pmBlueDefault[4]  = { 0.1f,  0.3f,  0.8f,  1.0f };
-static float pmBlueNeg[4]      = { 0.0f,  0.47f, 0.75f, 1.0f };
-static float pmBlueRail[4]     = { 0.0f,  1.0f,  1.0f,  1.0f };
-static float pmWhite[4]        = { 1.0f,  1.0f,  1.0f,  1.0f };
-
 static int CG_CharToColorIndex( char c ) {
-	if ( c >= 'A' && c <= 'Z' ) {
-		c = c - 'A' + 'a';
+	c = tolower( c );
+	switch ( c ) {
+	case '0': return 0;
+	case '1': return 1;
+	case '2': return 2;
+	case '3': return 3;
+	case '4': return 4;
+	case '5': return 5;
+	case '6': return 6;
+	case '7': return 7;
+	case '8': return 8;
+	case '9': return 9;
+	case 'a': return 10;
+	case 'b': return 11;
+	case 'c': return 12;
+	case 'd': return 13;
+	case 'e': return 14;
+	case 'f': return 15;
+	default:  return 7;
 	}
-	if ( c >= '0' && c <= '9' ) {
-		return c - '0';
-	}
-	if ( c >= 'a' && c <= 'f' ) {
-		return 10 + ( c - 'a' );
-	}
-	return 7;
 }
 
 static float *CG_DefaultTeamColor( int part, int team ) {
 	if ( team == TEAM_RED ) {
 		if ( part == 4 ) {
-			return pmRedRail;
+			return colorOrange;
+		} else if ( part >= 0 ) {
+			return colorTeamRed;
+		} else {
+			return colorLtRed;
 		}
-		if ( part < 0 ) {
-			return pmRedNeg;
-		}
-		return pmRedDefault;
-	}
-	if ( team == TEAM_BLUE ) {
+	} else if ( team == TEAM_BLUE ) {
 		if ( part == 4 ) {
-			return pmBlueRail;
+			return colorCyan;
+		} else if ( part >= 0 ) {
+			return colorTeamBlue;
+		} else {
+			return colorLtBlue;
 		}
-		if ( part < 0 ) {
-			return pmBlueNeg;
-		}
-		return pmBlueDefault;
 	}
-	return pmWhite;
+	return colorWhite;
 }
 
 static float *CG_ColorFromPromodeString( int part, const char *s ) {
-	if ( part < 0 || part + 1 > (int)strlen( s ) ) {
-		return pmWhite;
+	char c;
+
+	if ( part + 1 > (int)strlen( s ) ) {
+		return g_color_table[7];
 	}
-	if ( ( part == 0 || part == 4 ) && s[part] == '0' ) {
-		return pmColors[8];
+	c = s[part];
+	if ( ( part == 0 || part == 4 ) && c == '0' ) {
+		return g_color_table[8];
 	}
-	return pmColors[ CG_CharToColorIndex( s[part] ) ];
+	return g_color_table[ CG_CharToColorIndex( c ) ];
 }
 
 float *CG_GetClientColor( int clientNum, int part ) {
@@ -2729,43 +2805,38 @@ float *CG_GetClientColor( int clientNum, int part ) {
 		me->coachTeam == TEAM_RED || me->coachTeam == TEAM_BLUE ) &&
 		cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
 		if ( ci->team == me->team || ci->team == me->coachTeam ) {
-			if ( cg_forceColors.integer || ci == me ) {
+			if ( cg_forceColors.integer || ci == me )
 				if ( strlen( color.string ) > 1 ) {
 					return CG_ColorFromPromodeString( part, color.string );
 				}
-			}
 			if ( !cg_forceColors.integer && strlen( ci->colors ) > 1 ) {
 				return CG_ColorFromPromodeString( part, ci->colors );
 			}
 			return CG_DefaultTeamColor( part, ci->team );
 		} else {
-			if ( strlen( cg_enemyColors.string ) > 1 ) {
+			if ( strlen( cg_enemyColors.string ) > 1 )
 				return CG_ColorFromPromodeString( part, cg_enemyColors.string );
-			}
 			return CG_DefaultTeamColor( part, ci->team );
 		}
 	}
 
 	if ( cgs.gametype < GT_TEAM || cgs.gametype == GT_PORTAL ) {
 		if ( clientNum == cg.clientNum ) {
-			if ( strlen( color.string ) > 1 ) {
+			if ( strlen( color.string ) > 1 )
 				return CG_ColorFromPromodeString( part, color.string );
-			} else {
+			else
 				return CG_DefaultTeamColor( part, TEAM_RED );
-			}
 		} else {
-			if ( strlen( cg_enemyColors.string ) > 1 ) {
+			if ( strlen( cg_enemyColors.string ) > 1 )
 				return CG_ColorFromPromodeString( part, cg_enemyColors.string );
-			} else {
+			else
 				return CG_DefaultTeamColor( part, TEAM_BLUE );
-			}
 		}
 	}
 
-	if ( ci->team == TEAM_RED ) {
+	if ( ci->team == TEAM_RED )
 		return CG_DefaultTeamColor( part, TEAM_RED );
-	} else if ( ci->team == TEAM_BLUE ) {
+	else if ( ci->team == TEAM_BLUE )
 		return CG_DefaultTeamColor( part, TEAM_BLUE );
-	}
-	return pmWhite;
+	return colorWhite;
 }

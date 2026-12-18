@@ -240,12 +240,10 @@ void CG_Draw3DModel( float x, float y, float w, float h, qhandle_t model, qhandl
 
 	if ( clientNum != -1 ) {
 		float *c = CG_GetClientColor( clientNum, 1 );
-		if ( c ) {
-			ent.shaderRGBA[0] = (byte)( 255.0f * c[0] );
-			ent.shaderRGBA[1] = (byte)( 255.0f * c[1] );
-			ent.shaderRGBA[2] = (byte)( 255.0f * c[2] );
-			ent.shaderRGBA[3] = (byte)( 255.0f * c[3] );
-		}
+		ent.shaderRGBA[0] = (byte)( 255.0f * c[0] );
+		ent.shaderRGBA[1] = (byte)( 255.0f * c[1] );
+		ent.shaderRGBA[2] = (byte)( 255.0f * c[2] );
+		ent.shaderRGBA[3] = (byte)( 255.0f * c[3] );
 	}
 
 	trap_R_ClearScene();
