@@ -1,0 +1,11 @@
+Syscall targets only in Q3A (target	name	calls_q3a):
+-57	trap_R_ModelBounds	2
+-56	trap_R_RegisterFont	1
+
+Syscall targets only in Threewave (target	name	calls_tw):
+-82	trap_VerifyCDKey	2
+-67	trap_LAN_GetServerAddressString	2
+-66	trap_LAN_GetServerCount	6
+-64	trap_S_StartBackgroundTrack	1
+-16	trap_FS_Write	1
+-9	trap_Cvar_Create	1

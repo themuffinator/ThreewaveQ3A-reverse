@@ -1,0 +1,1732 @@
+[
+  {
+    "data_offset": 24,
+    "vmcvar_ptr": 107388,
+    "name": "sv_cheats",
+    "default": "",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 52,
+    "vmcvar_ptr": 0,
+    "name": "gamename",
+    "default": "threewave",
+    "flags": 68,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 80,
+    "vmcvar_ptr": 0,
+    "name": "gamedate",
+    "default": "Mar 30 2004",
+    "flags": 64,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 108,
+    "vmcvar_ptr": 106572,
+    "name": "g_restarted",
+    "default": "0",
+    "flags": 64,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 136,
+    "vmcvar_ptr": 0,
+    "name": "sv_mapname",
+    "default": "",
+    "flags": 68,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 164,
+    "vmcvar_ptr": 107932,
+    "name": "g_gametype",
+    "default": "0",
+    "flags": 38,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 192,
+    "vmcvar_ptr": 107116,
+    "name": "sv_maxclients",
+    "default": "8",
+    "flags": 37,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 220,
+    "vmcvar_ptr": 106844,
+    "name": "g_maxGameClients",
+    "default": "0",
+    "flags": 37,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 248,
+    "vmcvar_ptr": 106300,
+    "name": "dmflags",
+    "default": "0",
+    "flags": 5,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 276,
+    "vmcvar_ptr": 106028,
+    "name": "fraglimit",
+    "default": "20",
+    "flags": 1029,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 304,
+    "vmcvar_ptr": 105756,
+    "name": "timelimit",
+    "default": "0",
+    "flags": 1029,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 332,
+    "vmcvar_ptr": 105484,
+    "name": "capturelimit",
+    "default": "8",
+    "flags": 1029,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 360,
+    "vmcvar_ptr": 101404,
+    "name": "g_synchronousClients",
+    "default": "0",
+    "flags": 8,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 388,
+    "vmcvar_ptr": 105212,
+    "name": "g_friendlyFire",
+    "default": "0",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 416,
+    "vmcvar_ptr": 99772,
+    "name": "g_teamAutoJoin",
+    "default": "0",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 444,
+    "vmcvar_ptr": 99500,
+    "name": "g_teamForceBalance",
+    "default": "0",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 472,
+    "vmcvar_ptr": 100860,
+    "name": "g_warmup",
+    "default": "20",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 500,
+    "vmcvar_ptr": 100588,
+    "name": "g_doWarmup",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 528,
+    "vmcvar_ptr": 64956,
+    "name": "g_log",
+    "default": "games.log",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 556,
+    "vmcvar_ptr": 64684,
+    "name": "g_logSync",
+    "default": "0",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 584,
+    "vmcvar_ptr": 104940,
+    "name": "g_password",
+    "default": "",
+    "flags": 2,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 612,
+    "vmcvar_ptr": 99228,
+    "name": "g_banIPs",
+    "default": "",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 640,
+    "vmcvar_ptr": 98956,
+    "name": "g_filterBan",
+    "default": "1",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 668,
+    "vmcvar_ptr": 104668,
+    "name": "g_needpass",
+    "default": "0",
+    "flags": 68,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 696,
+    "vmcvar_ptr": 107660,
+    "name": "dedicated",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 724,
+    "vmcvar_ptr": 104124,
+    "name": "g_speed",
+    "default": "320",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 752,
+    "vmcvar_ptr": 104396,
+    "name": "g_gravity",
+    "default": "800",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 780,
+    "vmcvar_ptr": 103852,
+    "name": "g_knockback",
+    "default": "1000",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 808,
+    "vmcvar_ptr": 103580,
+    "name": "g_quadfactor",
+    "default": "3",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 836,
+    "vmcvar_ptr": 101948,
+    "name": "g_weaponrespawn",
+    "default": "5",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 864,
+    "vmcvar_ptr": 101676,
+    "name": "g_weaponTeamRespawn",
+    "default": "30",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 892,
+    "vmcvar_ptr": 103308,
+    "name": "g_forcerespawn",
+    "default": "20",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 920,
+    "vmcvar_ptr": 103036,
+    "name": "g_inactivity",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 948,
+    "vmcvar_ptr": 102764,
+    "name": "g_debugMove",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 976,
+    "vmcvar_ptr": 102220,
+    "name": "g_debugDamage",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1004,
+    "vmcvar_ptr": 102492,
+    "name": "g_debugAlloc",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1032,
+    "vmcvar_ptr": 101132,
+    "name": "g_motd",
+    "default": "",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1060,
+    "vmcvar_ptr": 100316,
+    "name": "com_blood",
+    "default": "1",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1088,
+    "vmcvar_ptr": 64412,
+    "name": "g_podiumDist",
+    "default": "80",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1116,
+    "vmcvar_ptr": 64140,
+    "name": "g_podiumDrop",
+    "default": "70",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1144,
+    "vmcvar_ptr": 100044,
+    "name": "g_allowVote",
+    "default": "1",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1172,
+    "vmcvar_ptr": 63868,
+    "name": "g_listEntity",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1200,
+    "vmcvar_ptr": 97596,
+    "name": "p_portalMap01",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1228,
+    "vmcvar_ptr": 97324,
+    "name": "p_portalMap02",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1256,
+    "vmcvar_ptr": 97052,
+    "name": "p_portalMap03",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1284,
+    "vmcvar_ptr": 96780,
+    "name": "p_portalMap04",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1312,
+    "vmcvar_ptr": 96508,
+    "name": "p_portalMap05",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1340,
+    "vmcvar_ptr": 96236,
+    "name": "p_portalMap06",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1368,
+    "vmcvar_ptr": 95964,
+    "name": "p_portalMap07",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1396,
+    "vmcvar_ptr": 95692,
+    "name": "p_portalMap08",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1424,
+    "vmcvar_ptr": 95420,
+    "name": "p_portalMap09",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1452,
+    "vmcvar_ptr": 95148,
+    "name": "p_portalMap10",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1480,
+    "vmcvar_ptr": 94876,
+    "name": "p_portalMap11",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1508,
+    "vmcvar_ptr": 94604,
+    "name": "p_portalMap12",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1536,
+    "vmcvar_ptr": 94332,
+    "name": "p_portalMap13",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1564,
+    "vmcvar_ptr": 94060,
+    "name": "p_portalMap14",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1592,
+    "vmcvar_ptr": 93788,
+    "name": "p_portalMap15",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1620,
+    "vmcvar_ptr": 93516,
+    "name": "p_portalMap16",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1648,
+    "vmcvar_ptr": 93244,
+    "name": "p_portalMap17",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1676,
+    "vmcvar_ptr": 92972,
+    "name": "p_portalMap18",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1704,
+    "vmcvar_ptr": 92700,
+    "name": "p_portalMap19",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1732,
+    "vmcvar_ptr": 92428,
+    "name": "p_portalMap20",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1760,
+    "vmcvar_ptr": 92156,
+    "name": "p_portalMap21",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1788,
+    "vmcvar_ptr": 91884,
+    "name": "p_portalMap22",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1816,
+    "vmcvar_ptr": 91612,
+    "name": "p_portalMap23",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1844,
+    "vmcvar_ptr": 91340,
+    "name": "p_portalMap24",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1872,
+    "vmcvar_ptr": 91068,
+    "name": "p_portalMap25",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1900,
+    "vmcvar_ptr": 90796,
+    "name": "p_portalMap26",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1928,
+    "vmcvar_ptr": 90524,
+    "name": "p_portalMap27",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1956,
+    "vmcvar_ptr": 90252,
+    "name": "p_portalMap28",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 1984,
+    "vmcvar_ptr": 89980,
+    "name": "p_portalMap29",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2012,
+    "vmcvar_ptr": 89708,
+    "name": "p_portalMap30",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2040,
+    "vmcvar_ptr": 89436,
+    "name": "p_portalMap31",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2068,
+    "vmcvar_ptr": 89164,
+    "name": "p_portalMap32",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2096,
+    "vmcvar_ptr": 88892,
+    "name": "p_portalMap33",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2124,
+    "vmcvar_ptr": 88620,
+    "name": "p_portalMap34",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2152,
+    "vmcvar_ptr": 88348,
+    "name": "p_portalMap35",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2180,
+    "vmcvar_ptr": 88076,
+    "name": "p_portalMap36",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2208,
+    "vmcvar_ptr": 87804,
+    "name": "p_portalMap37",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2236,
+    "vmcvar_ptr": 87532,
+    "name": "p_portalMap38",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2264,
+    "vmcvar_ptr": 87260,
+    "name": "p_portalMap39",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2292,
+    "vmcvar_ptr": 86988,
+    "name": "p_portalMap40",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2320,
+    "vmcvar_ptr": 86716,
+    "name": "p_portalMap41",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2348,
+    "vmcvar_ptr": 86444,
+    "name": "p_portalMap42",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2376,
+    "vmcvar_ptr": 86172,
+    "name": "p_portalMap43",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2404,
+    "vmcvar_ptr": 85900,
+    "name": "p_portalMap44",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2432,
+    "vmcvar_ptr": 85628,
+    "name": "p_portalMap45",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2460,
+    "vmcvar_ptr": 85356,
+    "name": "p_portalMap46",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2488,
+    "vmcvar_ptr": 85084,
+    "name": "p_portalMap47",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2516,
+    "vmcvar_ptr": 84812,
+    "name": "p_portalMap48",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2544,
+    "vmcvar_ptr": 84540,
+    "name": "p_portalMap49",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2572,
+    "vmcvar_ptr": 84268,
+    "name": "p_portalMap50",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2600,
+    "vmcvar_ptr": 83996,
+    "name": "p_portalMap51",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2628,
+    "vmcvar_ptr": 83724,
+    "name": "p_portalMap52",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2656,
+    "vmcvar_ptr": 83452,
+    "name": "p_portalMap53",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2684,
+    "vmcvar_ptr": 83180,
+    "name": "p_portalMap54",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2712,
+    "vmcvar_ptr": 82908,
+    "name": "p_portalMap55",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2740,
+    "vmcvar_ptr": 82636,
+    "name": "p_portalMap56",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2768,
+    "vmcvar_ptr": 82364,
+    "name": "p_portalMap57",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2796,
+    "vmcvar_ptr": 82092,
+    "name": "p_portalMap58",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2824,
+    "vmcvar_ptr": 81820,
+    "name": "p_portalMap59",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2852,
+    "vmcvar_ptr": 81548,
+    "name": "p_portalMap60",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2880,
+    "vmcvar_ptr": 81276,
+    "name": "p_portalMap61",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2908,
+    "vmcvar_ptr": 81004,
+    "name": "p_portalMap62",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2936,
+    "vmcvar_ptr": 80732,
+    "name": "p_portalMap63",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2964,
+    "vmcvar_ptr": 80460,
+    "name": "p_portalMap64",
+    "default": "",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 2992,
+    "vmcvar_ptr": 80188,
+    "name": "p_miniGame",
+    "default": "0",
+    "flags": 320,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3020,
+    "vmcvar_ptr": 79916,
+    "name": "p_voteSeconds",
+    "default": "60",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3048,
+    "vmcvar_ptr": 79644,
+    "name": "p_randomPortal",
+    "default": "1",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3076,
+    "vmcvar_ptr": 79372,
+    "name": "p_gametypeVote",
+    "default": "1",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3104,
+    "vmcvar_ptr": 79100,
+    "name": "p_enablePortal",
+    "default": "1",
+    "flags": 5,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3132,
+    "vmcvar_ptr": 78828,
+    "name": "p_defaultGametype",
+    "default": "4",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3160,
+    "vmcvar_ptr": 78556,
+    "name": "p_tourneyRounds",
+    "default": "1",
+    "flags": 32,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3188,
+    "vmcvar_ptr": 63596,
+    "name": "p_disablePortalList",
+    "default": "",
+    "flags": 288,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3216,
+    "vmcvar_ptr": 63324,
+    "name": "p_disablePortalTemp",
+    "default": "",
+    "flags": 288,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3244,
+    "vmcvar_ptr": 78284,
+    "name": "p_disableLastPlayedPortals",
+    "default": "4",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3272,
+    "vmcvar_ptr": 78012,
+    "name": "p_gtPortal01",
+    "default": "-1",
+    "flags": 288,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3300,
+    "vmcvar_ptr": 77740,
+    "name": "p_gtPortal02",
+    "default": "-1",
+    "flags": 288,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3328,
+    "vmcvar_ptr": 77468,
+    "name": "p_gtPortal03",
+    "default": "-1",
+    "flags": 288,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3356,
+    "vmcvar_ptr": 77196,
+    "name": "p_gtPortal04",
+    "default": "-1",
+    "flags": 288,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3384,
+    "vmcvar_ptr": 76924,
+    "name": "p_gtPortal05",
+    "default": "-1",
+    "flags": 288,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3412,
+    "vmcvar_ptr": 98684,
+    "name": "g_smoothClients",
+    "default": "1",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3440,
+    "vmcvar_ptr": 98412,
+    "name": "pmove_fixed",
+    "default": "0",
+    "flags": 8,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3468,
+    "vmcvar_ptr": 98140,
+    "name": "pmove_msec",
+    "default": "8",
+    "flags": 8,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3496,
+    "vmcvar_ptr": 76652,
+    "name": "g_pointlimit",
+    "default": "15",
+    "flags": 1029,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3524,
+    "vmcvar_ptr": 76380,
+    "name": "g_botQuickRound",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3552,
+    "vmcvar_ptr": 76108,
+    "name": "g_maxTeamKnockback",
+    "default": "5",
+    "flags": 0,
+    "modification_count": 1,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3580,
+    "vmcvar_ptr": 75836,
+    "name": "g_CTFSswitch",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 1,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3608,
+    "vmcvar_ptr": 75564,
+    "name": "g_roundlimit",
+    "default": "5",
+    "flags": 1029,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3636,
+    "vmcvar_ptr": 75020,
+    "name": "g_runerepick",
+    "default": "1",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3664,
+    "vmcvar_ptr": 74748,
+    "name": "g_weaponRespawnCCTF",
+    "default": "0",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3692,
+    "vmcvar_ptr": 74476,
+    "name": "g_fixedRunes",
+    "default": "0",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3720,
+    "vmcvar_ptr": 74204,
+    "name": "g_runes",
+    "default": "1",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3748,
+    "vmcvar_ptr": 73932,
+    "name": "g_highscores",
+    "default": "1",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3776,
+    "vmcvar_ptr": 73660,
+    "name": "g_safeFloodProtect",
+    "default": "1",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3804,
+    "vmcvar_ptr": 73388,
+    "name": "g_specLaggedClients",
+    "default": "10",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3832,
+    "vmcvar_ptr": 73116,
+    "name": "g_overtime",
+    "default": "1",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3860,
+    "vmcvar_ptr": 72844,
+    "name": "g_describeServer",
+    "default": "1",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3888,
+    "vmcvar_ptr": 72572,
+    "name": "g_minPlayersForHighscores",
+    "default": "4",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3916,
+    "vmcvar_ptr": 72300,
+    "name": "g_minTimeForHighscores",
+    "default": "3",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3944,
+    "vmcvar_ptr": 72028,
+    "name": "g_instagib",
+    "default": "0",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 3972,
+    "vmcvar_ptr": 70940,
+    "name": "g_keepTeams",
+    "default": "2",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4000,
+    "vmcvar_ptr": 70668,
+    "name": "g_lithium",
+    "default": "1",
+    "flags": 39,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4028,
+    "vmcvar_ptr": 70396,
+    "name": "g_motdfile",
+    "default": "motd.txt",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4056,
+    "vmcvar_ptr": 71756,
+    "name": "g_reportScores",
+    "default": "0",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4084,
+    "vmcvar_ptr": 70124,
+    "name": "g_profanity",
+    "default": "1",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4112,
+    "vmcvar_ptr": 63052,
+    "name": "trigger",
+    "default": "0",
+    "flags": 324,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4140,
+    "vmcvar_ptr": 0,
+    "name": "Score_red",
+    "default": "",
+    "flags": 324,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4168,
+    "vmcvar_ptr": 0,
+    "name": "Score_blue",
+    "default": "",
+    "flags": 324,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4196,
+    "vmcvar_ptr": 0,
+    "name": "Players_red",
+    "default": "",
+    "flags": 324,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4224,
+    "vmcvar_ptr": 0,
+    "name": "Players_blue",
+    "default": "",
+    "flags": 324,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4252,
+    "vmcvar_ptr": 0,
+    "name": "Score_time",
+    "default": "",
+    "flags": 324,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4280,
+    "vmcvar_ptr": 71212,
+    "name": "echo_svfps",
+    "default": "0",
+    "flags": 324,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4308,
+    "vmcvar_ptr": 71484,
+    "name": "echo_version",
+    "default": "0",
+    "flags": 324,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4336,
+    "vmcvar_ptr": 69852,
+    "name": "g_serverData",
+    "default": "",
+    "flags": 68,
+    "modification_count": 0,
+    "track_change": 1,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4364,
+    "vmcvar_ptr": 69580,
+    "name": "g_adminpassword",
+    "default": "",
+    "flags": 1,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4392,
+    "vmcvar_ptr": 69308,
+    "name": "g_matchMode",
+    "default": "0",
+    "flags": 256,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4420,
+    "vmcvar_ptr": 69036,
+    "name": "g_lockedTeams",
+    "default": "0",
+    "flags": 256,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4448,
+    "vmcvar_ptr": 68492,
+    "name": "g_coaching",
+    "default": "0",
+    "flags": 256,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4476,
+    "vmcvar_ptr": 68220,
+    "name": "g_minNudge",
+    "default": "-50",
+    "flags": 5,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4504,
+    "vmcvar_ptr": 67948,
+    "name": "g_maxNudge",
+    "default": "50",
+    "flags": 5,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4532,
+    "vmcvar_ptr": 67676,
+    "name": "g_minPackets",
+    "default": "30",
+    "flags": 5,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4560,
+    "vmcvar_ptr": 67404,
+    "name": "g_maxPackets",
+    "default": "100",
+    "flags": 5,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4588,
+    "vmcvar_ptr": 67132,
+    "name": "g_offhandGrapple",
+    "default": "0",
+    "flags": 37,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4616,
+    "vmcvar_ptr": 66860,
+    "name": "g_ctfs_roundswap",
+    "default": "1",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4644,
+    "vmcvar_ptr": 66588,
+    "name": "g_ctfsRoundTimeLimit",
+    "default": "150",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4672,
+    "vmcvar_ptr": 66316,
+    "name": "g_cctfBonusQuadTime",
+    "default": "120",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4700,
+    "vmcvar_ptr": 66044,
+    "name": "g_cctfNewRunes",
+    "default": "1",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4728,
+    "vmcvar_ptr": 65772,
+    "name": "g_ctfsFlagHoldForBonus",
+    "default": "10",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4756,
+    "vmcvar_ptr": 65500,
+    "name": "g_ctfsQuickMatchEnd",
+    "default": "1",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4784,
+    "vmcvar_ptr": 0,
+    "name": "arenaselected",
+    "default": "0",
+    "flags": 256,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4812,
+    "vmcvar_ptr": 65228,
+    "name": "g_arenaRoundLimitExit",
+    "default": "0",
+    "flags": 33,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  },
+  {
+    "data_offset": 4840,
+    "vmcvar_ptr": 97868,
+    "name": "g_rankings",
+    "default": "0",
+    "flags": 0,
+    "modification_count": 0,
+    "track_change": 0,
+    "team_shader": 0
+  }
+]

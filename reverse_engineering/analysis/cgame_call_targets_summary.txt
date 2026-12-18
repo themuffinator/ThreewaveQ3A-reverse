@@ -1,0 +1,18 @@
+Total OP_CALL sites (direct const): 4074
+Unique targets: 539
+Function targets: 465
+  Resolved to instruction: 465
+  Unresolved: 0
+Syscall targets: 74
+
+Top 10 most-called targets:
+  target 136528 (function) calls   182 op OP_ENTER
+  target 123064 (function) calls   179 op OP_ENTER
+  target 122646 (function) calls   164 op OP_ENTER
+  target  28814 (function) calls   148 op OP_ENTER
+  target    452 (function) calls   123 op OP_ENTER
+  target    -46 (syscall) calls   107 op UNKNOWN
+  target    565 (function) calls    95 op OP_ENTER
+  target 122339 (function) calls    82 op OP_ENTER
+  target   -101 (syscall) calls    70 op UNKNOWN
+  target    -29 (syscall) calls    69 op UNKNOWN

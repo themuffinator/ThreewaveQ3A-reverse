@@ -1,0 +1,40 @@
+Syscall target diff (Threewave vs Q3A)
+only_in_q3a: 0
+only_in_threewave: 10
+
+Targets only in Q3A (target	name	calls_q3a):
+(none)
+
+Targets only in Threewave (target	name	calls_tw):
+-112	acos	1
+-82	trap_S_StopLoopingSound	1
+-81	trap_S_AddRealLoopingSound	1
+-80	trap_R_RemapShader	7
+-74	trap_R_LightForPoint	1
+-72	trap_SnapVector	1
+-71	trap_RealTime	2
+-64	trap_Key_GetKey	1
+-61	trap_Key_IsDown	15
+-13	trap_FS_Write	2
+
+Top 20 call-count deltas (Threewave - Q3A) for shared syscalls:
+-46	trap_R_SetColor	56	(tw 107, q3a 51)
+-6	trap_Cvar_Set	49	(tw 53, q3a 4)
+-16	trap_AddCommand	43	(tw 59, q3a 16)
+-40	trap_R_RegisterShader	-34	(tw 24, q3a 58)
+-35	trap_S_RegisterSound	-33	(tw 65, q3a 98)
+-7	trap_Cvar_VariableStringBuffer	30	(tw 32, q3a 2)
+-30	trap_S_StartLocalSound	26	(tw 53, q3a 27)
+-42	trap_R_AddRefEntityToScene	26	(tw 64, q3a 38)
+-29	trap_S_StartSound	24	(tw 69, q3a 45)
+-101	memset	24	(tw 70, q3a 46)
+-15	trap_SendConsoleCommand	23	(tw 24, q3a 1)
+-44	trap_R_AddLightToScene	15	(tw 23, q3a 8)
+-102	memcpy	10	(tw 17, q3a 7)
+-1	trap_Print	7	(tw 8, q3a 1)
+-18	trap_UpdateScreen	6	(tw 7, q3a 1)
+-32	trap_S_AddLoopingSound	6	(tw 11, q3a 5)
+-103	strncpy	6	(tw 7, q3a 1)
+-104	sin	6	(tw 20, q3a 14)
+-14	trap_FS_FCloseFile	5	(tw 6, q3a 1)
+-10	trap_Args	4	(tw 6, q3a 2)

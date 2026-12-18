@@ -37,9 +37,12 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with zero warnings/error
 - UIE v1.0 Start Server Suite (`ui_startserver_q3.h`, `ui_startserver_data.c`, `ui_startserver_script.c`, `ui_startserver_bots.c`, `ui_startserver_botselect.c`, `ui_startserver_items.c`, `ui_startserver_map.c`, `ui_startserver_mapselect.c`, `ui_startserver_server.c`):
   - Full 4-tab Start Server UI (Maps, Bots, Items, Server), standalone In-Game Disable Items menu (`UI_DisableItemsMenu`), grid/list/multi-select Map Select and Bot Select menus, custom mapdata/usermaps/NoBots parser, per-gametype cvar serialization, and UIE v1.0 server script generator/loader.
 
-## QVM Evidence Artifacts
-- Static QVM analysis & caller-context logs remain under `reverse_engineering/analysis/`:
-  - `reverse_engineering/analysis/qagame_todo_caller_context.*`
-  - `reverse_engineering/analysis/cgame_todo_caller_context.*`
-  - `reverse_engineering/analysis/ui_todo_caller_context.*`
-  - `reverse_engineering/analysis/missing_strings_report.*`
+## QVM Verification & Analysis Artifacts
+- Reproducible build and parity verification tooling under `reverse_engineering/tools/`:
+  - `reverse_engineering/tools/build_qvms.py` (builds `qagame.qvm`, `cgame.qvm`, and `ui.qvm` from `src/`)
+  - `reverse_engineering/tools/verify_parity.py` (verifies sizes, instruction counts, cvar tables, `bg_itemlist`, `cgame` commands, and `.lit` strings against `ref/QVM/ThreewaveQ3/`)
+  - `reverse_engineering/tools/qvm_analyze.py`, `qvm_extract_cvar_table.py`, `qvm_extract_cvar_cmds.py`
+- Curated static QVM ground-truth summaries, syscall diffs, and extracted retail cvar tables under `reverse_engineering/analysis/`:
+  - `reverse_engineering/analysis/qvm_summary_*.json` & `qvm_diff_*.json`
+  - `reverse_engineering/analysis/{qagame,cgame,ui}_cvar_table_extracted.json`
+  - `reverse_engineering/analysis/{qagame,cgame,ui}_syscall_*` & `*_function_call_diff.txt`

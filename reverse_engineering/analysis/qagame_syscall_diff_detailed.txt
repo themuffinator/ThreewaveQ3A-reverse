@@ -1,0 +1,57 @@
+Syscall target diff (Threewave vs Q3A)
+only_in_q3a: 6
+only_in_threewave: 22
+
+Targets only in Q3A (target	name	calls_q3a):
+-427	UNKNOWN	1
+-426	UNKNOWN	1
+-416	trap_EA_MoveRight	2
+-413	trap_EA_MoveForward	2
+-412	trap_EA_MoveDown	3
+-411	trap_EA_MoveUp	4
+
+Targets only in Threewave (target	name	calls_tw):
+-577	trap_AAS_PredictRoute	1
+-576	trap_AAS_AlternativeRouteGoals	4
+-575	trap_BotAddAvoidSpot	2
+-574	trap_BotSetAvoidGoalTime	1
+-546	trap_BotSaveGoalFuzzyLogic	1
+-423	trap_EA_GetInput	1
+-421	trap_EA_View	2
+-417	trap_EA_SelectWeapon	3
+-406	trap_EA_Talk	2
+-405	trap_EA_Gesture	3
+-404	trap_EA_Action	10
+-403	trap_EA_Command	7
+-401	trap_EA_Say	1
+-315	trap_AAS_IntForBSPEpairKey	1
+-313	trap_AAS_VectorForBSPEpairKey	2
+-303	trap_AAS_AreaInfo	2
+-302	trap_AAS_BBoxAreas	1
+-301	trap_AAS_EnableRoutingArea	1
+-43	trap_SnapVector	1
+-42	trap_RealTime	1
+-40	trap_DebugPolygonCreate	1
+-39	trap_FS_GetFileList	2
+
+Top 20 call-count deltas (Threewave - Q3A) for shared syscalls:
+-18	trap_SendServerCommand	213	(tw 264, q3a 51)
+-307	trap_AAS_Time	-197	(tw 1, q3a 198)
+-6	trap_Cvar_Set	68	(tw 82, q3a 14)
+-19	trap_SetConfigstring	66	(tw 96, q3a 30)
+-101	memset	49	(tw 80, q3a 31)
+-15	trap_SendConsoleCommand	47	(tw 56, q3a 9)
+-102	memcpy	36	(tw 59, q3a 23)
+-10	trap_Argv	27	(tw 46, q3a 19)
+-520	trap_BotMatchVariable	18	(tw 53, q3a 35)
+-8	trap_Cvar_VariableStringBuffer	15	(tw 35, q3a 20)
+-4	trap_Cvar_Register	14	(tw 26, q3a 12)
+-25	trap_Trace	14	(tw 32, q3a 18)
+-517	trap_BotEnterChat	13	(tw 86, q3a 73)
+-20	trap_GetConfigstring	11	(tw 29, q3a 18)
+-9	trap_Argc	9	(tw 15, q3a 6)
+-31	trap_LinkEntity	9	(tw 48, q3a 39)
+-5	trap_Cvar_Update	7	(tw 17, q3a 10)
+-14	trap_FS_FCloseFile	7	(tw 12, q3a 5)
+-103	strncpy	7	(tw 17, q3a 10)
+-11	trap_FS_FOpenFile	6	(tw 10, q3a 4)

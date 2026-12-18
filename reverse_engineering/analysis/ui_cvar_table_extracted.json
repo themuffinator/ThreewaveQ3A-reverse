@@ -1,0 +1,1598 @@
+[
+  {
+    "data_offset": 48,
+    "vmcvar_ptr": 135060,
+    "name": "ui_ffa_fraglimit",
+    "default": "20",
+    "flags": 1
+  },
+  {
+    "data_offset": 64,
+    "vmcvar_ptr": 134788,
+    "name": "ui_ffa_timelimit",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 80,
+    "vmcvar_ptr": 134516,
+    "name": "ui_tourney_fraglimit",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 96,
+    "vmcvar_ptr": 134244,
+    "name": "ui_tourney_timelimit",
+    "default": "15",
+    "flags": 1
+  },
+  {
+    "data_offset": 112,
+    "vmcvar_ptr": 133972,
+    "name": "ui_team_fraglimit",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 128,
+    "vmcvar_ptr": 133700,
+    "name": "ui_team_timelimit",
+    "default": "20",
+    "flags": 1
+  },
+  {
+    "data_offset": 144,
+    "vmcvar_ptr": 133428,
+    "name": "ui_team_friendly",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 160,
+    "vmcvar_ptr": 133156,
+    "name": "ui_ctf_capturelimit",
+    "default": "8",
+    "flags": 1
+  },
+  {
+    "data_offset": 176,
+    "vmcvar_ptr": 132884,
+    "name": "ui_ctf_timelimit",
+    "default": "30",
+    "flags": 1
+  },
+  {
+    "data_offset": 192,
+    "vmcvar_ptr": 132612,
+    "name": "ui_ctf_friendly",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 208,
+    "vmcvar_ptr": 132340,
+    "name": "g_arenasFile",
+    "default": "",
+    "flags": 80
+  },
+  {
+    "data_offset": 224,
+    "vmcvar_ptr": 132068,
+    "name": "g_botsFile",
+    "default": "",
+    "flags": 80
+  },
+  {
+    "data_offset": 240,
+    "vmcvar_ptr": 131796,
+    "name": "g_spScores1",
+    "default": "",
+    "flags": 65
+  },
+  {
+    "data_offset": 256,
+    "vmcvar_ptr": 131524,
+    "name": "g_spScores2",
+    "default": "",
+    "flags": 65
+  },
+  {
+    "data_offset": 272,
+    "vmcvar_ptr": 131252,
+    "name": "g_spScores3",
+    "default": "",
+    "flags": 65
+  },
+  {
+    "data_offset": 288,
+    "vmcvar_ptr": 130980,
+    "name": "g_spScores4",
+    "default": "",
+    "flags": 65
+  },
+  {
+    "data_offset": 304,
+    "vmcvar_ptr": 130708,
+    "name": "g_spScores5",
+    "default": "",
+    "flags": 65
+  },
+  {
+    "data_offset": 320,
+    "vmcvar_ptr": 130436,
+    "name": "g_spAwards",
+    "default": "",
+    "flags": 65
+  },
+  {
+    "data_offset": 336,
+    "vmcvar_ptr": 130164,
+    "name": "g_spVideos",
+    "default": "",
+    "flags": 65
+  },
+  {
+    "data_offset": 352,
+    "vmcvar_ptr": 129892,
+    "name": "g_spSkill",
+    "default": "2",
+    "flags": 33
+  },
+  {
+    "data_offset": 368,
+    "vmcvar_ptr": 129620,
+    "name": "ui_spSelection",
+    "default": "",
+    "flags": 64
+  },
+  {
+    "data_offset": 384,
+    "vmcvar_ptr": 129348,
+    "name": "ui_browserMaster",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 400,
+    "vmcvar_ptr": 129076,
+    "name": "ui_browserGameType",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 416,
+    "vmcvar_ptr": 128804,
+    "name": "ui_browserSortKey",
+    "default": "4",
+    "flags": 1
+  },
+  {
+    "data_offset": 432,
+    "vmcvar_ptr": 128532,
+    "name": "ui_browserShowFull",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 448,
+    "vmcvar_ptr": 128260,
+    "name": "ui_browserShowEmpty",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 464,
+    "vmcvar_ptr": 127988,
+    "name": "cg_brassTime",
+    "default": "2500",
+    "flags": 1
+  },
+  {
+    "data_offset": 480,
+    "vmcvar_ptr": 127716,
+    "name": "cg_drawCrosshair",
+    "default": "4",
+    "flags": 1
+  },
+  {
+    "data_offset": 496,
+    "vmcvar_ptr": 127444,
+    "name": "cg_drawCrosshairNames",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 512,
+    "vmcvar_ptr": 127172,
+    "name": "cg_marks",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 528,
+    "vmcvar_ptr": 126900,
+    "name": "server1",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 544,
+    "vmcvar_ptr": 126628,
+    "name": "server2",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 560,
+    "vmcvar_ptr": 126356,
+    "name": "server3",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 576,
+    "vmcvar_ptr": 126084,
+    "name": "server4",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 592,
+    "vmcvar_ptr": 125812,
+    "name": "server5",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 608,
+    "vmcvar_ptr": 125540,
+    "name": "server6",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 624,
+    "vmcvar_ptr": 125268,
+    "name": "server7",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 640,
+    "vmcvar_ptr": 124996,
+    "name": "server8",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 656,
+    "vmcvar_ptr": 124724,
+    "name": "server9",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 672,
+    "vmcvar_ptr": 124452,
+    "name": "server10",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 688,
+    "vmcvar_ptr": 124180,
+    "name": "server11",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 704,
+    "vmcvar_ptr": 123908,
+    "name": "server12",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 720,
+    "vmcvar_ptr": 123636,
+    "name": "server13",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 736,
+    "vmcvar_ptr": 123364,
+    "name": "server14",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 752,
+    "vmcvar_ptr": 123092,
+    "name": "server15",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 768,
+    "vmcvar_ptr": 122820,
+    "name": "server16",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 784,
+    "vmcvar_ptr": 122548,
+    "name": "ui_cdkeychecked",
+    "default": "0",
+    "flags": 64
+  },
+  {
+    "data_offset": 800,
+    "vmcvar_ptr": 120100,
+    "name": "uie_gametype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 816,
+    "vmcvar_ptr": 119828,
+    "name": "uie_pure",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 832,
+    "vmcvar_ptr": 119556,
+    "name": "uie_dedicated",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 848,
+    "vmcvar_ptr": 119284,
+    "name": "uie_inactivity",
+    "default": "90",
+    "flags": 256
+  },
+  {
+    "data_offset": 864,
+    "vmcvar_ptr": 122276,
+    "name": "uie_s_animsfx",
+    "default": "1",
+    "flags": 0
+  },
+  {
+    "data_offset": 880,
+    "vmcvar_ptr": 122004,
+    "name": "uie_mapicons",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 896,
+    "vmcvar_ptr": 121732,
+    "name": "uie_autoclosebotmenu",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 912,
+    "vmcvar_ptr": 119012,
+    "name": "uie_config_showid",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 928,
+    "vmcvar_ptr": 118740,
+    "name": "uie_pmove_fixed",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 944,
+    "vmcvar_ptr": 118468,
+    "name": "uie_pmove_msec",
+    "default": "8",
+    "flags": 256
+  },
+  {
+    "data_offset": 960,
+    "vmcvar_ptr": 118196,
+    "name": "uie_smoothclients",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 976,
+    "vmcvar_ptr": 117924,
+    "name": "uie_syncclients",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 992,
+    "vmcvar_ptr": 117652,
+    "name": "uie_allowmaxrate",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1008,
+    "vmcvar_ptr": 117380,
+    "name": "uie_maxrate",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1024,
+    "vmcvar_ptr": 117108,
+    "name": "uie_allowdownload",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1040,
+    "vmcvar_ptr": 116836,
+    "name": "uie_allowpass",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1056,
+    "vmcvar_ptr": 116564,
+    "name": "uie_password",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1072,
+    "vmcvar_ptr": 116292,
+    "name": "uie_allowvote",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1088,
+    "vmcvar_ptr": 116020,
+    "name": "uie_minPing",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1104,
+    "vmcvar_ptr": 115748,
+    "name": "uie_maxPing",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1120,
+    "vmcvar_ptr": 115476,
+    "name": "uie_allowMinPing",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1136,
+    "vmcvar_ptr": 115204,
+    "name": "uie_allowMaxPing",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1152,
+    "vmcvar_ptr": 114932,
+    "name": "uie_preventConfigBug",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 1168,
+    "vmcvar_ptr": 114660,
+    "name": "uie_map_multisel",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1184,
+    "vmcvar_ptr": 114388,
+    "name": "uie_map_list",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1200,
+    "vmcvar_ptr": 114116,
+    "name": "uie_bot_multisel",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1216,
+    "vmcvar_ptr": 113844,
+    "name": "uie_bot_list",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1232,
+    "vmcvar_ptr": 121460,
+    "name": "uie_ingame_dynamicmenu",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 1248,
+    "vmcvar_ptr": 113572,
+    "name": "uie_ffa_fragtype",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 1264,
+    "vmcvar_ptr": 113300,
+    "name": "uie_ffa_timetype",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 1280,
+    "vmcvar_ptr": 113028,
+    "name": "uie_ffa_customfraglimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1296,
+    "vmcvar_ptr": 112756,
+    "name": "uie_ffa_customtimelimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1312,
+    "vmcvar_ptr": 112484,
+    "name": "uie_ffa_maplist",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1328,
+    "vmcvar_ptr": 112212,
+    "name": "uie_ffa_maplistexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1344,
+    "vmcvar_ptr": 111940,
+    "name": "uie_ffa_MapRepeat",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 1360,
+    "vmcvar_ptr": 111668,
+    "name": "uie_ffa_MapSource",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1376,
+    "vmcvar_ptr": 111396,
+    "name": "uie_ffa_RandomMapCount",
+    "default": "5",
+    "flags": 256
+  },
+  {
+    "data_offset": 1392,
+    "vmcvar_ptr": 111124,
+    "name": "uie_ffa_RandomMapType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1408,
+    "vmcvar_ptr": 110852,
+    "name": "uie_ffa_slottype",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1424,
+    "vmcvar_ptr": 110580,
+    "name": "uie_ffa_botname",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1440,
+    "vmcvar_ptr": 110308,
+    "name": "uie_ffa_botexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1456,
+    "vmcvar_ptr": 110036,
+    "name": "uie_ffa_botskill",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1472,
+    "vmcvar_ptr": 109764,
+    "name": "uie_ffa_BotSelection",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1488,
+    "vmcvar_ptr": 109492,
+    "name": "uie_ffa_BotCount",
+    "default": "4",
+    "flags": 256
+  },
+  {
+    "data_offset": 1504,
+    "vmcvar_ptr": 109220,
+    "name": "uie_ffa_BotChange",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1520,
+    "vmcvar_ptr": 108948,
+    "name": "uie_ffa_OpenSlotCount",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1536,
+    "vmcvar_ptr": 108676,
+    "name": "uie_ffa_BotSkillType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1552,
+    "vmcvar_ptr": 108404,
+    "name": "uie_ffa_BotSkillValue",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1568,
+    "vmcvar_ptr": 108132,
+    "name": "uie_ffa_BotSkillBias",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1584,
+    "vmcvar_ptr": 107860,
+    "name": "uie_ffa_PlayerJoinAs",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1600,
+    "vmcvar_ptr": 107588,
+    "name": "uie_ffa_hostname",
+    "default": "3W Deathmatch server",
+    "flags": 256
+  },
+  {
+    "data_offset": 1616,
+    "vmcvar_ptr": 107316,
+    "name": "uie_ffa_ForceRespawn",
+    "default": "30",
+    "flags": 256
+  },
+  {
+    "data_offset": 1632,
+    "vmcvar_ptr": 107044,
+    "name": "uie_ffa_itemGroups",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1648,
+    "vmcvar_ptr": 106772,
+    "name": "uie_ffa_itemsHidden",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1664,
+    "vmcvar_ptr": 106228,
+    "name": "uie_ffa_WarmUp",
+    "default": "20",
+    "flags": 256
+  },
+  {
+    "data_offset": 1680,
+    "vmcvar_ptr": 106500,
+    "name": "uie_ffa_doWarmUp",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1696,
+    "vmcvar_ptr": 105956,
+    "name": "uie_tourney_fragtype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1712,
+    "vmcvar_ptr": 105684,
+    "name": "uie_tourney_timetype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1728,
+    "vmcvar_ptr": 105412,
+    "name": "uie_tourney_customfraglimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1744,
+    "vmcvar_ptr": 105140,
+    "name": "uie_tourney_customtimelimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1760,
+    "vmcvar_ptr": 104868,
+    "name": "uie_tourney_maplist",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1776,
+    "vmcvar_ptr": 104596,
+    "name": "uie_tourney_maplistexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1792,
+    "vmcvar_ptr": 104324,
+    "name": "uie_tourney_MapRepeat",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 1808,
+    "vmcvar_ptr": 104052,
+    "name": "uie_tourney_MapSource",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1824,
+    "vmcvar_ptr": 103780,
+    "name": "uie_tourney_RandomMapCount",
+    "default": "5",
+    "flags": 256
+  },
+  {
+    "data_offset": 1840,
+    "vmcvar_ptr": 103508,
+    "name": "uie_tourney_RandomMapType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1856,
+    "vmcvar_ptr": 103236,
+    "name": "uie_tourney_slottype",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1872,
+    "vmcvar_ptr": 102964,
+    "name": "uie_tourney_botname",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1888,
+    "vmcvar_ptr": 102692,
+    "name": "uie_tourney_botexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1904,
+    "vmcvar_ptr": 102420,
+    "name": "uie_tourney_botskill",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 1920,
+    "vmcvar_ptr": 102148,
+    "name": "uie_tourney_BotSelection",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1936,
+    "vmcvar_ptr": 101876,
+    "name": "uie_tourney_BotCount",
+    "default": "4",
+    "flags": 256
+  },
+  {
+    "data_offset": 1952,
+    "vmcvar_ptr": 101604,
+    "name": "uie_tourney_BotChange",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1968,
+    "vmcvar_ptr": 101332,
+    "name": "uie_tourney_OpenSlotCount",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 1984,
+    "vmcvar_ptr": 101060,
+    "name": "uie_tourney_BotSkillType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2000,
+    "vmcvar_ptr": 100788,
+    "name": "uie_tourney_BotSkillValue",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2016,
+    "vmcvar_ptr": 100516,
+    "name": "uie_tourney_BotSkillBias",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2032,
+    "vmcvar_ptr": 100244,
+    "name": "uie_tourney_PlayerJoinAs",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2048,
+    "vmcvar_ptr": 99972,
+    "name": "uie_tourney_hostname",
+    "default": "3W Tournament server",
+    "flags": 256
+  },
+  {
+    "data_offset": 2064,
+    "vmcvar_ptr": 99700,
+    "name": "uie_tourney_ForceRespawn",
+    "default": "30",
+    "flags": 256
+  },
+  {
+    "data_offset": 2080,
+    "vmcvar_ptr": 99428,
+    "name": "uie_tourney_itemGroups",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2096,
+    "vmcvar_ptr": 99156,
+    "name": "uie_tourney_itemsHidden",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2112,
+    "vmcvar_ptr": 98612,
+    "name": "uie_tourney_WarmUp",
+    "default": "20",
+    "flags": 256
+  },
+  {
+    "data_offset": 2128,
+    "vmcvar_ptr": 98884,
+    "name": "uie_tourney_doWarmUp",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 2144,
+    "vmcvar_ptr": 98340,
+    "name": "uie_team_fragtype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2160,
+    "vmcvar_ptr": 98068,
+    "name": "uie_team_timetype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2176,
+    "vmcvar_ptr": 97796,
+    "name": "uie_team_customfraglimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2192,
+    "vmcvar_ptr": 97524,
+    "name": "uie_team_customtimelimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2208,
+    "vmcvar_ptr": 97252,
+    "name": "uie_team_maplist",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2224,
+    "vmcvar_ptr": 96980,
+    "name": "uie_team_maplistexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2240,
+    "vmcvar_ptr": 96708,
+    "name": "uie_team_MapRepeat",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 2256,
+    "vmcvar_ptr": 96436,
+    "name": "uie_team_MapSource",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2272,
+    "vmcvar_ptr": 96164,
+    "name": "uie_team_RandomMapCount",
+    "default": "5",
+    "flags": 256
+  },
+  {
+    "data_offset": 2288,
+    "vmcvar_ptr": 95892,
+    "name": "uie_team_RandomMapType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2304,
+    "vmcvar_ptr": 95620,
+    "name": "uie_team_slottype",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2320,
+    "vmcvar_ptr": 95348,
+    "name": "uie_team_botname",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2336,
+    "vmcvar_ptr": 95076,
+    "name": "uie_team_botexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2352,
+    "vmcvar_ptr": 95076,
+    "name": "uie_team_botexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2368,
+    "vmcvar_ptr": 94804,
+    "name": "uie_team_botskill",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2384,
+    "vmcvar_ptr": 94532,
+    "name": "uie_team_BotSelection",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2400,
+    "vmcvar_ptr": 94260,
+    "name": "uie_team_BotCount",
+    "default": "4",
+    "flags": 256
+  },
+  {
+    "data_offset": 2416,
+    "vmcvar_ptr": 93988,
+    "name": "uie_team_BotChange",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2432,
+    "vmcvar_ptr": 93716,
+    "name": "uie_team_OpenSlotCount",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2448,
+    "vmcvar_ptr": 93444,
+    "name": "uie_team_BotSkillType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2464,
+    "vmcvar_ptr": 93172,
+    "name": "uie_team_BotSkillValue",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2480,
+    "vmcvar_ptr": 92900,
+    "name": "uie_team_BotSkillBias",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2496,
+    "vmcvar_ptr": 92628,
+    "name": "uie_team_PlayerJoinAs",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2512,
+    "vmcvar_ptr": 92356,
+    "name": "uie_team_TeamSwapped",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2528,
+    "vmcvar_ptr": 92084,
+    "name": "uie_team_hostname",
+    "default": "3W Team Deathmatch server",
+    "flags": 256
+  },
+  {
+    "data_offset": 2544,
+    "vmcvar_ptr": 91812,
+    "name": "uie_team_ForceRespawn",
+    "default": "30",
+    "flags": 256
+  },
+  {
+    "data_offset": 2560,
+    "vmcvar_ptr": 91540,
+    "name": "uie_team_AutoJoin",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2576,
+    "vmcvar_ptr": 91268,
+    "name": "uie_team_TeamBalance",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2592,
+    "vmcvar_ptr": 90996,
+    "name": "uie_team_itemGroups",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2608,
+    "vmcvar_ptr": 90724,
+    "name": "uie_team_itemsHidden",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2624,
+    "vmcvar_ptr": 90180,
+    "name": "uie_team_WarmUp",
+    "default": "20",
+    "flags": 256
+  },
+  {
+    "data_offset": 2640,
+    "vmcvar_ptr": 90452,
+    "name": "uie_team_doWarmUp",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2656,
+    "vmcvar_ptr": 89908,
+    "name": "uie_ctf_capturetype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2672,
+    "vmcvar_ptr": 89636,
+    "name": "uie_ctf_timetype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2688,
+    "vmcvar_ptr": 89364,
+    "name": "uie_ctf_customcapturelimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2704,
+    "vmcvar_ptr": 89092,
+    "name": "uie_ctf_customtimelimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2720,
+    "vmcvar_ptr": 88820,
+    "name": "uie_ctf_maplist",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2736,
+    "vmcvar_ptr": 88548,
+    "name": "uie_ctf_maplistexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2752,
+    "vmcvar_ptr": 88276,
+    "name": "uie_ctf_MapRepeat",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 2768,
+    "vmcvar_ptr": 88004,
+    "name": "uie_ctf_MapSource",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2784,
+    "vmcvar_ptr": 87732,
+    "name": "uie_ctf_RandomMapCount",
+    "default": "5",
+    "flags": 256
+  },
+  {
+    "data_offset": 2800,
+    "vmcvar_ptr": 87460,
+    "name": "uie_ctf_RandomMapType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2816,
+    "vmcvar_ptr": 87188,
+    "name": "uie_ctf_slottype",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2832,
+    "vmcvar_ptr": 86916,
+    "name": "uie_ctf_botname",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2848,
+    "vmcvar_ptr": 86372,
+    "name": "uie_ctf_botskill",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 2864,
+    "vmcvar_ptr": 86100,
+    "name": "uie_ctf_BotSelection",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2880,
+    "vmcvar_ptr": 85828,
+    "name": "uie_ctf_BotCount",
+    "default": "4",
+    "flags": 256
+  },
+  {
+    "data_offset": 2896,
+    "vmcvar_ptr": 85556,
+    "name": "uie_ctf_BotChange",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2912,
+    "vmcvar_ptr": 85284,
+    "name": "uie_ctf_OpenSlotCount",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2928,
+    "vmcvar_ptr": 85012,
+    "name": "uie_ctf_BotSkillType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2944,
+    "vmcvar_ptr": 84740,
+    "name": "uie_ctf_BotSkillValue",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2960,
+    "vmcvar_ptr": 84468,
+    "name": "uie_ctf_BotSkillBias",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2976,
+    "vmcvar_ptr": 84196,
+    "name": "uie_ctf_PlayerJoinAs",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 2992,
+    "vmcvar_ptr": 83924,
+    "name": "uie_ctf_TeamSwapped",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3008,
+    "vmcvar_ptr": 83652,
+    "name": "uie_ctf_hostname",
+    "default": "3W CTF server",
+    "flags": 256
+  },
+  {
+    "data_offset": 3024,
+    "vmcvar_ptr": 83380,
+    "name": "uie_ctf_ForceRespawn",
+    "default": "30",
+    "flags": 256
+  },
+  {
+    "data_offset": 3040,
+    "vmcvar_ptr": 83108,
+    "name": "uie_ctf_AutoJoin",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3056,
+    "vmcvar_ptr": 82836,
+    "name": "uie_ctf_TeamBalance",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3072,
+    "vmcvar_ptr": 82564,
+    "name": "uie_ctf_itemGroups",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3088,
+    "vmcvar_ptr": 82292,
+    "name": "uie_ctf_itemsHidden",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3104,
+    "vmcvar_ptr": 81748,
+    "name": "uie_ctf_WarmUp",
+    "default": "20",
+    "flags": 256
+  },
+  {
+    "data_offset": 3120,
+    "vmcvar_ptr": 82020,
+    "name": "uie_ctf_doWarmUp",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3136,
+    "vmcvar_ptr": 81476,
+    "name": "uie_ctfs_capturetype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3152,
+    "vmcvar_ptr": 81204,
+    "name": "uie_ctfs_timetype",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3168,
+    "vmcvar_ptr": 80932,
+    "name": "uie_ctfs_customcapturelimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3184,
+    "vmcvar_ptr": 80660,
+    "name": "uie_ctfs_customtimelimits",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3200,
+    "vmcvar_ptr": 80388,
+    "name": "uie_ctfs_maplist",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3216,
+    "vmcvar_ptr": 80116,
+    "name": "uie_ctfs_maplistexclude",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3232,
+    "vmcvar_ptr": 79844,
+    "name": "uie_ctfs_MapRepeat",
+    "default": "1",
+    "flags": 256
+  },
+  {
+    "data_offset": 3248,
+    "vmcvar_ptr": 79572,
+    "name": "uie_ctfs_MapSource",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3264,
+    "vmcvar_ptr": 79300,
+    "name": "uie_ctfs_RandomMapCount",
+    "default": "5",
+    "flags": 256
+  },
+  {
+    "data_offset": 3280,
+    "vmcvar_ptr": 79028,
+    "name": "uie_ctfs_RandomMapType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3296,
+    "vmcvar_ptr": 78756,
+    "name": "uie_ctfs_slottype",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3312,
+    "vmcvar_ptr": 78484,
+    "name": "uie_ctfs_botname",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3328,
+    "vmcvar_ptr": 77940,
+    "name": "uie_ctfs_botskill",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3344,
+    "vmcvar_ptr": 77668,
+    "name": "uie_ctfs_BotSelection",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3360,
+    "vmcvar_ptr": 77396,
+    "name": "uie_ctfs_BotCount",
+    "default": "4",
+    "flags": 256
+  },
+  {
+    "data_offset": 3376,
+    "vmcvar_ptr": 77124,
+    "name": "uie_ctfs_BotChange",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3392,
+    "vmcvar_ptr": 76852,
+    "name": "uie_ctfs_OpenSlotCount",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3408,
+    "vmcvar_ptr": 76580,
+    "name": "uie_ctfs_BotSkillType",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3424,
+    "vmcvar_ptr": 76308,
+    "name": "uie_ctfs_BotSkillValue",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3440,
+    "vmcvar_ptr": 76036,
+    "name": "uie_ctfs_BotSkillBias",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3456,
+    "vmcvar_ptr": 75764,
+    "name": "uie_ctfs_PlayerJoinAs",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3472,
+    "vmcvar_ptr": 75492,
+    "name": "uie_ctfs_TeamSwapped",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3488,
+    "vmcvar_ptr": 75220,
+    "name": "uie_ctfs_hostname",
+    "default": "3W CTF server",
+    "flags": 256
+  },
+  {
+    "data_offset": 3504,
+    "vmcvar_ptr": 74948,
+    "name": "uie_ctfs_ForceRespawn",
+    "default": "30",
+    "flags": 256
+  },
+  {
+    "data_offset": 3520,
+    "vmcvar_ptr": 74676,
+    "name": "uie_ctfs_AutoJoin",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3536,
+    "vmcvar_ptr": 74404,
+    "name": "uie_ctfs_TeamBalance",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3552,
+    "vmcvar_ptr": 74132,
+    "name": "uie_ctfs_itemGroups",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3568,
+    "vmcvar_ptr": 73860,
+    "name": "uie_ctfs_itemsHidden",
+    "default": "",
+    "flags": 256
+  },
+  {
+    "data_offset": 3584,
+    "vmcvar_ptr": 73316,
+    "name": "uie_ctfs_WarmUp",
+    "default": "20",
+    "flags": 256
+  },
+  {
+    "data_offset": 3600,
+    "vmcvar_ptr": 73588,
+    "name": "uie_ctfs_doWarmUp",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3616,
+    "vmcvar_ptr": 73044,
+    "name": "uie_ctfs_pointLimit",
+    "default": "0",
+    "flags": 256
+  },
+  {
+    "data_offset": 3632,
+    "vmcvar_ptr": 121188,
+    "name": "ui_lastServer1",
+    "default": "204.174.19.3:27960",
+    "flags": 1
+  },
+  {
+    "data_offset": 3648,
+    "vmcvar_ptr": 120916,
+    "name": "ui_lastServer2",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 3664,
+    "vmcvar_ptr": 120644,
+    "name": "ui_lastServer3",
+    "default": "",
+    "flags": 1
+  },
+  {
+    "data_offset": 3680,
+    "vmcvar_ptr": 120372,
+    "name": "ui_lastServer4",
+    "default": "",
+    "flags": 1
+  }
+]

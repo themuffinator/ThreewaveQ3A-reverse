@@ -1,0 +1,14 @@
+Syscall targets only in Q3A (target	name	calls_q3a):
+(none)
+
+Syscall targets only in Threewave (target	name	calls_tw):
+-112	acos	1
+-82	trap_S_StopLoopingSound	1
+-81	trap_S_AddRealLoopingSound	1
+-80	trap_R_RemapShader	7
+-74	trap_R_LightForPoint	1
+-72	trap_SnapVector	1
+-71	trap_RealTime	2
+-64	trap_Key_GetKey	1
+-61	trap_Key_IsDown	15
+-13	trap_FS_Write	2

@@ -1,55 +1,58 @@
-# Prerequisites
-*.d
+# QVM & local build outputs
+/build/
+/src/vm/
 
-# Object files
+# C/C++ build artifacts
+*.d
 *.o
-*.ko
 *.obj
 *.elf
-
-# Linker output
 *.ilk
 *.map
 *.exp
-
-# Precompiled Headers
 *.gch
 *.pch
-
-# Libraries
 *.lib
 *.a
 *.la
 *.lo
-
-# Shared objects (inc. Windows DLLs)
 *.dll
 *.so
 *.so.*
 *.dylib
-
-# Executables
 *.exe
 *.out
 *.app
-*.i*86
-*.x86_64
-*.hex
-
-# Debug files
 *.dSYM/
-*.su
 *.idb
 *.pdb
 
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
+# Visual Studio / IDE artifacts
+.vs/
+*.user
+*.vcxproj.user
+*.plg
+*.suo
+*.ncb
+*.opt
+*.aps
+*.sdf
+*.opensdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# OS metadata
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# Local reference checkout & heavy generated disassemblies
+reverse_engineering/reference/quake3_source/
+reverse_engineering/analysis/*_disasm*.txt
 
 # Agentic work files
 .agents/temp/

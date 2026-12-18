@@ -1,0 +1,787 @@
+[
+  {
+    "target": -18,
+    "name": "trap_SendServerCommand",
+    "call_sites": 264
+  },
+  {
+    "target": -19,
+    "name": "trap_SetConfigstring",
+    "call_sites": 96
+  },
+  {
+    "target": -517,
+    "name": "trap_BotEnterChat",
+    "call_sites": 86
+  },
+  {
+    "target": -6,
+    "name": "trap_Cvar_Set",
+    "call_sites": 82
+  },
+  {
+    "target": -101,
+    "name": "memset",
+    "call_sites": 80
+  },
+  {
+    "target": -102,
+    "name": "memcpy",
+    "call_sites": 59
+  },
+  {
+    "target": -15,
+    "name": "trap_SendConsoleCommand",
+    "call_sites": 56
+  },
+  {
+    "target": -520,
+    "name": "trap_BotMatchVariable",
+    "call_sites": 53
+  },
+  {
+    "target": -504,
+    "name": "trap_Characteristic_BFloat",
+    "call_sites": 48
+  },
+  {
+    "target": -31,
+    "name": "trap_LinkEntity",
+    "call_sites": 48
+  },
+  {
+    "target": -10,
+    "name": "trap_Argv",
+    "call_sites": 46
+  },
+  {
+    "target": -8,
+    "name": "trap_Cvar_VariableStringBuffer",
+    "call_sites": 35
+  },
+  {
+    "target": -7,
+    "name": "trap_Cvar_VariableIntegerValue",
+    "call_sites": 34
+  },
+  {
+    "target": -25,
+    "name": "trap_Trace",
+    "call_sites": 32
+  },
+  {
+    "target": -20,
+    "name": "trap_GetConfigstring",
+    "call_sites": 29
+  },
+  {
+    "target": -570,
+    "name": "trap_BotNumInitialChats",
+    "call_sites": 28
+  },
+  {
+    "target": -4,
+    "name": "trap_Cvar_Register",
+    "call_sites": 26
+  },
+  {
+    "target": -203,
+    "name": "trap_BotLibVarSet",
+    "call_sites": 24
+  },
+  {
+    "target": -103,
+    "name": "strncpy",
+    "call_sites": 17
+  },
+  {
+    "target": -5,
+    "name": "trap_Cvar_Update",
+    "call_sites": 17
+  },
+  {
+    "target": -552,
+    "name": "trap_BotResetAvoidReach",
+    "call_sites": 16
+  },
+  {
+    "target": -538,
+    "name": "trap_BotTouchingGoal",
+    "call_sites": 15
+  },
+  {
+    "target": -533,
+    "name": "trap_BotGoalName",
+    "call_sites": 15
+  },
+  {
+    "target": -9,
+    "name": "trap_Argc",
+    "call_sites": 15
+  },
+  {
+    "target": -32,
+    "name": "trap_UnlinkEntity",
+    "call_sites": 14
+  },
+  {
+    "target": -312,
+    "name": "trap_AAS_ValueForBSPEpairKey",
+    "call_sites": 13
+  },
+  {
+    "target": -540,
+    "name": "trap_BotGetLevelItemGoal",
+    "call_sites": 12
+  },
+  {
+    "target": -316,
+    "name": "trap_AAS_AreaReachability",
+    "call_sites": 12
+  },
+  {
+    "target": -14,
+    "name": "trap_FS_FCloseFile",
+    "call_sites": 12
+  },
+  {
+    "target": -1,
+    "name": "trap_Printf",
+    "call_sites": 12
+  },
+  {
+    "target": -317,
+    "name": "trap_AAS_AreaTravelTimeToGoalArea",
+    "call_sites": 11
+  },
+  {
+    "target": -107,
+    "name": "sqrt",
+    "call_sites": 11
+  },
+  {
+    "target": -534,
+    "name": "trap_BotGetTopGoal",
+    "call_sites": 10
+  },
+  {
+    "target": -404,
+    "name": "trap_EA_Action",
+    "call_sites": 10
+  },
+  {
+    "target": -311,
+    "name": "trap_AAS_NextBSPEntity",
+    "call_sites": 10
+  },
+  {
+    "target": -104,
+    "name": "sin",
+    "call_sites": 10
+  },
+  {
+    "target": -24,
+    "name": "trap_SetBrushModel",
+    "call_sites": 10
+  },
+  {
+    "target": -11,
+    "name": "trap_FS_FOpenFile",
+    "call_sites": 10
+  },
+  {
+    "target": -553,
+    "name": "trap_BotResetLastAvoidReach",
+    "call_sites": 9
+  },
+  {
+    "target": -105,
+    "name": "cos",
+    "call_sites": 9
+  },
+  {
+    "target": -551,
+    "name": "trap_BotMoveInDirection",
+    "call_sites": 8
+  },
+  {
+    "target": -519,
+    "name": "trap_BotFindMatch",
+    "call_sites": 8
+  },
+  {
+    "target": -26,
+    "name": "trap_PointContents",
+    "call_sites": 8
+  },
+  {
+    "target": -21,
+    "name": "trap_GetUserinfo",
+    "call_sites": 8
+  },
+  {
+    "target": -550,
+    "name": "trap_BotMoveToGoal",
+    "call_sites": 7
+  },
+  {
+    "target": -403,
+    "name": "trap_EA_Command",
+    "call_sites": 7
+  },
+  {
+    "target": -23,
+    "name": "trap_GetServerinfo",
+    "call_sites": 7
+  },
+  {
+    "target": -555,
+    "name": "trap_BotMovementViewTarget",
+    "call_sites": 6
+  },
+  {
+    "target": -524,
+    "name": "trap_BotSetChatGender",
+    "call_sites": 6
+  },
+  {
+    "target": -507,
+    "name": "trap_Characteristic_String",
+    "call_sites": 6
+  },
+  {
+    "target": -407,
+    "name": "trap_EA_Attack",
+    "call_sites": 6
+  },
+  {
+    "target": -310,
+    "name": "trap_AAS_PointContents",
+    "call_sites": 6
+  },
+  {
+    "target": -208,
+    "name": "trap_BotLibUpdateEntity",
+    "call_sites": 6
+  },
+  {
+    "target": -33,
+    "name": "trap_EntitiesInBox",
+    "call_sites": 6
+  },
+  {
+    "target": -12,
+    "name": "trap_FS_Read",
+    "call_sites": 6
+  },
+  {
+    "target": -511,
+    "name": "trap_BotRemoveConsoleMessage",
+    "call_sites": 5
+  },
+  {
+    "target": -402,
+    "name": "trap_EA_SayTeam",
+    "call_sites": 5
+  },
+  {
+    "target": -309,
+    "name": "trap_AAS_TraceAreas",
+    "call_sites": 5
+  },
+  {
+    "target": -305,
+    "name": "trap_AAS_Initialized",
+    "call_sites": 5
+  },
+  {
+    "target": -27,
+    "name": "trap_InPVS",
+    "call_sites": 5
+  },
+  {
+    "target": -576,
+    "name": "trap_AAS_AlternativeRouteGoals",
+    "call_sites": 4
+  },
+  {
+    "target": -548,
+    "name": "trap_BotFreeGoalState",
+    "call_sites": 4
+  },
+  {
+    "target": -530,
+    "name": "trap_BotEmptyGoalStack",
+    "call_sites": 4
+  },
+  {
+    "target": -529,
+    "name": "trap_BotPopGoal",
+    "call_sites": 4
+  },
+  {
+    "target": -527,
+    "name": "trap_BotResetAvoidGoals",
+    "call_sites": 4
+  },
+  {
+    "target": -510,
+    "name": "trap_BotQueueConsoleMessage",
+    "call_sites": 4
+  },
+  {
+    "target": -314,
+    "name": "trap_AAS_FloatForBSPEpairKey",
+    "call_sites": 4
+  },
+  {
+    "target": -112,
+    "name": "ceil",
+    "call_sites": 4
+  },
+  {
+    "target": -22,
+    "name": "trap_SetUserinfo",
+    "call_sites": 4
+  },
+  {
+    "target": -3,
+    "name": "trap_Milliseconds",
+    "call_sites": 4
+  },
+  {
+    "target": -563,
+    "name": "trap_BotFreeWeaponState",
+    "call_sites": 3
+  },
+  {
+    "target": -417,
+    "name": "trap_EA_SelectWeapon",
+    "call_sites": 3
+  },
+  {
+    "target": -408,
+    "name": "trap_EA_Use",
+    "call_sites": 3
+  },
+  {
+    "target": -405,
+    "name": "trap_EA_Gesture",
+    "call_sites": 3
+  },
+  {
+    "target": -318,
+    "name": "trap_AAS_Swimming",
+    "call_sites": 3
+  },
+  {
+    "target": -306,
+    "name": "trap_AAS_PresenceTypeBoundingBox",
+    "call_sites": 3
+  },
+  {
+    "target": -106,
+    "name": "atan2",
+    "call_sites": 3
+  },
+  {
+    "target": -38,
+    "name": "trap_GetEntityToken",
+    "call_sites": 3
+  },
+  {
+    "target": -13,
+    "name": "trap_FS_Write",
+    "call_sites": 3
+  },
+  {
+    "target": -575,
+    "name": "trap_BotAddAvoidSpot",
+    "call_sites": 2
+  },
+  {
+    "target": -568,
+    "name": "trap_BotGetNextCampSpotGoal",
+    "call_sites": 2
+  },
+  {
+    "target": -567,
+    "name": "trap_BotMutateGoalFuzzyLogic",
+    "call_sites": 2
+  },
+  {
+    "target": -560,
+    "name": "trap_BotGetWeaponInfo",
+    "call_sites": 2
+  },
+  {
+    "target": -549,
+    "name": "trap_BotResetMoveState",
+    "call_sites": 2
+  },
+  {
+    "target": -539,
+    "name": "trap_BotItemGoalInVisButNotVisible",
+    "call_sites": 2
+  },
+  {
+    "target": -537,
+    "name": "trap_BotChooseNBGItem",
+    "call_sites": 2
+  },
+  {
+    "target": -526,
+    "name": "trap_BotResetGoalState",
+    "call_sites": 2
+  },
+  {
+    "target": -521,
+    "name": "trap_UnifyWhiteSpaces",
+    "call_sites": 2
+  },
+  {
+    "target": -515,
+    "name": "trap_BotReplyChat",
+    "call_sites": 2
+  },
+  {
+    "target": -509,
+    "name": "trap_BotFreeChatState",
+    "call_sites": 2
+  },
+  {
+    "target": -421,
+    "name": "trap_EA_View",
+    "call_sites": 2
+  },
+  {
+    "target": -410,
+    "name": "trap_EA_Crouch",
+    "call_sites": 2
+  },
+  {
+    "target": -409,
+    "name": "trap_EA_Respawn",
+    "call_sites": 2
+  },
+  {
+    "target": -406,
+    "name": "trap_EA_Talk",
+    "call_sites": 2
+  },
+  {
+    "target": -313,
+    "name": "trap_AAS_VectorForBSPEpairKey",
+    "call_sites": 2
+  },
+  {
+    "target": -303,
+    "name": "trap_AAS_AreaInfo",
+    "call_sites": 2
+  },
+  {
+    "target": -212,
+    "name": "trap_BotUserCommand",
+    "call_sites": 2
+  },
+  {
+    "target": -39,
+    "name": "trap_FS_GetFileList",
+    "call_sites": 2
+  },
+  {
+    "target": -37,
+    "name": "trap_GetUsercmd",
+    "call_sites": 2
+  },
+  {
+    "target": -29,
+    "name": "trap_AdjustAreaPortalState",
+    "call_sites": 2
+  },
+  {
+    "target": -17,
+    "name": "trap_DropClient",
+    "call_sites": 2
+  },
+  {
+    "target": -16,
+    "name": "trap_LocateGameData",
+    "call_sites": 2
+  },
+  {
+    "target": -577,
+    "name": "trap_AAS_PredictRoute",
+    "call_sites": 1
+  },
+  {
+    "target": -574,
+    "name": "trap_BotSetAvoidGoalTime",
+    "call_sites": 1
+  },
+  {
+    "target": -573,
+    "name": "trap_BotPredictVisiblePosition",
+    "call_sites": 1
+  },
+  {
+    "target": -572,
+    "name": "trap_BotRemoveFromAvoidGoals",
+    "call_sites": 1
+  },
+  {
+    "target": -571,
+    "name": "trap_BotGetChatMessage",
+    "call_sites": 1
+  },
+  {
+    "target": -566,
+    "name": "trap_BotInterbreedGoalFuzzyLogic",
+    "call_sites": 1
+  },
+  {
+    "target": -565,
+    "name": "trap_GeneticParentsAndChildSelection",
+    "call_sites": 1
+  },
+  {
+    "target": -564,
+    "name": "trap_BotResetWeaponState",
+    "call_sites": 1
+  },
+  {
+    "target": -562,
+    "name": "trap_BotAllocWeaponState",
+    "call_sites": 1
+  },
+  {
+    "target": -561,
+    "name": "trap_BotLoadWeaponWeights",
+    "call_sites": 1
+  },
+  {
+    "target": -559,
+    "name": "trap_BotChooseBestFightWeapon",
+    "call_sites": 1
+  },
+  {
+    "target": -558,
+    "name": "trap_BotInitMoveState",
+    "call_sites": 1
+  },
+  {
+    "target": -557,
+    "name": "trap_BotFreeMoveState",
+    "call_sites": 1
+  },
+  {
+    "target": -556,
+    "name": "trap_BotAllocMoveState",
+    "call_sites": 1
+  },
+  {
+    "target": -547,
+    "name": "trap_BotAllocGoalState",
+    "call_sites": 1
+  },
+  {
+    "target": -546,
+    "name": "trap_BotSaveGoalFuzzyLogic",
+    "call_sites": 1
+  },
+  {
+    "target": -544,
+    "name": "trap_BotLoadItemWeights",
+    "call_sites": 1
+  },
+  {
+    "target": -543,
+    "name": "trap_BotUpdateEntityItems",
+    "call_sites": 1
+  },
+  {
+    "target": -536,
+    "name": "trap_BotChooseLTGItem",
+    "call_sites": 1
+  },
+  {
+    "target": -535,
+    "name": "trap_BotGetSecondGoal",
+    "call_sites": 1
+  },
+  {
+    "target": -532,
+    "name": "trap_BotDumpGoalStack",
+    "call_sites": 1
+  },
+  {
+    "target": -531,
+    "name": "trap_BotDumpAvoidGoals",
+    "call_sites": 1
+  },
+  {
+    "target": -528,
+    "name": "trap_BotPushGoal",
+    "call_sites": 1
+  },
+  {
+    "target": -525,
+    "name": "trap_BotSetChatName",
+    "call_sites": 1
+  },
+  {
+    "target": -523,
+    "name": "trap_BotLoadChatFile",
+    "call_sites": 1
+  },
+  {
+    "target": -522,
+    "name": "trap_BotReplaceSynonyms",
+    "call_sites": 1
+  },
+  {
+    "target": -514,
+    "name": "trap_BotInitialChat",
+    "call_sites": 1
+  },
+  {
+    "target": -513,
+    "name": "trap_BotNumConsoleMessages",
+    "call_sites": 1
+  },
+  {
+    "target": -512,
+    "name": "trap_BotNextConsoleMessage",
+    "call_sites": 1
+  },
+  {
+    "target": -508,
+    "name": "trap_BotAllocChatState",
+    "call_sites": 1
+  },
+  {
+    "target": -506,
+    "name": "trap_Characteristic_BInteger",
+    "call_sites": 1
+  },
+  {
+    "target": -502,
+    "name": "trap_BotFreeCharacter",
+    "call_sites": 1
+  },
+  {
+    "target": -501,
+    "name": "trap_BotLoadCharacter",
+    "call_sites": 1
+  },
+  {
+    "target": -424,
+    "name": "trap_EA_ResetInput",
+    "call_sites": 1
+  },
+  {
+    "target": -423,
+    "name": "trap_EA_GetInput",
+    "call_sites": 1
+  },
+  {
+    "target": -401,
+    "name": "trap_EA_Say",
+    "call_sites": 1
+  },
+  {
+    "target": -319,
+    "name": "trap_AAS_PredictClientMovement",
+    "call_sites": 1
+  },
+  {
+    "target": -315,
+    "name": "trap_AAS_IntForBSPEpairKey",
+    "call_sites": 1
+  },
+  {
+    "target": -308,
+    "name": "trap_AAS_PointAreaNum",
+    "call_sites": 1
+  },
+  {
+    "target": -307,
+    "name": "trap_AAS_Time",
+    "call_sites": 1
+  },
+  {
+    "target": -304,
+    "name": "trap_AAS_EntityInfo",
+    "call_sites": 1
+  },
+  {
+    "target": -302,
+    "name": "trap_AAS_BBoxAreas",
+    "call_sites": 1
+  },
+  {
+    "target": -301,
+    "name": "trap_AAS_EnableRoutingArea",
+    "call_sites": 1
+  },
+  {
+    "target": -211,
+    "name": "trap_BotGetServerCommand",
+    "call_sites": 1
+  },
+  {
+    "target": -210,
+    "name": "trap_BotGetSnapshotEntity",
+    "call_sites": 1
+  },
+  {
+    "target": -207,
+    "name": "trap_BotLibLoadMap",
+    "call_sites": 1
+  },
+  {
+    "target": -206,
+    "name": "trap_BotLibStartFrame",
+    "call_sites": 1
+  },
+  {
+    "target": -202,
+    "name": "trap_BotLibShutdown",
+    "call_sites": 1
+  },
+  {
+    "target": -201,
+    "name": "trap_BotLibSetup",
+    "call_sites": 1
+  },
+  {
+    "target": -43,
+    "name": "trap_SnapVector",
+    "call_sites": 1
+  },
+  {
+    "target": -42,
+    "name": "trap_RealTime",
+    "call_sites": 1
+  },
+  {
+    "target": -40,
+    "name": "trap_DebugPolygonCreate",
+    "call_sites": 1
+  },
+  {
+    "target": -35,
+    "name": "trap_BotAllocateClient",
+    "call_sites": 1
+  },
+  {
+    "target": -34,
+    "name": "trap_EntityContact",
+    "call_sites": 1
+  },
+  {
+    "target": -2,
+    "name": "trap_Error",
+    "call_sites": 1
+  }
+]

@@ -1,0 +1,130 @@
+{
+  "a_path": "ref\\QVM\\Quake3Arena\\ui.qvm",
+  "b_path": "ref\\QVM\\ThreewaveQ3\\ui.qvm",
+  "header_differences": {
+    "instruction_count": {
+      "a": 74792,
+      "b": 151648
+    },
+    "code_length": {
+      "a": 229220,
+      "b": 465608
+    },
+    "data_offset": {
+      "a": 229252,
+      "b": 465640
+    },
+    "data_length": {
+      "a": 11288,
+      "b": 24520
+    },
+    "lit_length": {
+      "a": 19420,
+      "b": 48524
+    },
+    "bss_length": {
+      "a": 444320,
+      "b": 1572128
+    }
+  },
+  "file_size": {
+    "a": 259960,
+    "b": 538684
+  },
+  "code_length": {
+    "a": 229220,
+    "b": 465608
+  },
+  "data_length": {
+    "a": 11288,
+    "b": 24520
+  },
+  "lit_length": {
+    "a": 19420,
+    "b": 48524
+  },
+  "code_sha256": {
+    "a": "ae080a91f20b80ea6dda0c095b2786e264f9527b0fa594976f5e8a9cfbde6418",
+    "b": "5d1092bb153ae81acb7a7f661b13dc67cf6c03b7ea32513a46379bdba0a2678d"
+  },
+  "data_sha256": {
+    "a": "155657fc1f5614b7d61c57774040b812c2f33bb5079758d2a968ef2b9e22e563",
+    "b": "4628189c3995fa2514032793225012124d0f49ba98dc358ae1545b8958fb0f76"
+  },
+  "lit_sha256": {
+    "a": "4373b9edbb79be4b03ec804d1379536251fc21cbaddf11a5baf3b3bcc95c217a",
+    "b": "48652012b5f1d9d4278155a2e041cb28bcabc682d9985af98ee9eb6e8718fa77"
+  },
+  "code_byte_mismatches": 190631,
+  "code_byte_extra": 236388,
+  "instruction_count": {
+    "a": 74792,
+    "b": 151648
+  },
+  "instruction_extra": 76856,
+  "op_mismatches": 63287,
+  "operand_mismatches": 60862,
+  "matching_prefix_instructions": 8,
+  "op_histogram_diff": {
+    "OP_UNDEF": 0,
+    "OP_IGNORE": 0,
+    "OP_BREAK": 0,
+    "OP_ENTER": 492,
+    "OP_LEAVE": 844,
+    "OP_CALL": 3286,
+    "OP_PUSH": 492,
+    "OP_POP": 2093,
+    "OP_CONST": 20776,
+    "OP_LOCAL": 13979,
+    "OP_JUMP": 1495,
+    "OP_EQ": 833,
+    "OP_NE": 701,
+    "OP_LTI": 399,
+    "OP_LEI": 101,
+    "OP_GTI": 82,
+    "OP_GEI": 129,
+    "OP_LTU": -1,
+    "OP_LEU": -4,
+    "OP_GTU": 0,
+    "OP_GEU": -2,
+    "OP_EQF": 41,
+    "OP_NEF": 0,
+    "OP_LTF": 10,
+    "OP_LEF": 3,
+    "OP_GTF": 0,
+    "OP_GEF": 16,
+    "OP_LOAD1": 111,
+    "OP_LOAD2": 0,
+    "OP_LOAD4": 11892,
+    "OP_STORE1": 82,
+    "OP_STORE2": 0,
+    "OP_STORE4": 7606,
+    "OP_ARG": 5844,
+    "OP_BLOCK_COPY": 23,
+    "OP_SEX8": 96,
+    "OP_SEX16": -2,
+    "OP_NEGI": 2,
+    "OP_ADD": 3133,
+    "OP_SUB": 246,
+    "OP_DIVI": 100,
+    "OP_DIVU": -2,
+    "OP_MODI": 27,
+    "OP_MODU": 0,
+    "OP_MULI": 359,
+    "OP_MULU": -6,
+    "OP_BAND": 220,
+    "OP_BOR": 166,
+    "OP_BXOR": 0,
+    "OP_BCOM": 0,
+    "OP_LSH": 513,
+    "OP_RSHI": 0,
+    "OP_RSHU": -2,
+    "OP_NEGF": 1,
+    "OP_ADDF": 67,
+    "OP_SUBF": 26,
+    "OP_DIVF": 25,
+    "OP_MULF": 61,
+    "OP_CVIF": 339,
+    "OP_CVFI": 164
+  }
+}

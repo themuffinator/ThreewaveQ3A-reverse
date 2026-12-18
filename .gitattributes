@@ -1,2 +1,20 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep scripts consistent across platforms
+*.sh text eol=lf
+*.py text eol=lf
+*.bat text eol=crlf
+
+# Binary QVM, asset, and executable formats
+*.qvm binary
+*.pk3 binary
+*.tga binary
+*.jpg binary
+*.png binary
+*.bmp binary
+*.wav binary
+*.md3 binary
+*.bsp binary
+*.exe binary
+*.dll binary

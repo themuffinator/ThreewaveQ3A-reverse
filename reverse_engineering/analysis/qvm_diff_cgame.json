@@ -1,0 +1,130 @@
+{
+  "a_path": "ref\\QVM\\Quake3Arena\\cgame.qvm",
+  "b_path": "ref\\QVM\\ThreewaveQ3\\cgame.qvm",
+  "header_differences": {
+    "instruction_count": {
+      "a": 71923,
+      "b": 137810
+    },
+    "code_length": {
+      "a": 212428,
+      "b": 411608
+    },
+    "data_offset": {
+      "a": 212460,
+      "b": 411640
+    },
+    "data_length": {
+      "a": 8628,
+      "b": 15312
+    },
+    "lit_length": {
+      "a": 15868,
+      "b": 34360
+    },
+    "bss_length": {
+      "a": 1330400,
+      "b": 6744388
+    }
+  },
+  "file_size": {
+    "a": 236956,
+    "b": 461312
+  },
+  "code_length": {
+    "a": 212428,
+    "b": 411608
+  },
+  "data_length": {
+    "a": 8628,
+    "b": 15312
+  },
+  "lit_length": {
+    "a": 15868,
+    "b": 34360
+  },
+  "code_sha256": {
+    "a": "9bf3d67968e8eb49135bfe796bc62f0d05955d1fc67c305ee78d074c886b66c1",
+    "b": "00be12fa3d234fb9d797b40b7172ef15631fb8ed381367d5b383580b398d6ad6"
+  },
+  "data_sha256": {
+    "a": "fdf7683ee453b23717b0e2186c6d21df31b98b68a96454dfca098213442c38f9",
+    "b": "e5ff6b884689a1826d1fe4cd628ac2f4820a080baf31ccf042844da10685f5a4"
+  },
+  "lit_sha256": {
+    "a": "f586f2497bc687811f21da4d7ccaf432676e669c713ece161c3d8e659a511b38",
+    "b": "7910c3934d959b6fec318ba97e16bbea450bfe441302cf052434e5efbdf027c9"
+  },
+  "code_byte_mismatches": 173642,
+  "code_byte_extra": 199180,
+  "instruction_count": {
+    "a": 71923,
+    "b": 137810
+  },
+  "instruction_extra": 65887,
+  "op_mismatches": 61441,
+  "operand_mismatches": 56929,
+  "matching_prefix_instructions": 8,
+  "op_histogram_diff": {
+    "OP_UNDEF": 0,
+    "OP_IGNORE": 0,
+    "OP_BREAK": 0,
+    "OP_ENTER": 160,
+    "OP_LEAVE": 367,
+    "OP_CALL": 2279,
+    "OP_PUSH": 160,
+    "OP_POP": 1243,
+    "OP_CONST": 15478,
+    "OP_LOCAL": 13498,
+    "OP_JUMP": 1136,
+    "OP_EQ": 813,
+    "OP_NE": 876,
+    "OP_LTI": 185,
+    "OP_LEI": 175,
+    "OP_GTI": 64,
+    "OP_GEI": 102,
+    "OP_LTU": -3,
+    "OP_LEU": -5,
+    "OP_GTU": 0,
+    "OP_GEU": -2,
+    "OP_EQF": 6,
+    "OP_NEF": 0,
+    "OP_LTF": 106,
+    "OP_LEF": 13,
+    "OP_GTF": 3,
+    "OP_GEF": 19,
+    "OP_LOAD1": 72,
+    "OP_LOAD2": 0,
+    "OP_LOAD4": 11984,
+    "OP_STORE1": 227,
+    "OP_STORE2": 0,
+    "OP_STORE4": 5038,
+    "OP_ARG": 5545,
+    "OP_BLOCK_COPY": 82,
+    "OP_SEX8": 65,
+    "OP_SEX16": -2,
+    "OP_NEGI": 2,
+    "OP_ADD": 2979,
+    "OP_SUB": 259,
+    "OP_DIVI": 85,
+    "OP_DIVU": -2,
+    "OP_MODI": 57,
+    "OP_MODU": 0,
+    "OP_MULI": 453,
+    "OP_MULU": -7,
+    "OP_BAND": 194,
+    "OP_BOR": 14,
+    "OP_BXOR": 0,
+    "OP_BCOM": 0,
+    "OP_LSH": 200,
+    "OP_RSHI": 7,
+    "OP_RSHU": 2,
+    "OP_NEGF": 0,
+    "OP_ADDF": 314,
+    "OP_SUBF": 274,
+    "OP_DIVF": 125,
+    "OP_MULF": 493,
+    "OP_CVIF": 506,
+    "OP_CVFI": 248
+  }
+}

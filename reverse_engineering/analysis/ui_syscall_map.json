@@ -1,0 +1,307 @@
+[
+  {
+    "target": -21,
+    "name": "trap_R_RegisterShaderNoMip",
+    "call_sites": 329
+  },
+  {
+    "target": -7,
+    "name": "trap_Cvar_SetValue",
+    "call_sites": 177
+  },
+  {
+    "target": -5,
+    "name": "trap_Cvar_VariableValue",
+    "call_sites": 173
+  },
+  {
+    "target": -101,
+    "name": "memset",
+    "call_sites": 88
+  },
+  {
+    "target": -13,
+    "name": "trap_Cmd_ExecuteText",
+    "call_sites": 79
+  },
+  {
+    "target": -27,
+    "name": "trap_R_SetColor",
+    "call_sites": 78
+  },
+  {
+    "target": -4,
+    "name": "trap_Cvar_Set",
+    "call_sites": 64
+  },
+  {
+    "target": -6,
+    "name": "trap_Cvar_VariableStringBuffer",
+    "call_sites": 57
+  },
+  {
+    "target": -32,
+    "name": "trap_S_RegisterSound",
+    "call_sites": 50
+  },
+  {
+    "target": -46,
+    "name": "trap_GetConfigString",
+    "call_sites": 33
+  },
+  {
+    "target": -102,
+    "name": "memcpy",
+    "call_sites": 28
+  },
+  {
+    "target": -2,
+    "name": "trap_Print",
+    "call_sites": 27
+  },
+  {
+    "target": -104,
+    "name": "sin",
+    "call_sites": 21
+  },
+  {
+    "target": -33,
+    "name": "trap_S_StartLocalSound",
+    "call_sites": 21
+  },
+  {
+    "target": -17,
+    "name": "trap_FS_FCloseFile",
+    "call_sites": 14
+  },
+  {
+    "target": -19,
+    "name": "trap_R_RegisterModel",
+    "call_sites": 12
+  },
+  {
+    "target": -23,
+    "name": "trap_R_AddRefEntityToScene",
+    "call_sites": 11
+  },
+  {
+    "target": -14,
+    "name": "trap_FS_FOpenFile",
+    "call_sites": 11
+  },
+  {
+    "target": -28,
+    "name": "trap_R_DrawStretchPic",
+    "call_sites": 10
+  },
+  {
+    "target": -18,
+    "name": "trap_FS_GetFileList",
+    "call_sites": 10
+  },
+  {
+    "target": -1,
+    "name": "trap_Error",
+    "call_sites": 9
+  },
+  {
+    "target": -105,
+    "name": "cos",
+    "call_sites": 7
+  },
+  {
+    "target": -45,
+    "name": "trap_GetClientState",
+    "call_sites": 7
+  },
+  {
+    "target": -66,
+    "name": "trap_LAN_GetServerCount",
+    "call_sites": 6
+  },
+  {
+    "target": -51,
+    "name": "trap_Cvar_Register",
+    "call_sites": 6
+  },
+  {
+    "target": -42,
+    "name": "trap_Key_SetCatcher",
+    "call_sites": 6
+  },
+  {
+    "target": -36,
+    "name": "trap_Key_SetBinding",
+    "call_sites": 6
+  },
+  {
+    "target": -15,
+    "name": "trap_FS_Read",
+    "call_sites": 6
+  },
+  {
+    "target": -48,
+    "name": "trap_LAN_ClearPing",
+    "call_sites": 5
+  },
+  {
+    "target": -38,
+    "name": "trap_Key_GetOverstrikeMode",
+    "call_sites": 5
+  },
+  {
+    "target": -107,
+    "name": "sqrt",
+    "call_sites": 4
+  },
+  {
+    "target": -103,
+    "name": "strncpy",
+    "call_sites": 4
+  },
+  {
+    "target": -47,
+    "name": "trap_LAN_GetPingQueueCount",
+    "call_sites": 4
+  },
+  {
+    "target": -30,
+    "name": "trap_CM_LerpTag",
+    "call_sites": 4
+  },
+  {
+    "target": -106,
+    "name": "atan2",
+    "call_sites": 3
+  },
+  {
+    "target": -49,
+    "name": "trap_LAN_GetPing",
+    "call_sites": 3
+  },
+  {
+    "target": -41,
+    "name": "trap_Key_GetCatcher",
+    "call_sites": 3
+  },
+  {
+    "target": -37,
+    "name": "trap_Key_IsDown",
+    "call_sites": 3
+  },
+  {
+    "target": -25,
+    "name": "trap_R_AddLightToScene",
+    "call_sites": 3
+  },
+  {
+    "target": -20,
+    "name": "trap_R_RegisterSkin",
+    "call_sites": 3
+  },
+  {
+    "target": -82,
+    "name": "trap_VerifyCDKey",
+    "call_sites": 2
+  },
+  {
+    "target": -67,
+    "name": "trap_LAN_GetServerAddressString",
+    "call_sites": 2
+  },
+  {
+    "target": -54,
+    "name": "trap_GetCDKey",
+    "call_sites": 2
+  },
+  {
+    "target": -53,
+    "name": "trap_MemoryRemaining",
+    "call_sites": 2
+  },
+  {
+    "target": -50,
+    "name": "trap_LAN_GetPingInfo",
+    "call_sites": 2
+  },
+  {
+    "target": -34,
+    "name": "trap_Key_KeynumToStringBuf",
+    "call_sites": 2
+  },
+  {
+    "target": -26,
+    "name": "trap_R_RenderScene",
+    "call_sites": 2
+  },
+  {
+    "target": -22,
+    "name": "trap_R_ClearScene",
+    "call_sites": 2
+  },
+  {
+    "target": -8,
+    "name": "trap_Cvar_Reset",
+    "call_sites": 2
+  },
+  {
+    "target": -64,
+    "name": "trap_S_StartBackgroundTrack",
+    "call_sites": 1
+  },
+  {
+    "target": -55,
+    "name": "trap_SetCDKey",
+    "call_sites": 1
+  },
+  {
+    "target": -52,
+    "name": "trap_Cvar_Update",
+    "call_sites": 1
+  },
+  {
+    "target": -44,
+    "name": "trap_GetGlconfig",
+    "call_sites": 1
+  },
+  {
+    "target": -43,
+    "name": "trap_GetClipboardData",
+    "call_sites": 1
+  },
+  {
+    "target": -40,
+    "name": "trap_Key_ClearStates",
+    "call_sites": 1
+  },
+  {
+    "target": -39,
+    "name": "trap_Key_SetOverstrikeMode",
+    "call_sites": 1
+  },
+  {
+    "target": -35,
+    "name": "trap_Key_GetBindingBuf",
+    "call_sites": 1
+  },
+  {
+    "target": -29,
+    "name": "trap_UpdateScreen",
+    "call_sites": 1
+  },
+  {
+    "target": -16,
+    "name": "trap_FS_Write",
+    "call_sites": 1
+  },
+  {
+    "target": -12,
+    "name": "trap_Argv",
+    "call_sites": 1
+  },
+  {
+    "target": -9,
+    "name": "trap_Cvar_Create",
+    "call_sites": 1
+  }
+]

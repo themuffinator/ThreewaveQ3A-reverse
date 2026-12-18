@@ -1,0 +1,31 @@
+Syscall targets only in Q3A (target	name	calls_q3a):
+-427	UNKNOWN	1
+-426	UNKNOWN	1
+-416	trap_EA_MoveRight	2
+-413	trap_EA_MoveForward	2
+-412	trap_EA_MoveDown	3
+-411	trap_EA_MoveUp	4
+
+Syscall targets only in Threewave (target	name	calls_tw):
+-577	trap_AAS_PredictRoute	1
+-576	trap_AAS_AlternativeRouteGoals	4
+-575	trap_BotAddAvoidSpot	2
+-574	trap_BotSetAvoidGoalTime	1
+-546	trap_BotSaveGoalFuzzyLogic	1
+-423	trap_EA_GetInput	1
+-421	trap_EA_View	2
+-417	trap_EA_SelectWeapon	3
+-406	trap_EA_Talk	2
+-405	trap_EA_Gesture	3
+-404	trap_EA_Action	10
+-403	trap_EA_Command	7
+-401	trap_EA_Say	1
+-315	trap_AAS_IntForBSPEpairKey	1
+-313	trap_AAS_VectorForBSPEpairKey	2
+-303	trap_AAS_AreaInfo	2
+-302	trap_AAS_BBoxAreas	1
+-301	trap_AAS_EnableRoutingArea	1
+-43	trap_SnapVector	1
+-42	trap_RealTime	1
+-40	trap_DebugPolygonCreate	1
+-39	trap_FS_GetFileList	2

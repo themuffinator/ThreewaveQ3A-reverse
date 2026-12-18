@@ -1,0 +1,47 @@
+Syscall target diff (Threewave vs Q3A)
+only_in_q3a: 6
+only_in_threewave: 22
+
+Targets only in Q3A:
+-427
+-426
+-416
+-413
+-412
+-411
+
+Targets only in Threewave:
+-577
+-576
+-575
+-574
+-546
+-423
+-421
+-417
+-406
+-405
+-404
+-403
+-401
+-315
+-313
+-303
+-302
+-301
+-43
+-42
+-40
+-39
+
+Top 10 call-count deltas (Threewave - Q3A):
+-18	trap_SendServerCommand	213
+-307	trap_AAS_Time	-197
+-6	trap_Cvar_Set	68
+-19	trap_SetConfigstring	66
+-101	memset	49
+-15	trap_SendConsoleCommand	47
+-102	memcpy	36
+-10	trap_Argv	27
+-520	trap_BotMatchVariable	18
+-8	trap_Cvar_VariableStringBuffer	15

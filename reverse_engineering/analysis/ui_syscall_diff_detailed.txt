@@ -1,0 +1,37 @@
+Syscall target diff (Threewave vs Q3A)
+only_in_q3a: 2
+only_in_threewave: 6
+
+Targets only in Q3A (target	name	calls_q3a):
+-57	trap_R_ModelBounds	2
+-56	trap_R_RegisterFont	1
+
+Targets only in Threewave (target	name	calls_tw):
+-82	trap_VerifyCDKey	2
+-67	trap_LAN_GetServerAddressString	2
+-66	trap_LAN_GetServerCount	6
+-64	trap_S_StartBackgroundTrack	1
+-16	trap_FS_Write	1
+-9	trap_Cvar_Create	1
+
+Top 20 call-count deltas (Threewave - Q3A) for shared syscalls:
+-21	trap_R_RegisterShaderNoMip	113	(tw 329, q3a 216)
+-5	trap_Cvar_VariableValue	103	(tw 173, q3a 70)
+-7	trap_Cvar_SetValue	95	(tw 177, q3a 82)
+-27	trap_R_SetColor	56	(tw 78, q3a 22)
+-101	memset	37	(tw 88, q3a 51)
+-32	trap_S_RegisterSound	34	(tw 50, q3a 16)
+-6	trap_Cvar_VariableStringBuffer	33	(tw 57, q3a 24)
+-13	trap_Cmd_ExecuteText	33	(tw 79, q3a 46)
+-4	trap_Cvar_Set	32	(tw 64, q3a 32)
+-102	memcpy	21	(tw 28, q3a 7)
+-46	trap_GetConfigString	16	(tw 33, q3a 17)
+-2	trap_Print	14	(tw 27, q3a 13)
+-17	trap_FS_FCloseFile	9	(tw 14, q3a 5)
+-14	trap_FS_FOpenFile	8	(tw 11, q3a 3)
+-33	trap_S_StartLocalSound	8	(tw 21, q3a 13)
+-104	sin	8	(tw 21, q3a 13)
+-18	trap_FS_GetFileList	6	(tw 10, q3a 4)
+-19	trap_R_RegisterModel	4	(tw 12, q3a 8)
+-48	trap_LAN_ClearPing	4	(tw 5, q3a 1)
+-51	trap_Cvar_Register	4	(tw 6, q3a 2)

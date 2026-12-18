@@ -1,0 +1,926 @@
+[
+  {
+    "data_offset": 60,
+    "vmcvar_ptr": 74088,
+    "name": "cg_ignore",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 76,
+    "vmcvar_ptr": 74360,
+    "name": "cg_autoswitch",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 92,
+    "vmcvar_ptr": 75720,
+    "name": "cg_drawGun",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 108,
+    "vmcvar_ptr": 73272,
+    "name": "cg_zoomfov",
+    "default": "22.5",
+    "flags": 1
+  },
+  {
+    "data_offset": 124,
+    "vmcvar_ptr": 73544,
+    "name": "cg_fov",
+    "default": "90",
+    "flags": 1
+  },
+  {
+    "data_offset": 140,
+    "vmcvar_ptr": 75448,
+    "name": "cg_viewsize",
+    "default": "100",
+    "flags": 1
+  },
+  {
+    "data_offset": 156,
+    "vmcvar_ptr": 72184,
+    "name": "cg_stereoSeparation",
+    "default": "0.4",
+    "flags": 1
+  },
+  {
+    "data_offset": 172,
+    "vmcvar_ptr": 85240,
+    "name": "cg_shadows",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 188,
+    "vmcvar_ptr": 84968,
+    "name": "cg_gibs",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 204,
+    "vmcvar_ptr": 80344,
+    "name": "cg_draw2D",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 220,
+    "vmcvar_ptr": 80616,
+    "name": "cg_drawStatus",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 236,
+    "vmcvar_ptr": 84696,
+    "name": "cg_drawTimer",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 252,
+    "vmcvar_ptr": 84424,
+    "name": "cg_drawFPS",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 268,
+    "vmcvar_ptr": 84152,
+    "name": "cg_drawSnapshot",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 284,
+    "vmcvar_ptr": 83880,
+    "name": "cg_draw3dIcons",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 300,
+    "vmcvar_ptr": 83608,
+    "name": "cg_drawIcons",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 316,
+    "vmcvar_ptr": 83336,
+    "name": "cg_drawAmmoWarning",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 332,
+    "vmcvar_ptr": 71640,
+    "name": "cg_drawAttacker",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 348,
+    "vmcvar_ptr": 83064,
+    "name": "cg_drawCrosshair",
+    "default": "4",
+    "flags": 1
+  },
+  {
+    "data_offset": 364,
+    "vmcvar_ptr": 82792,
+    "name": "cg_drawCrosshairNames",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 380,
+    "vmcvar_ptr": 82520,
+    "name": "cg_drawRewards",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 396,
+    "vmcvar_ptr": 81160,
+    "name": "cg_crosshairSize",
+    "default": "24",
+    "flags": 1
+  },
+  {
+    "data_offset": 412,
+    "vmcvar_ptr": 80888,
+    "name": "cg_crosshairHealth",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 428,
+    "vmcvar_ptr": 81704,
+    "name": "cg_crosshairX",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 444,
+    "vmcvar_ptr": 81432,
+    "name": "cg_crosshairY",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 460,
+    "vmcvar_ptr": 77080,
+    "name": "cg_brassTime",
+    "default": "2500",
+    "flags": 1
+  },
+  {
+    "data_offset": 476,
+    "vmcvar_ptr": 73816,
+    "name": "cg_simpleItems",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 492,
+    "vmcvar_ptr": 77352,
+    "name": "cg_marks",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 508,
+    "vmcvar_ptr": 71912,
+    "name": "cg_lagometer",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 524,
+    "vmcvar_ptr": 78984,
+    "name": "cg_railTrailTime",
+    "default": "400",
+    "flags": 1
+  },
+  {
+    "data_offset": 540,
+    "vmcvar_ptr": 76536,
+    "name": "cg_gunX",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 556,
+    "vmcvar_ptr": 76264,
+    "name": "cg_gunY",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 572,
+    "vmcvar_ptr": 75992,
+    "name": "cg_gunZ",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 588,
+    "vmcvar_ptr": 87144,
+    "name": "cg_centertime",
+    "default": "3",
+    "flags": 512
+  },
+  {
+    "data_offset": 604,
+    "vmcvar_ptr": 86872,
+    "name": "cg_runpitch",
+    "default": "0.002",
+    "flags": 1
+  },
+  {
+    "data_offset": 620,
+    "vmcvar_ptr": 86600,
+    "name": "cg_runroll",
+    "default": "0.005",
+    "flags": 1
+  },
+  {
+    "data_offset": 636,
+    "vmcvar_ptr": 86328,
+    "name": "cg_bobup",
+    "default": "0.005",
+    "flags": 1
+  },
+  {
+    "data_offset": 652,
+    "vmcvar_ptr": 86056,
+    "name": "cg_bobpitch",
+    "default": "0.002",
+    "flags": 1
+  },
+  {
+    "data_offset": 668,
+    "vmcvar_ptr": 85784,
+    "name": "cg_bobroll",
+    "default": "0.002",
+    "flags": 1
+  },
+  {
+    "data_offset": 684,
+    "vmcvar_ptr": 85512,
+    "name": "cg_swingSpeed",
+    "default": "0.3",
+    "flags": 512
+  },
+  {
+    "data_offset": 700,
+    "vmcvar_ptr": 80072,
+    "name": "cg_animspeed",
+    "default": "1",
+    "flags": 512
+  },
+  {
+    "data_offset": 716,
+    "vmcvar_ptr": 79800,
+    "name": "cg_debuganim",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 732,
+    "vmcvar_ptr": 79528,
+    "name": "cg_debugposition",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 748,
+    "vmcvar_ptr": 79256,
+    "name": "cg_debugevents",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 764,
+    "vmcvar_ptr": 78712,
+    "name": "cg_errordecay",
+    "default": "100",
+    "flags": 0
+  },
+  {
+    "data_offset": 780,
+    "vmcvar_ptr": 78440,
+    "name": "cg_nopredict",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 796,
+    "vmcvar_ptr": 78168,
+    "name": "cg_noplayeranims",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 812,
+    "vmcvar_ptr": 77896,
+    "name": "cg_showmiss",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 828,
+    "vmcvar_ptr": 77624,
+    "name": "cg_footsteps",
+    "default": "1",
+    "flags": 512
+  },
+  {
+    "data_offset": 844,
+    "vmcvar_ptr": 75176,
+    "name": "cg_tracerchance",
+    "default": "0.4",
+    "flags": 512
+  },
+  {
+    "data_offset": 860,
+    "vmcvar_ptr": 74904,
+    "name": "cg_tracerwidth",
+    "default": "1",
+    "flags": 512
+  },
+  {
+    "data_offset": 876,
+    "vmcvar_ptr": 74632,
+    "name": "cg_tracerlength",
+    "default": "100",
+    "flags": 512
+  },
+  {
+    "data_offset": 892,
+    "vmcvar_ptr": 73000,
+    "name": "cg_thirdPersonRange",
+    "default": "40",
+    "flags": 512
+  },
+  {
+    "data_offset": 908,
+    "vmcvar_ptr": 72728,
+    "name": "cg_thirdPersonAngle",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 924,
+    "vmcvar_ptr": 72456,
+    "name": "cg_thirdPerson",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 940,
+    "vmcvar_ptr": 71096,
+    "name": "cg_teamChatTime",
+    "default": "3000",
+    "flags": 1
+  },
+  {
+    "data_offset": 956,
+    "vmcvar_ptr": 70824,
+    "name": "cg_teamChatHeight",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 972,
+    "vmcvar_ptr": 70280,
+    "name": "cg_forceModel",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 988,
+    "vmcvar_ptr": 69192,
+    "name": "cg_predictItems",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1004,
+    "vmcvar_ptr": 68920,
+    "name": "cg_deferPlayers",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1020,
+    "vmcvar_ptr": 82248,
+    "name": "cg_drawTeamOverlay",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1036,
+    "vmcvar_ptr": 81976,
+    "name": "teamoverlay",
+    "default": "0",
+    "flags": 66
+  },
+  {
+    "data_offset": 1052,
+    "vmcvar_ptr": 70552,
+    "name": "cg_stats",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 1068,
+    "vmcvar_ptr": 68648,
+    "name": "cg_drawFriend",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1084,
+    "vmcvar_ptr": 68376,
+    "name": "cg_teamChatsOnly",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1100,
+    "vmcvar_ptr": 68104,
+    "name": "cg_noVoiceChats",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1116,
+    "vmcvar_ptr": 67832,
+    "name": "cg_noVoiceText",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1132,
+    "vmcvar_ptr": 70008,
+    "name": "com_buildScript",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 1148,
+    "vmcvar_ptr": 69736,
+    "name": "cl_paused",
+    "default": "0",
+    "flags": 64
+  },
+  {
+    "data_offset": 1164,
+    "vmcvar_ptr": 69464,
+    "name": "com_blood",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1180,
+    "vmcvar_ptr": 71368,
+    "name": "g_synchronousClients",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 1196,
+    "vmcvar_ptr": 66472,
+    "name": "cg_cameraOrbit",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 1212,
+    "vmcvar_ptr": 66200,
+    "name": "cg_cameraOrbitDelay",
+    "default": "50",
+    "flags": 1
+  },
+  {
+    "data_offset": 1228,
+    "vmcvar_ptr": 65928,
+    "name": "cg_timescaleFadeEnd",
+    "default": "1",
+    "flags": 0
+  },
+  {
+    "data_offset": 1244,
+    "vmcvar_ptr": 65656,
+    "name": "cg_timescaleFadeSpeed",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 1260,
+    "vmcvar_ptr": 65384,
+    "name": "timescale",
+    "default": "1",
+    "flags": 0
+  },
+  {
+    "data_offset": 1276,
+    "vmcvar_ptr": 67560,
+    "name": "cg_scorePlums",
+    "default": "1",
+    "flags": 3
+  },
+  {
+    "data_offset": 1292,
+    "vmcvar_ptr": 67288,
+    "name": "cg_smoothClients",
+    "default": "0",
+    "flags": 3
+  },
+  {
+    "data_offset": 1308,
+    "vmcvar_ptr": 65112,
+    "name": "com_cameraMode",
+    "default": "0",
+    "flags": 512
+  },
+  {
+    "data_offset": 1324,
+    "vmcvar_ptr": 67016,
+    "name": "pmove_fixed",
+    "default": "0",
+    "flags": 0
+  },
+  {
+    "data_offset": 1340,
+    "vmcvar_ptr": 66744,
+    "name": "pmove_msec",
+    "default": "8",
+    "flags": 0
+  },
+  {
+    "data_offset": 1356,
+    "vmcvar_ptr": 64296,
+    "name": "cg_noTaunt",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1372,
+    "vmcvar_ptr": 64840,
+    "name": "ui_smallFont",
+    "default": "0.25",
+    "flags": 1
+  },
+  {
+    "data_offset": 1388,
+    "vmcvar_ptr": 64568,
+    "name": "ui_bigFont",
+    "default": "0.4",
+    "flags": 1
+  },
+  {
+    "data_offset": 1404,
+    "vmcvar_ptr": 63208,
+    "name": "cg_threewaveStatusBar",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1420,
+    "vmcvar_ptr": 62936,
+    "name": "cg_oldFlagStatus",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1436,
+    "vmcvar_ptr": 62664,
+    "name": "cg_enemymodel",
+    "default": "tankjr",
+    "flags": 1
+  },
+  {
+    "data_offset": 1452,
+    "vmcvar_ptr": 62664,
+    "name": "cg_enemyheadmodel",
+    "default": "tankjr",
+    "flags": 1
+  },
+  {
+    "data_offset": 1468,
+    "vmcvar_ptr": 62120,
+    "name": "cg_teamrails",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1484,
+    "vmcvar_ptr": 61848,
+    "name": "cg_flagtrails",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1500,
+    "vmcvar_ptr": 61576,
+    "name": "cg_teamNumbers",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1516,
+    "vmcvar_ptr": 61304,
+    "name": "cg_coloredliquids",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1532,
+    "vmcvar_ptr": 61032,
+    "name": "cg_drawTeamHealth",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1548,
+    "vmcvar_ptr": 60760,
+    "name": "cg_truelightning",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1564,
+    "vmcvar_ptr": 60488,
+    "name": "cg_selectempty",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1580,
+    "vmcvar_ptr": 60216,
+    "name": "cg_usepromodeskins",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1596,
+    "vmcvar_ptr": 59944,
+    "name": "cg_railTrailType",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1612,
+    "vmcvar_ptr": 59400,
+    "name": "cg_teamgrenades",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1628,
+    "vmcvar_ptr": 58584,
+    "name": "cg_teamplasma",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1644,
+    "vmcvar_ptr": 59128,
+    "name": "cg_teamrockets",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1660,
+    "vmcvar_ptr": 58856,
+    "name": "cg_teamlightning",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1676,
+    "vmcvar_ptr": 58040,
+    "name": "cg_oldLightning",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1692,
+    "vmcvar_ptr": 57768,
+    "name": "cg_oldPlasma",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1708,
+    "vmcvar_ptr": 57496,
+    "name": "cg_oldRocket",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1724,
+    "vmcvar_ptr": 58312,
+    "name": "cg_secret_railModel",
+    "default": "-1",
+    "flags": 768
+  },
+  {
+    "data_offset": 1740,
+    "vmcvar_ptr": 57224,
+    "name": "cg_nomip",
+    "default": "0",
+    "flags": 33
+  },
+  {
+    "data_offset": 1756,
+    "vmcvar_ptr": 56952,
+    "name": "cg_crosshaircolor",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1772,
+    "vmcvar_ptr": 56680,
+    "name": "cg_drawPing",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1788,
+    "vmcvar_ptr": 56408,
+    "name": "cg_drawSpeed",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1804,
+    "vmcvar_ptr": 56136,
+    "name": "cg_autoradio",
+    "default": "1",
+    "flags": 3
+  },
+  {
+    "data_offset": 1820,
+    "vmcvar_ptr": 55864,
+    "name": "cg_autoScreenshot",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1836,
+    "vmcvar_ptr": 55592,
+    "name": "cg_autoRecord",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1852,
+    "vmcvar_ptr": 55320,
+    "name": "s_ambient",
+    "default": "1",
+    "flags": 33
+  },
+  {
+    "data_offset": 1868,
+    "vmcvar_ptr": 53688,
+    "name": "cg_damageFeedback",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1884,
+    "vmcvar_ptr": 53416,
+    "name": "cg_pmFixes",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1900,
+    "vmcvar_ptr": 53144,
+    "name": "cg_nochatbeep",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1916,
+    "vmcvar_ptr": 55048,
+    "name": "cg_forceColors",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 1932,
+    "vmcvar_ptr": 54776,
+    "name": "color",
+    "default": "0",
+    "flags": 3
+  },
+  {
+    "data_offset": 1948,
+    "vmcvar_ptr": 54504,
+    "name": "cg_enemyColors",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 1964,
+    "vmcvar_ptr": 54232,
+    "name": "echo_nudge",
+    "default": "0",
+    "flags": 322
+  },
+  {
+    "data_offset": 1980,
+    "vmcvar_ptr": 53960,
+    "name": "echo_packets",
+    "default": "0",
+    "flags": 322
+  },
+  {
+    "data_offset": 1996,
+    "vmcvar_ptr": 52872,
+    "name": "cg_itemlights",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 2012,
+    "vmcvar_ptr": 59672,
+    "name": "cg_noProjectileTrail",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 2028,
+    "vmcvar_ptr": 52600,
+    "name": "cg_teamgrapples",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 2044,
+    "vmcvar_ptr": 52328,
+    "name": "cg_grapplemodel",
+    "default": "0",
+    "flags": 3
+  },
+  {
+    "data_offset": 2060,
+    "vmcvar_ptr": 52056,
+    "name": "cg_forcegrapplemodel",
+    "default": "1",
+    "flags": 1
+  },
+  {
+    "data_offset": 2076,
+    "vmcvar_ptr": 51784,
+    "name": "cg_predictGrapple",
+    "default": "1",
+    "flags": 3
+  },
+  {
+    "data_offset": 2092,
+    "vmcvar_ptr": 51512,
+    "name": "adminpassword",
+    "default": "",
+    "flags": 3
+  },
+  {
+    "data_offset": 2108,
+    "vmcvar_ptr": 64024,
+    "name": "cg_radioVoice",
+    "default": "0",
+    "flags": 3
+  },
+  {
+    "data_offset": 2124,
+    "vmcvar_ptr": 63752,
+    "name": "cg_forceVoice",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 2140,
+    "vmcvar_ptr": 63480,
+    "name": "cg_teamVoiceOnly",
+    "default": "0",
+    "flags": 1
+  },
+  {
+    "data_offset": 2156,
+    "vmcvar_ptr": 51240,
+    "name": "cg_drawRealTime",
+    "default": "1",
+    "flags": 1
+  }
+]
