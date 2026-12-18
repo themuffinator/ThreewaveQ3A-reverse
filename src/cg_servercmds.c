@@ -1168,8 +1168,11 @@ CG_PlayVoiceChat
 */
 void CG_PlayVoiceChat( bufferedVoiceChat_t *vchat ) {
 	if ( !cg_noVoiceChats.integer ) {
+		clientInfo_t *ci = &cgs.clientinfo[vchat->clientNum];
+		if ( ci ) {
+			ci->radioSpriteTime = cg.time + 2500;
+		}
 		trap_S_StartLocalSound( vchat->snd, CHAN_VOICE );
-		cg.radioSpriteTime[vchat->clientNum] = cg.time + 2500;
 	}
 	if ( !vchat->voiceOnly && !cg_noVoiceText.integer ) {
 		CG_AddToTeamChat( vchat->message );

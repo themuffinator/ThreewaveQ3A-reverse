@@ -1872,13 +1872,16 @@ Float sprites over the player's head
 */
 static void CG_PlayerSprites( centity_t *cent ) {
 	int		team;
+	clientInfo_t	*ci;
+
+	ci = &cgs.clientinfo[ cent->currentState.clientNum ];
 
 	if ( cent->currentState.eFlags & EF_CONNECTION ) {
 		CG_PlayerFloatSprite( cent, cgs.media.connectionShader );
 		return;
 	}
 
-	if ( cg.radioSpriteTime[ cent->currentState.clientNum ] > cg.time ) {
+	if ( ci && ci->radioSpriteTime > cg.time ) {
 		CG_PlayerFloatSprite( cent, cgs.media.radioSpriteShader );
 		return;
 	}
@@ -1919,10 +1922,10 @@ static void CG_PlayerSprites( centity_t *cent ) {
 	}
 
 	team = cgs.clientinfo[ cent->currentState.clientNum ].team;
-	if ( !(cent->currentState.eFlags & EF_DEAD) && 
+	if ( !(cent->currentState.eFlags & EF_DEAD) &&
 		cg.snap->ps.persistant[PERS_TEAM] == team &&
-		cgs.gametype >= GT_TEAM && cgs.gametype != GT_PORTAL ) {
-		if (cg_drawFriend.integer) {
+		cgs.gametype >= GT_TEAM ) {
+		if ( cg_drawFriend.integer && cgs.gametype != GT_PORTAL ) {
 			CG_PlayerFloatSprite( cent, cgs.media.friendShader );
 		}
 		return;
@@ -2118,22 +2121,26 @@ void CG_AddRefEntityWithPowerups( refEntity_t *ent, entityState_t *state, int te
 			trap_R_AddRefEntityToScene( ent );
 		}
 		if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
-			if ( ( state->powerups & ( 1 << PW_STRENGTH ) ) && ( state->eFlags & EF_FIRING ) ) {
-				ent->customShader = cgs.media.runeShader[PW_STRENGTH];
-				trap_R_AddRefEntityToScene( ent );
+			if ( state->powerups & ( 1 << PW_STRENGTH ) ) {
+				if ( state->eFlags & EF_FIRING ) {
+					ent->customShader = cgs.media.runeShader[PW_STRENGTH];
+					trap_R_AddRefEntityToScene( ent );
+				}
 			}
-			if ( ( state->powerups & ( 1 << PW_HASTE_RUNE ) ) && ( state->eFlags & EF_FIRING ) ) {
-				ent->customShader = cgs.media.runeShader[PW_HASTE_RUNE];
-				trap_R_AddRefEntityToScene( ent );
+			if ( state->powerups & ( 1 << PW_HASTE_RUNE ) ) {
+				if ( state->eFlags & EF_FIRING ) {
+					ent->customShader = cgs.media.runeShader[PW_HASTE_RUNE];
+					trap_R_AddRefEntityToScene( ent );
+				}
 			}
 			if ( state->powerups & ( 1 << PW_RESISTANCE ) ) {
-				if ( state->clientNum == cg.snap->ps.clientNum ) {
-					if ( cg.time - cg.predictedPlayerEntity.pe.painTime < 600 ) {
+				if ( state->clientNum != cg.snap->ps.clientNum ) {
+					if ( cg.time - cg_entities[state->clientNum].pe.painTime < 600 ) {
 						ent->customShader = cgs.media.runeShader[PW_RESISTANCE];
 						trap_R_AddRefEntityToScene( ent );
 					}
 				} else {
-					if ( cg.time - cg_entities[state->clientNum].pe.painTime < 600 ) {
+					if ( cg.time - cg.predictedPlayerEntity.pe.painTime < 600 ) {
 						ent->customShader = cgs.media.runeShader[PW_RESISTANCE];
 						trap_R_AddRefEntityToScene( ent );
 					}
@@ -2706,10 +2713,6 @@ static float *CG_ColorFromPromodeString( int part, const char *s ) {
 float *CG_GetClientColor( int clientNum, int part ) {
 	clientInfo_t *me;
 	clientInfo_t *ci;
-
-	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
-		return pmWhite;
-	}
 
 	me = &cgs.clientinfo[ cg.clientNum ];
 	ci = &cgs.clientinfo[ clientNum ];

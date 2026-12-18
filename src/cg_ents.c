@@ -280,12 +280,18 @@ static void CG_Item( centity_t *cent ) {
 	float			frac;
 	float			scale;
 	weaponInfo_t	*wi;
-	vec3_t			angles;
+	vec3_t			zeroAngles;
 	vec3_t			axis[3];
-	static int		runeTrailTime[16];
-	static int		redFlagDropTrailTime;
-	static int		blueFlagDropTrailTime;
-	static int		neutralFlagDropTrailTime;
+	vec3_t			angles;
+	static int		runeTrailTime[6] = { 0, 0, 0, 0, 0, 0 };
+	static int		redFlagDropTrailTime = 0;
+	static int		blueFlagDropTrailTime = 0;
+	static int		neutralFlagDropTrailTime = 0;
+
+	zeroAngles[0] = 0;
+	zeroAngles[1] = 0;
+	zeroAngles[2] = 0;
+	AnglesToAxis( zeroAngles, axis );
 
 	es = &cent->currentState;
 	if ( es->modelindex >= bg_numItems ) {
@@ -340,15 +346,18 @@ static void CG_Item( centity_t *cent ) {
 	} else if ( item->giType == IT_POWERUP ) {
 		VectorCopy( cg.autoAngles, cent->lerpAngles );
 		AxisCopy( cg.autoAxis, ent.axis );
-		if ( item->giTag >= PW_STRENGTH && item->giTag <= PW_GRAPPLE_RUNE ) {
-			if ( cg.time - runeTrailTime[item->giTag] > 150 ) {
-				runeTrailTime[item->giTag] = cg.time + ( rand() % 100 );
+		if ( item->giTag == PW_STRENGTH || item->giTag == PW_HASTE_RUNE || item->giTag == PW_REGEN_RUNE ||
+			item->giTag == PW_RESISTANCE || item->giTag == PW_VAMPIRE || item->giTag == PW_GRAPPLE_RUNE ) {
+			if ( cg.time - runeTrailTime[item->giTag - PW_STRENGTH] > 150 ) {
+				runeTrailTime[item->giTag - PW_STRENGTH] = cg.time + ( rand() % 100 );
 				CG_FlagTrail( cent->lerpOrigin, item->giTag );
 			}
 		}
 	} else if ( item->giType == IT_COIN ) {
 		VectorCopy( cg.autoAnglesFast, cent->lerpAngles );
 		AxisCopy( cg.autoAxisFast, ent.axis );
+		if ( item->giTag == 1 ) {
+		}
 		if ( item->giTag == 2 ) {
 			if ( cg.time - cent->trailTime > 150 ) {
 				cent->trailTime = cg.time + ( rand() % 100 );
@@ -583,15 +592,15 @@ static void CG_Missile( centity_t *cent ) {
 	refEntity_t			ent;
 	entityState_t		*s1;
 	const weaponInfo_t		*weapon;
-	clientInfo_t		*ci;
-	float				*col;
 
 	s1 = &cent->currentState;
 	if ( s1->weapon == WP_GRAPPLING_HOOK ) {
-		ci = &cgs.clientinfo[ cg_entities[ s1->otherEntityNum ].currentState.clientNum ];
+		clientInfo_t	*ci = &cgs.clientinfo[ cg_entities[ cent->currentState.otherEntityNum ].currentState.clientNum ];
+
 		if ( ci->grappleModel == 1 ) {
 			s1->weapon = 14;
-		} else if ( ci->grappleModel == 2 ) {
+		}
+		if ( ci->grappleModel == 2 ) {
 			s1->weapon = 15;
 		}
 	} else if ( s1->weapon > WP_NUM_WEAPONS && s1->weapon != 14 && s1->weapon != 15 ) {
@@ -611,7 +620,8 @@ static void CG_Missile( centity_t *cent ) {
 	// add dynamic light
 	if ( weapon->missileDlight ) {
 		if ( cg_teamrockets.integer && cent->currentState.weapon == WP_ROCKET_LAUNCHER ) {
-			col = CG_GetClientColor( s1->generic1, 0 );
+			float	*col = CG_GetClientColor( s1->generic1, 0 );
+
 			trap_R_AddLightToScene( cent->lerpOrigin, weapon->missileDlight, col[0], col[1], col[2] );
 		} else {
 			trap_R_AddLightToScene(cent->lerpOrigin, weapon->missileDlight, 
@@ -620,15 +630,14 @@ static void CG_Missile( centity_t *cent ) {
 	}
 
 	// add missile sound
-	if ( !( ( cgs.gametype == GT_CCTF || cgs.lithium ) &&
-		( s1->weapon == WP_GRAPPLING_HOOK || s1->weapon == 14 || s1->weapon == 15 ) ) ) {
-		if ( weapon->missileSound && !cg.paused ) {
-			vec3_t	velocity;
+	if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) &&
+		( s1->weapon == WP_GRAPPLING_HOOK || s1->weapon == 14 || s1->weapon == 15 ) ) {
+	} else if ( weapon->missileSound && !cg.paused ) {
+		vec3_t	velocity;
 
-			BG_EvaluateTrajectoryDelta( &cent->currentState.pos, cg.time, velocity );
+		BG_EvaluateTrajectoryDelta( &cent->currentState.pos, cg.time, velocity );
 
-			trap_S_AddLoopingSound( cent->currentState.number, cent->lerpOrigin, velocity, weapon->missileSound );
-		}
+		trap_S_AddLoopingSound( cent->currentState.number, cent->lerpOrigin, velocity, weapon->missileSound );
 	}
 
 	// create the render entity
@@ -642,7 +651,8 @@ static void CG_Missile( centity_t *cent ) {
 		ent.rotation = 0;
 		ent.customShader = cgs.media.plasmaBallShader;
 		if ( cg_teamplasma.integer ) {
-			col = CG_GetClientColor( s1->generic1, 0 );
+			float	*col = CG_GetClientColor( s1->generic1, 0 );
+
 			ent.customShader = cgs.media.teamPlasmaBallShader;
 			ent.shaderRGBA[0] = (byte)( col[0] * 255 );
 			ent.shaderRGBA[1] = (byte)( col[1] * 255 );
@@ -659,7 +669,8 @@ static void CG_Missile( centity_t *cent ) {
 	ent.renderfx = weapon->missileRenderfx | RF_NOSHADOW;
 
 	if ( cg_teamgrenades.integer && cent->currentState.weapon == WP_GRENADE_LAUNCHER ) {
-		col = CG_GetClientColor( s1->generic1, 0 );
+		float	*col = CG_GetClientColor( s1->generic1, 0 );
+
 		ent.customShader = cgs.media.teamGrenadeShader;
 		ent.shaderRGBA[0] = (byte)( col[0] * 255 );
 		ent.shaderRGBA[1] = (byte)( col[1] * 255 );
@@ -668,7 +679,8 @@ static void CG_Missile( centity_t *cent ) {
 	}
 
 	if ( cg_teamrockets.integer && cent->currentState.weapon == WP_ROCKET_LAUNCHER ) {
-		col = CG_GetClientColor( s1->generic1, 0 );
+		float	*col = CG_GetClientColor( s1->generic1, 0 );
+
 		ent.hModel = cgs.media.teamRocketModel;
 		ent.shaderRGBA[0] = (byte)( col[0] * 255 );
 		ent.shaderRGBA[1] = (byte)( col[1] * 255 );
@@ -719,14 +731,15 @@ static void CG_Grapple( centity_t *cent ) {
 	refEntity_t			ent;
 	entityState_t		*s1;
 	const weaponInfo_t		*weapon;
-	clientInfo_t		*ci;
 
 	s1 = &cent->currentState;
 	if ( s1->weapon == WP_GRAPPLING_HOOK ) {
-		ci = &cgs.clientinfo[ cg_entities[ s1->otherEntityNum ].currentState.clientNum ];
+		clientInfo_t	*ci = &cgs.clientinfo[ cg_entities[ cent->currentState.otherEntityNum ].currentState.clientNum ];
+
 		if ( ci->grappleModel == 1 ) {
 			s1->weapon = 14;
-		} else if ( ci->grappleModel == 2 ) {
+		}
+		if ( ci->grappleModel == 2 ) {
 			s1->weapon = 15;
 		}
 	} else if ( s1->weapon > WP_NUM_WEAPONS && s1->weapon != 14 && s1->weapon != 15 ) {

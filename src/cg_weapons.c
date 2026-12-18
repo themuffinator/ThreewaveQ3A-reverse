@@ -850,10 +850,8 @@ void CG_GrappleTrail( centity_t *ent, const weaponInfo_t *wi ) {
 		beam.shaderRGBA[3] = 255;
 	}
 
-	if ( Distance( beam.origin, beam.oldorigin ) < 14.0f ) {
-		return;
-	}
-	if ( cg_entities[es->otherEntityNum].currentState.weapon != WP_GRAPPLING_HOOK && !cgs.offhandGrapple ) {
+	if ( Distance( beam.origin, beam.oldorigin ) < 14.0f ||
+		( cg_entities[es->otherEntityNum].currentState.weapon != WP_GRAPPLING_HOOK && !cgs.offhandGrapple ) ) {
 		return;
 	}
 
@@ -1181,25 +1179,6 @@ void CG_RegisterWeapon( int weaponNum ) {
 		}
 		break;
 
-	case WP_NAILGUN:
-		MAKERGB( weaponInfo->flashDlightColor, 1, 0.2f, 0.2f );
-		weaponInfo->weaponModel = trap_R_RegisterModel( "models/weapons2/nailgun/nailgun.md3" );
-		weaponInfo->barrelModel = trap_R_RegisterModel( "models/weapons2/nailgun/nailgun_barrel.md3" );
-		weaponInfo->missileModel = trap_R_RegisterModel( "models/weapons2/nailgun/nail.md3" );
-		weaponInfo->missileSound = trap_S_RegisterSound( "sound/cctf/nailgun/nailfly.wav", qfalse );
-		weaponInfo->missileTrailFunc = CG_NailTrail;
-		weaponInfo->missileDlight = 0;
-		weaponInfo->wiTrailTime = 100;
-		weaponInfo->trailRadius = 4;
-		MAKERGB( weaponInfo->missileDlightColor, 1, 1, 1 );
-		weaponInfo->flashSound[0] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire1.wav", qfalse );
-		weaponInfo->flashSound[1] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire2.wav", qfalse );
-		weaponInfo->flashSound[2] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire3.wav", qfalse );
-		weaponInfo->flashSound[3] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire4.wav", qfalse );
-		weaponInfo->ejectBrassFunc = CG_NailgunEjectBrass;
-		cgs.media.nailExplosionShader = trap_R_RegisterShader( "nailExplosion" );
-		break;
-
 	case WP_PLASMAGUN:
 		weaponInfo->missileSound = trap_S_RegisterSound( "sound/weapons/plasma/lasfly.wav", qfalse );
 		weaponInfo->missileTrailFunc = CG_PlasmaTrail;
@@ -1227,6 +1206,25 @@ void CG_RegisterWeapon( int weaponNum ) {
 		cgs.media.bfgExplosionShader = trap_R_RegisterShader( "bfgExplosion" );
 		weaponInfo->missileModel = trap_R_RegisterModel( "models/weaphits/bfg.md3" );
 		weaponInfo->missileSound = trap_S_RegisterSound( "sound/weapons/rocket/rockfly.wav", qfalse );
+		break;
+
+	case WP_NAILGUN:
+		MAKERGB( weaponInfo->flashDlightColor, 1, 0.2f, 0.2f );
+		weaponInfo->weaponModel = trap_R_RegisterModel( "models/weapons2/nailgun/nailgun.md3" );
+		weaponInfo->barrelModel = trap_R_RegisterModel( "models/weapons2/nailgun/nailgun_barrel.md3" );
+		weaponInfo->missileModel = trap_R_RegisterModel( "models/weapons2/nailgun/nail.md3" );
+		weaponInfo->missileSound = trap_S_RegisterSound( "sound/cctf/nailgun/nailfly.wav", qfalse );
+		weaponInfo->missileTrailFunc = CG_NailTrail;
+		weaponInfo->missileDlight = 0;
+		weaponInfo->wiTrailTime = 100;
+		weaponInfo->trailRadius = 4;
+		MAKERGB( weaponInfo->missileDlightColor, 1, 1, 1 );
+		weaponInfo->flashSound[0] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire1.wav", qfalse );
+		weaponInfo->flashSound[1] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire2.wav", qfalse );
+		weaponInfo->flashSound[2] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire3.wav", qfalse );
+		weaponInfo->flashSound[3] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire4.wav", qfalse );
+		weaponInfo->ejectBrassFunc = CG_NailgunEjectBrass;
+		cgs.media.nailExplosionShader = trap_R_RegisterShader( "nailExplosion" );
 		break;
 
 	default:
@@ -1804,13 +1802,12 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 	int			weaponNum;
 	weaponInfo_t	*weapon;
 	centity_t	*nonPredictedCent;
-	clientInfo_t	*ci;
-	float		*col;
 
 	weaponNum = cent->currentState.weapon;
 
 	if ( weaponNum == WP_GRAPPLING_HOOK ) {
-		ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+		clientInfo_t	*ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+
 		if ( ci->grappleModel == 1 ) {
 			weaponNum = 14;
 		}
@@ -1832,12 +1829,13 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 	if ( ps ) {
 		if ( cg.predictedPlayerState.weapon == WP_RAILGUN
 			&& cg.predictedPlayerState.weaponstate == WEAPON_FIRING ) {
-			float	f;
+			clientInfo_t	*ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+			float			f;
 
-			ci = &cgs.clientinfo[ cent->currentState.clientNum ];
 			f = (float)cg.predictedPlayerState.weaponTime / 1500.0f;
 			if ( cg_teamrails.integer ) {
-				col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+				float	*col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+
 				gun.shaderRGBA[0] = 255 * col[0];
 				gun.shaderRGBA[1] = 255 * col[1];
 				gun.shaderRGBA[2] = 255 * col[2];
@@ -1848,7 +1846,8 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 			}
 		} else if ( cg.predictedPlayerState.weapon == WP_PLASMAGUN ) {
 			if ( cg_teamplasma.integer ) {
-				col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+				float	*col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+
 				gun.shaderRGBA[0] = 255 * col[0];
 				gun.shaderRGBA[1] = 255 * col[1];
 				gun.shaderRGBA[2] = 255 * col[2];
@@ -1891,7 +1890,8 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 		}
 		if ( weaponNum == WP_PLASMAGUN ) {
 			if ( cg_teamplasma.integer ) {
-				col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+				float	*col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+
 				gun.shaderRGBA[0] = 255 * col[0];
 				gun.shaderRGBA[1] = 255 * col[1];
 				gun.shaderRGBA[2] = 255 * col[2];
@@ -2053,9 +2053,11 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 
 	// colorize the railgun, lightning, and plasma blast
 	if ( weaponNum == WP_RAILGUN ) {
-		ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+		clientInfo_t	*ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+
 		if ( cg_teamrails.integer ) {
-			col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+			float	*col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+
 			flash.shaderRGBA[0] = 255 * col[0];
 			flash.shaderRGBA[1] = 255 * col[1];
 			flash.shaderRGBA[2] = 255 * col[2];
@@ -2066,9 +2068,11 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 		}
 	}
 	if ( weaponNum == WP_LIGHTNING ) {
-		ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+		clientInfo_t	*ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+
 		if ( cg_teamlightning.integer ) {
-			col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+			float	*col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+
 			flash.shaderRGBA[0] = 255 * col[0];
 			flash.shaderRGBA[1] = 255 * col[1];
 			flash.shaderRGBA[2] = 255 * col[2];
@@ -2079,9 +2083,11 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 		}
 	}
 	if ( weaponNum == WP_PLASMAGUN ) {
-		ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+		clientInfo_t	*ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+
 		if ( cg_teamplasma.integer ) {
-			col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+			float	*col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+
 			flash.shaderRGBA[0] = 255 * col[0];
 			flash.shaderRGBA[1] = 255 * col[1];
 			flash.shaderRGBA[2] = 255 * col[2];
@@ -2092,8 +2098,12 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 		}
 	}
 
-	if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) && weaponNum == WP_NAILGUN ) {
-		// per-tube flashes already added above
+	if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
+		if ( weaponNum == WP_NAILGUN ) {
+		} else {
+			CG_PositionRotatedEntityOnTag( &flash, &gun, weapon->weaponModel, "tag_flash" );
+			trap_R_AddRefEntityToScene( &flash );
+		}
 	} else {
 		CG_PositionRotatedEntityOnTag( &flash, &gun, weapon->weaponModel, "tag_flash" );
 		trap_R_AddRefEntityToScene( &flash );
@@ -2108,7 +2118,8 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 		CG_SpawnRailTrail( cent, flash.origin );
 
 		if ( weapon->flashDlightColor[0] || weapon->flashDlightColor[1] || weapon->flashDlightColor[2] ) {
-			col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+			float	*col = CG_GetClientColor( cent->currentState.clientNum, 0 );
+
 			if ( ( weaponNum == WP_RAILGUN && cg_teamrails.integer ) ||
 				( weaponNum == WP_PLASMAGUN && cg_teamplasma.integer ) ||
 				( weaponNum == WP_LIGHTNING && cg_teamlightning.integer ) ||
@@ -2262,6 +2273,9 @@ static void CG_CalculateGrapplePosition( centity_t *cent, vec3_t out ) {
 	float			fovOffset;
 	vec3_t			angles;
 	weaponInfo_t	*weapon;
+	playerState_t	*ps;
+
+	ps = &cg.predictedPlayerState;
 
 	if ( cg_fov.integer > 90 ) {
 		fovOffset = -0.2f * ( cg_fov.integer - 90 );

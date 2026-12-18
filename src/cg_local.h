@@ -150,6 +150,10 @@ typedef struct {
 	int				painDirection;	// flip from 0 to 1
 	int				lightningFiring;
 
+	// Threewave weapon state
+	qboolean		grappleFiring;
+	int				nailgunTime;
+
 	// railgun trail spawning
 	vec3_t			railgunImpact;
 	qboolean		railgunFlash;
@@ -158,10 +162,6 @@ typedef struct {
 	float			barrelAngle;
 	int				barrelTime;
 	qboolean		barrelSpinning;
-
-	// Threewave weapon state
-	qboolean		grappleFiring;
-	int				nailgunTime;
 } playerEntity_t;
 
 //=================================================
@@ -184,8 +184,6 @@ typedef struct centity_s {
 	int				dustTrailTime;
 	int				miscTime;
 
-	int				snapShotTime;	// last time this entity was found in a snapshot
-
 	playerEntity_t	pe;
 
 	int				errorTime;		// decay the error from this time
@@ -206,6 +204,7 @@ typedef struct centity_s {
 	vec3_t			grappleOrigin;
 	vec3_t			grappleImpact;
 	vec3_t			grappleNormal;
+	int				snapShotTime;
 } centity_t;
 
 
@@ -388,13 +387,6 @@ typedef struct {
 
 	int				teamTask;		// task in teamplay (offence/defence)
 	qboolean		teamLeader;		// true when this is a team leader
-	int				coachTeam;
-	int				joinedMidRound;
-	int				grappleModel;
-	int				skinColor;
-	qboolean		promodeSkin;
-	int				armorType;
-	char			colors[8];
 
 	int				powerups;		// so can display quad/flag status
 
@@ -420,7 +412,6 @@ typedef struct {
 	vec3_t			headOffset;		// move head in icon views
 	footstep_t		footsteps;
 	gender_t		gender;			// from model
-	int				voiceType;
 
 	qhandle_t		legsModel;
 	qhandle_t		legsSkin;
@@ -436,6 +427,15 @@ typedef struct {
 	animation_t		animations[MAX_TOTALANIMATIONS];
 
 	sfxHandle_t		sounds[MAX_CUSTOM_SOUNDS];
+
+	// Threewave extensions
+	int				grappleModel;
+	int				armorType;
+	int				voiceType;
+	int				radioSpriteTime;
+	int				coachTeam;
+	char			colors[8];
+	int				joinedMidRound;
 } clientInfo_t;
 
 
@@ -474,13 +474,13 @@ typedef struct weaponInfo_s {
 	float			trailRadius;
 	float			wiTrailTime;
 
-	sfxHandle_t		readySound;
-	sfxHandle_t		firingSound;
-	qboolean		loopFireSound;
-
 	// Threewave grapple weapon models
 	qhandle_t		grappleHookModel;
 	qhandle_t		grappleHitModel;
+
+	sfxHandle_t		readySound;
+	sfxHandle_t		firingSound;
+	qboolean		loopFireSound;
 } weaponInfo_t;
 
 
@@ -603,7 +603,6 @@ typedef struct {
 	int			radioMenuSub;
 	int			radioMenuTime;
 	int			radioMenuKey;
-	int			radioSpriteTime[MAX_CLIENTS];
 
 	qboolean	showStats;
 	scoreStats_t scoreStats;
