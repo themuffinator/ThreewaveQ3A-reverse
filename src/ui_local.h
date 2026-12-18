@@ -810,6 +810,8 @@ typedef struct {
 	qhandle_t		flashModel;
 	vec3_t			flashDlightColor;
 	int				muzzleFlashTime;
+	int				humTimer;
+	int				attackSoundTimer;
 
 	// currently in use drawing parms
 	vec3_t			viewAngles;
@@ -837,15 +839,8 @@ typedef struct {
 	int				barrelTime;
 
 	int				realWeapon;
-	qboolean		fixedlegs;
-	qboolean		fixedtorso;
-	vec3_t			headOffset;
-	int				gender;
-	qhandle_t		legsShader;
-	qhandle_t		torsoShader;
-	qhandle_t		headShader;
-	int				humTimer;
-	int				footstepTimer;
+	int				lastFootstepFrame;
+	int				nailgunTime;
 } playerInfo_t;
 
 typedef struct {
@@ -885,6 +880,8 @@ typedef struct {
 	int				nextIdleTime;
 	qboolean		bIdleAnim;
 	int				idleAnimCount[10];
+	int				idleIndex;
+	int				lastWeaponAnim;
 	int				shotsRemaining;
 	int				nextShotTime;
 	qboolean		bUnknownModel;
@@ -896,10 +893,10 @@ typedef struct {
 	qboolean		bPromode;
 } model_t;
 
-void UI_DrawPlayer( float x, float y, float w, float h, playerInfo_t *pi, int time );
-void UI_PlayerInfo_SetModel( playerInfo_t *pi, const char *model );
 void UI_PlayerInfo_SetInfo( playerInfo_t *pi, int legsAnim, int torsoAnim, vec3_t viewAngles, vec3_t moveAngles, weapon_t weaponNum, qboolean chat );
-qboolean UI_RegisterClientModelname( playerInfo_t *pi, const char *modelSkinName );
+
+extern vec4_t uie_name_color;
+int UIE_Random( int max );
 
 void UIE_PlayerInfo_InitModel( model_t *m );
 void UIE_PlayerInfo_DrawModel( model_t *m );

@@ -146,16 +146,16 @@ static qboolean StartServer_IsCaptureGametype( int gt ) {
 
 /*
 =================
-StartServer_RandRange
+UIE_Random
 =================
 */
-static int StartServer_RandRange( int maxInclusive ) {
-	int n, r;
+int UIE_Random( int max ) {
+	int r;
 
-	n = maxInclusive + 1;
+	max++;
 	do {
-		r = (int)( n * ( ( rand() & 0x7fff ) / 32767.0f ) );
-	} while ( r == n );
+		r = (int)( (float)max * random() );
+	} while ( r == max );
 
 	return r;
 }
@@ -480,7 +480,7 @@ static void StartServer_PickRandomBots( int *out, int totalBots, int count ) {
 	for ( i = 0; i < count; i++ ) {
 		tries = 0;
 		do {
-			pick = StartServer_RandRange( totalBots - 1 );
+			pick = UIE_Random( totalBots - 1 );
 			tries++;
 		} while ( tries < 32 && StartServer_BotExcludedOrUsed( pick, out, i ) );
 		out[i] = pick;
@@ -874,7 +874,7 @@ static qboolean StartServer_BuildRandomMaps( int count ) {
 	for ( i = 0; i < count; i++ ) {
 		tries = 0;
 		do {
-			pick = StartServer_RandRange( s_script.numRandomMapsAvail - 1 );
+			pick = UIE_Random( s_script.numRandomMapsAvail - 1 );
 			tries++;
 			StartServer_RejectBiasedMap( s_scriptdata.map.SourceType, avail[pick] );
 		} while ( tries < 32 && StartServer_MapRecentlyUsed( i, avail[pick] ) );
@@ -899,8 +899,8 @@ static void StartServer_ShuffleIndices( int n, int avoidFirst, int *out ) {
 	tries = 0;
 	do {
 		for ( i = 0; i < n * 2; i++ ) {
-			a = StartServer_RandRange( n - 1 );
-			b = StartServer_RandRange( n - 1 );
+			a = UIE_Random( n - 1 );
+			b = UIE_Random( n - 1 );
 			tmp = out[a];
 			out[a] = out[b];
 			out[b] = tmp;

@@ -141,7 +141,7 @@ static int numAnimControls = sizeof( animControls ) / sizeof( animControls[0] );
 #define MAX_ANIMCONTROLS		32
 
 #define ID_PLAYERPIC0			0
-#define ID_SKINPIC0				20
+#define ID_SKINPIC0				32
 #define ID_ANIMCONTROL0			50
 #define ID_PREVPAGE				100
 #define ID_NEXTPAGE				101
@@ -516,6 +516,7 @@ static void PlayerModel_SetActiveControls( void ) {
 		s_playermodel.animate.shader       = 0;
 		s_playermodel.animate.focusshader  = 0;
 
+		s_playermodel.framel.generic.flags    |= QMF_HIDDEN;
 		s_playermodel.ports.generic.flags     |= QMF_HIDDEN;
 		s_playermodel.skinports.generic.flags |= QMF_HIDDEN;
 		s_playermodel.arrows.generic.flags    |= QMF_HIDDEN;
@@ -545,6 +546,7 @@ static void PlayerModel_SetActiveControls( void ) {
 		s_playermodel.animate.shader       = 0;
 		s_playermodel.animate.focusshader  = 0;
 
+		s_playermodel.framel.generic.flags    &= ~QMF_HIDDEN;
 		s_playermodel.ports.generic.flags     &= ~QMF_HIDDEN;
 		s_playermodel.skinports.generic.flags &= ~QMF_HIDDEN;
 		s_playermodel.arrows.generic.flags    &= ~QMF_HIDDEN;
@@ -1115,11 +1117,12 @@ static void PlayerModel_SkinEvent( void *ptr, int event ) {
 
 	i = ((menucommon_s *)ptr)->id - ID_SKINPIC0;
 	skinnum = s_playermodel.skinpage * MAX_SKINSPERPAGE + i;
-	s_playermodel.selectedskin = skinnum;
 	s_playermodel.skinpics[i].generic.flags |= QMF_HIGHLIGHT;
 	s_playermodel.skinpics[i].generic.flags &= ~QMF_PULSEIFFOCUS;
 
-	PlayerModel_SetModelFromSelection( s_playermodel.skinicons[skinnum] );
+	if ( PlayerModel_SetModelFromSelection( s_playermodel.skinicons[skinnum] ) ) {
+		s_playermodel.selectedskin = skinnum;
+	}
 }
 
 
@@ -1432,7 +1435,7 @@ static void PlayerModel_MenuInit( void ) {
 		x += 64 + 8;
 	}
 
-	y = 408;
+	y += 64 + 8;
 	s_playermodel.skinarrows.generic.type  = MTYPE_BITMAP;
 	s_playermodel.skinarrows.generic.name  = MODEL_ARROWS;
 	s_playermodel.skinarrows.generic.flags = QMF_INACTIVE|QMF_HIDDEN;
@@ -1568,7 +1571,7 @@ static void PlayerModel_MenuInit( void ) {
 	s_playermodel.uiename.width         = 64;
 	s_playermodel.uiename.height        = 16;
 	s_playermodel.uiename.focuspic      = MODEL_UIE_NAME;
-	s_playermodel.uiename.focuscolor    = color_red;
+	s_playermodel.uiename.focuscolor    = uie_name_color;
 
 	if ( numAnimControls > MAX_ANIMCONTROLS ) {
 		trap_Print( "Animation menu: not enough controls\n" );
@@ -1626,7 +1629,6 @@ static void PlayerModel_MenuInit( void ) {
 		Menu_AddItem( &s_playermodel.menu, &s_playermodel.uiename );
 	}
 
-	PlayerModel_BuildList();
 	UIE_PlayerInfo_InitModel( &s_playermodel.model );
 	s_playermodel.model.bNoIdleAnim = qtrue;
 	s_playermodel.model.bNoAutoUpdate = qtrue;

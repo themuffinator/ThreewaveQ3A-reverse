@@ -37,8 +37,8 @@ MAIN MENU
 #define ID_SETUP				12
 #define ID_DEMOS				13
 #define ID_CINEMATICS			14
-#define ID_MODS					15
-#define ID_TEAMARENA			16
+#define ID_TEAMARENA			15
+#define ID_MODS					16
 #define ID_EXIT					17
 #define ID_SKIRMISH				18
 #define ID_PLAYER				19
@@ -48,7 +48,7 @@ MAIN MENU
 #define MAIN_UIE_NAME					"menu/uie_art/uie_name"
 #define MAIN_MENU_VERTICAL_SPACING		34
 
-static vec4_t uie_name_color = { 1.0f, 1.0f, 1.0f, 0.2f };
+vec4_t uie_name_color = { 1.0f, 1.0f, 1.0f, 0.2f };
 
 typedef struct {
 	menuframework_s	menu;
