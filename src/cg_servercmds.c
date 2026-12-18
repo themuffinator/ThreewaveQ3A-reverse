@@ -486,15 +486,12 @@ void CG_ParseCoaching( void ) {
 void CG_ParseCTFSInfo( void ) {
 	const char	*info;
 	int			type;
-	int			team;
-	int			resultInfo;
 
 	info = CG_ConfigString( CS_CTFSINFO );
-	if ( !info[0] ) {
-		return;
-	}
 	type = atoi( Info_ValueForKey( info, "type" ) );
 	switch ( type ) {
+	case 0:
+		break;
 	case 1:
 		cg.ctfsRound = atoi( Info_ValueForKey( info, "round" ) );
 		cg.ctfsLastRoundInfo = atoi( Info_ValueForKey( info, "info" ) );
@@ -507,34 +504,52 @@ void CG_ParseCTFSInfo( void ) {
 		cg.ctfsCountedPrep = 0;
 		cg.timelimitWarnings &= 1;
 		break;
-	case 2:
-		cg.ctfsRoundEndTime = 0;
-		team = atoi( Info_ValueForKey( info, "team" ) );
-		resultInfo = atoi( Info_ValueForKey( info, "info" ) );
-		if ( team == TEAM_RED ) {
-			if ( ( cg.ctfsRound % 2 ) == 0 ) {
-				if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
-					if ( resultInfo == 0 ) CG_AddBufferedSound( cgs.media.perfectSound );
-				} else {
-					if ( resultInfo == 0 ) CG_AddBufferedSound( cgs.media.deniedSound );
-				}
-			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED && resultInfo == 1 ) {
-				CG_AddBufferedSound( ( rand() % 2 ) ? cgs.media.impressiveSound : cgs.media.excellentSound );
-			}
-		} else {
-			if ( ( cg.ctfsRound % 2 ) == 1 ) {
-				if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE ) {
-					if ( resultInfo == 0 ) CG_AddBufferedSound( cgs.media.perfectSound );
-				} else {
-					if ( resultInfo == 0 ) CG_AddBufferedSound( cgs.media.deniedSound );
-				}
-			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE && resultInfo == 1 ) {
-				CG_AddBufferedSound( ( rand() % 2 ) ? cgs.media.impressiveSound : cgs.media.excellentSound );
-			}
-		}
-		break;
 	case 3:
 		cg.ctfsRoundEndTime = cg.time + cg.ctfsRoundDuration;
+		break;
+	case 2:
+		cg.ctfsRoundEndTime = 0;
+		if ( atoi( Info_ValueForKey( info, "team" ) ) == TEAM_RED ) {
+			int resultInfo = atoi( Info_ValueForKey( info, "info" ) );
+			if ( ( cg.ctfsRound % 2 ) == 0 ) {
+				if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
+					if ( resultInfo == 0 ) {
+						CG_AddBufferedSound( cgs.media.perfectSound );
+					}
+				} else {
+					if ( resultInfo == 0 ) {
+						CG_AddBufferedSound( cgs.media.deniedSound );
+					}
+				}
+			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_RED ) {
+				if ( resultInfo == 1 ) {
+					if ( ( rand() % 2 ) == 0 ) {
+						CG_AddBufferedSound( cgs.media.excellentSound );
+					} else {
+						CG_AddBufferedSound( cgs.media.impressiveSound );
+					}
+				}
+			}
+		} else {
+			int resultInfo = atoi( Info_ValueForKey( info, "info" ) );
+			if ( ( cg.ctfsRound % 2 ) == 1 ) {
+				if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE ) {
+					if ( resultInfo == 0 ) {
+						CG_AddBufferedSound( cgs.media.perfectSound );
+					}
+				} else {
+					if ( resultInfo == 0 ) {
+						CG_AddBufferedSound( cgs.media.deniedSound );
+					}
+				}
+			} else if ( cgs.clientinfo[cg.clientNum].team == TEAM_BLUE && resultInfo == 1 ) {
+				if ( ( rand() % 2 ) == 0 ) {
+					CG_AddBufferedSound( cgs.media.excellentSound );
+				} else {
+					CG_AddBufferedSound( cgs.media.impressiveSound );
+				}
+			}
+		}
 		break;
 	default:
 		break;
@@ -948,7 +963,10 @@ static void CG_MapRestart( void ) {
 	// we really should clear more parts of cg here and stop sounds
 
 	// play the "fight" sound if this is a restart without warmup
-	if ( cgs.gametype != GT_CTFS && cgs.gametype != GT_ARENA && cg.warmup == 0 ) {
+	if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
+		return;
+	}
+	if ( cg.warmup == 0 ) {
 		trap_S_StartLocalSound( cgs.media.countFightSound, CHAN_ANNOUNCER );
 		CG_CenterPrint( "FIGHT!", 120, GIANTCHAR_WIDTH*2 );
 	}
@@ -1248,6 +1266,11 @@ void CG_AddBufferedVoiceChat( bufferedVoiceChat_t *vchat ) {
 	}
 }
 
+static void CG_DisplayChampion( const char *name ) {
+	cg.portalChampionTime = cg.time + 15000;
+	strcpy( cg.portalChampion, name );
+}
+
 void CG_VoiceChatLocal( int mode, qboolean voiceOnly, int clientNum, int color, const char *cmd ) {
 	char *chat;
 	voiceChatList_t *voiceChatList;
@@ -1470,8 +1493,7 @@ static void CG_ServerCommand( void ) {
 	}
 
 	if ( !strcmp( cmd, "displaychampion" ) ) {
-		cg.portalChampionTime = cg.time + 15000;
-		Q_strncpyz( cg.portalChampion, CG_Argv( 1 ), sizeof( cg.portalChampion ) );
+		CG_DisplayChampion( CG_Argv( 1 ) );
 		return;
 	}
 

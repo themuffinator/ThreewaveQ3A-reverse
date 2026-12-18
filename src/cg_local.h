@@ -606,9 +606,9 @@ typedef struct {
 	int			radioMenuKey;
 
 	qboolean	showStats;
-	char		portalChampion[MAX_QPATH];
-	int			portalChampionVotes;
 	int			portalChampionTime;
+	char		portalChampion[MAX_STRING_CHARS];
+	int			portalChampionVotes;
 	int			lastAttackerVoiceTime;
 	int			redTeamCount;
 	int			blueTeamCount;
@@ -1003,6 +1003,7 @@ typedef struct {
 	sfxHandle_t oneFragSound;
 
 	sfxHandle_t hitSound;
+	sfxHandle_t hitSounds[4];
 	sfxHandle_t hitSoundHighArmor;
 	sfxHandle_t hitSoundLowArmor;
 	sfxHandle_t hitTeamSound;
@@ -1144,7 +1145,6 @@ typedef struct {
 	clientInfo_t orbbRedClient;
 	clientInfo_t orbbBlueClient;
 
-	sfxHandle_t	hitSounds[4];
 	sfxHandle_t	gongSound;
 	sfxHandle_t	underwaterSound;
 	sfxHandle_t	emptySound;

@@ -684,11 +684,13 @@ void CG_PredictPlayerState( void ) {
 		CG_Printf( "[%i : %i]\n", cg_pmove.cmd.serverTime, cg.time );
 	}
 
-	if ( !cg_pmFixes.integer && !moved ) {
-		if ( cg_showmiss.integer ) {
-			CG_Printf( "not moved\n" );
+	if ( !cg_pmFixes.integer ) {
+		if ( !moved ) {
+			if ( cg_showmiss.integer ) {
+				CG_Printf( "not moved\n" );
+			}
+			return;
 		}
-		return;
 	}
 
 	// adjust for the movement of the groundentity

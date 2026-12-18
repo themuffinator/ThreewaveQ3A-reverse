@@ -307,16 +307,10 @@ CG_TimeInWindow
 ==================
 */
 qboolean CG_TimeInWindow( int val, int target, int width ) {
-	int half;
-
-	half = width / 2;
-	if ( val > target + half ) {
-		return qfalse;
+	if ( val <= target + width / 2 && val >= target - width / 2 ) {
+		return qtrue;
 	}
-	if ( val < target - half ) {
-		return qfalse;
-	}
-	return qtrue;
+	return qfalse;
 }
 
 /*
@@ -326,7 +320,6 @@ CG_CheckLocalSounds
 */
 void CG_CheckLocalSounds( playerState_t *ps, playerState_t *ops ) {
 	int			highScore, reward;
-	int			hitLevel;
 	sfxHandle_t sfx;
 	vec3_t		origin;
 	int			contents;
@@ -338,8 +331,10 @@ void CG_CheckLocalSounds( playerState_t *ps, playerState_t *ops ) {
 
 	// hit changes
 	if ( ps->persistant[PERS_HITS] > ops->persistant[PERS_HITS] ) {
+		int hitLevel;
+
 		hitLevel = ps->persistant[PERS_ATTACKEE_ARMOR];
-		if ( hitLevel < 0 || hitLevel > 3 ) {
+		if ( hitLevel < 0 && hitLevel > 4 ) {
 			hitLevel = 1;
 		}
 		trap_S_StartLocalSound( cgs.media.hitSounds[hitLevel], CHAN_LOCAL_SOUND );
