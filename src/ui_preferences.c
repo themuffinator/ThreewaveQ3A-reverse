@@ -57,54 +57,54 @@ GAME OPTIONS MENU
 #define ID_AUTOCLOSEBOTMENU		139
 #define ID_GIBS					140
 #define ID_BLOOD				141
-#define ID_SHADOWS				142
+#define ID_DEFERPLAYERS			142
 #define ID_DRAWFPS				143
 #define ID_DRAWTIMER			144
 #define ID_LAGOMETER			145
 #define ID_PREDICTITEMS			146
 #define ID_SMOOTHCLIENTS		147
-#define ID_OVERBRIGHT			148
+#define ID_SHADOWS				148
 #define ID_TEAMCHATHEIGHT		149
 #define ID_TEAMCHATTIME			150
 #define ID_DYNAMICMENU			151
 #define ID_FOV					152
 #define ID_ZOOMFOV				153
-#define ID_DEFERPLAYERS			154
-#define ID_DRAWGUN				155
-#define ID_AMMOWARNING			156
+#define ID_AMMOWARNING			154
+#define ID_OVERBRIGHT			155
+#define ID_DRAWGUN				156
 
 #define ID_TAB_HUD				158
-#define ID_TAB_RENDER			159
 #define ID_TAB_OBJECTS			160
 #define ID_TAB_MISC				161
+#define ID_TAB_RENDER			162
 #define ID_TAB_CONFIG			163
 
-#define ID_TEAMRAILS			164
-#define ID_FLAGTRAILS			165
-#define ID_TEAMGRAPPLES			166
+#define ID_STATUSBAR			165
+#define ID_OLDFLAGSTATUS		166
 #define ID_ENEMYMODEL			167
 #define ID_ENEMYHEADMODEL		168
-#define ID_PROMODESKINS			169
-#define ID_RAILTRAILTYPE		170
-#define ID_NOPROJECTILETRAIL	171
-#define ID_GRAPPLEMODEL			172
+#define ID_TEAMRAILS			169
+#define ID_FLAGTRAILS			170
+#define ID_TEAMNUMBERS			171
+#define ID_COLOREDLIQUIDS		172
 #define ID_DRAWTEAMHEALTH		173
 #define ID_TRUELIGHTNING		174
 #define ID_PREDICTGRAPPLE		175
 #define ID_SELECTEMPTY			176
-#define ID_STATUSBAR			177
-#define ID_OLDFLAGSTATUS		178
-#define ID_TEAMNUMBERS			179
-#define ID_DAMAGEFEEDBACK		180
+#define ID_PROMODESKINS			177
+#define ID_RAILTRAILTYPE		178
+#define ID_NOPROJECTILETRAIL	179
+#define ID_GRAPPLEMODEL			180
 #define ID_ITEMLIGHTS			181
-#define ID_TEAMROCKETS			182
-#define ID_TEAMGRENADES			183
-#define ID_TEAMLIGHTNING		184
-#define ID_TEAMPLASMA			185
-#define ID_COLOREDLIQUIDS		186
+#define ID_TEAMGRAPPLES			182
+#define ID_TEAMGRENADES			190
+#define ID_TEAMROCKETS			191
+#define ID_TEAMLIGHTNING		192
+#define ID_TEAMPLASMA			193
 
 #define ID_AUTOSCREENSHOT		195
 #define ID_AUTORECORD			196
+#define ID_DAMAGEFEEDBACK		199
 
 #define	NUM_CROSSHAIRS			10
 
@@ -391,8 +391,8 @@ static void Preferences_TextFieldEvent( void *ptr, int notification ) {
 		break;
 
 	case ID_TEAMCHATHEIGHT:
-		if ( atoi( s_misc.teamChatHeight.field.buffer ) <= 0 ) {
-			Q_strncpyz( s_misc.teamChatHeight.field.buffer, "2", 2 );
+		if ( atoi( s_misc.teamChatTime.field.buffer ) <= 2 ) {
+			Q_strncpyz( s_misc.teamChatTime.field.buffer, "2", 2 );
 		}
 		trap_Cvar_Set( "cg_teamChatHeight", s_misc.teamChatHeight.field.buffer );
 		break;

@@ -485,7 +485,6 @@ static void UI_LoadBots( void ) {
 	vmCvar_t	botsFile;
 	int			numdirs;
 	char		filename[128];
-	char		dirlist[1024];
 	char*		dirptr;
 	int			i;
 	int			dirlen;
@@ -501,8 +500,8 @@ static void UI_LoadBots( void ) {
 	}
 
 	// get all bots from .bot files
-	numdirs = trap_FS_GetFileList("scripts", ".bot", dirlist, 1024 );
-	dirptr  = dirlist;
+	numdirs = trap_FS_GetFileList("scripts", ".bot", ui_dirlist, sizeof( ui_dirlist ) );
+	dirptr  = ui_dirlist;
 	for (i = 0; i < numdirs; i++, dirptr += dirlen+1) {
 		dirlen = strlen(dirptr);
 		strcpy(filename, "scripts/");

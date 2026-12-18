@@ -375,11 +375,6 @@ static void UI_SPPostgameMenu_MenuDraw( void ) {
 	if( postgameMenuInfo.phase == 2 ) {
 		timer = uis.realtime - postgameMenuInfo.starttime;
 		if( timer >= ( postgameMenuInfo.numAwards * AWARD_PRESENTATION_TIME ) ) {
-
-			if( timer < 5000 ) {
-				return;
-			}
-
 			postgameMenuInfo.phase = 3;
 			postgameMenuInfo.starttime = uis.realtime;
 		}

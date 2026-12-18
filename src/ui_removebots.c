@@ -416,8 +416,8 @@ static void UI_RemoveBotsMenu_Init( int type ) {
 	}
 
 	removeBotsMenuInfo.delete.generic.type		= MTYPE_BITMAP;
-	removeBotsMenuInfo.delete.generic.flags		= QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
 	removeBotsMenuInfo.delete.generic.id		= ID_DELETE;
+	removeBotsMenuInfo.delete.generic.flags		= QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
 	removeBotsMenuInfo.delete.generic.callback	= UI_RemoveBotsMenu_DeleteEvent;
 	removeBotsMenuInfo.delete.generic.x			= 320+128-128;
 	removeBotsMenuInfo.delete.generic.y			= 256+128-64;

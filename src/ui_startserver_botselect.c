@@ -569,6 +569,7 @@ BotSelect_MenuKey
 static sfxHandle_t BotSelect_MenuKey( int key ) {
 	sfxHandle_t sound;
 
+	sound = menu_null_sound;
 	if ( Menu_ItemAtCursor( &s_botselect.menu ) == &s_botselect.list ) {
 		if ( !BotSelect_ListKey( key, &sound ) ) {
 			return menu_buzz_sound;

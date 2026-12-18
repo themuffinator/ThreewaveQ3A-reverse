@@ -961,7 +961,7 @@ static qboolean MapSelect_ListHitTest( int *outIndex ) {
 		x -= w / 2;
 	}
 
-	if ( UI_CursorInRect( x, y, w, l->height * lh ) ) {
+	if ( UI_CursorInRect( x, y, w, l->height * lh - 1 ) ) {
 		col = ( ( uis.cursorx - x ) / cw ) / ( l->width + l->seperation );
 		row = ( uis.cursory - y ) / lh;
 		*outIndex = col * l->height + row;

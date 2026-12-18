@@ -352,6 +352,7 @@ static void RecentServers_UpdateMenu( void ) {
 			g_recentservers.statusbar.string = "Press SPACE to stop";
 		}
 		else {
+			g_recentservers.save.generic.flags			&= ~QMF_GRAYED;
 			g_recentservers.master.generic.flags		&= ~QMF_GRAYED;
 			g_recentservers.gametype.generic.flags		&= ~QMF_GRAYED;
 			g_recentservers.sortkey.generic.flags		&= ~QMF_GRAYED;
@@ -360,7 +361,6 @@ static void RecentServers_UpdateMenu( void ) {
 			g_recentservers.list.generic.flags			&= ~QMF_GRAYED;
 			g_recentservers.refresh.generic.flags		&= ~QMF_GRAYED;
 			g_recentservers.go.generic.flags			&= ~QMF_GRAYED;
-			g_recentservers.remove.generic.flags		&= ~QMF_GRAYED;
 
 			if( g_rs_servertype == AS_GLOBAL || g_rs_servertype == AS_MPLAYER ) {
 				g_recentservers.statusbar.string = rs_threewaveMessage;
@@ -379,6 +379,7 @@ static void RecentServers_UpdateMenu( void ) {
 			strcpy( g_recentservers.status.string, "Scanning For Servers." );
 			g_recentservers.statusbar.string = "Press SPACE to stop";
 
+			g_recentservers.save.generic.flags			|= QMF_GRAYED;
 			g_recentservers.master.generic.flags		|= QMF_GRAYED;
 			g_recentservers.gametype.generic.flags		|= QMF_GRAYED;
 			g_recentservers.sortkey.generic.flags		|= QMF_GRAYED;
@@ -387,7 +388,6 @@ static void RecentServers_UpdateMenu( void ) {
 			g_recentservers.list.generic.flags			|= QMF_GRAYED;
 			g_recentservers.refresh.generic.flags		|= QMF_GRAYED;
 			g_recentservers.go.generic.flags			|= QMF_GRAYED;
-			g_recentservers.remove.generic.flags		|= QMF_GRAYED;
 		}
 		else {
 			if( g_recentservers.numqueriedservers < 0 ) {
@@ -404,6 +404,7 @@ static void RecentServers_UpdateMenu( void ) {
 				g_recentservers.statusbar.string = "";
 			}
 
+			g_recentservers.save.generic.flags			|= QMF_GRAYED;
 			g_recentservers.master.generic.flags		&= ~QMF_GRAYED;
 			g_recentservers.gametype.generic.flags		&= ~QMF_GRAYED;
 			g_recentservers.sortkey.generic.flags		&= ~QMF_GRAYED;
@@ -412,7 +413,6 @@ static void RecentServers_UpdateMenu( void ) {
 			g_recentservers.list.generic.flags			|= QMF_GRAYED;
 			g_recentservers.refresh.generic.flags		&= ~QMF_GRAYED;
 			g_recentservers.go.generic.flags			|= QMF_GRAYED;
-			g_recentservers.remove.generic.flags		|= QMF_GRAYED;
 		}
 
 		g_recentservers.list.numitems = 0;
@@ -601,7 +601,7 @@ static void RecentServers_Insert( char* adrstr, char* info, int pingtime ) {
 		i = 12;
 	}
 	if( *s ) {
-		servernodeptr->gametype = i;
+		servernodeptr->gametype = -1;
 		Q_strncpyz( servernodeptr->gamename, s, sizeof( servernodeptr->gamename ) );
 	}
 	else {
@@ -702,8 +702,6 @@ static void RecentServers_StopRefresh( void ) {
 		g_recentservers.currentping       = *g_recentservers.numservers;
 		g_recentservers.numqueriedservers = *g_recentservers.numservers;
 	}
-
-	qsort( g_recentservers.serverlist, *g_recentservers.numservers, sizeof( rs_servernode_t ), RecentServers_Compare );
 
 	RecentServers_UpdateMenu();
 }
@@ -855,6 +853,7 @@ static void RecentServers_StartRefresh( void ) {
 			i = 1;
 		}
 
+		g_recentservers.gametype.curvalue = GAMES_ALL;
 		switch( g_recentservers.gametype.curvalue ) {
 		default:
 		case GAMES_ALL:
@@ -915,7 +914,6 @@ static void RecentServers_Sort( int type ) {
 	}
 
 	g_rs_sortkey = type;
-	qsort( g_recentservers.serverlist, *g_recentservers.numservers, sizeof( rs_servernode_t ), RecentServers_Compare );
 }
 
 

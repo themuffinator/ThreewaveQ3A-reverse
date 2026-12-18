@@ -198,10 +198,10 @@ static void MapPage_LoadMapList( void ) {
 
 	base = s_mappage.page * MAPS_PER_PAGE;
 	for ( i = 0; i < MAPS_PER_PAGE; i++ ) {
-		Q_strncpyz( s_mappage.map_frag[i].field.buffer, s_scriptdata.map.data[base + i].fragLimit, MAX_LIMIT_LENGTH );
+		memcpy( s_mappage.map_frag[i].field.buffer, s_scriptdata.map.data[base + i].fragLimit, MAX_LIMIT_LENGTH );
 	}
 	for ( i = 0; i < MAPS_PER_PAGE; i++ ) {
-		Q_strncpyz( s_mappage.map_time[i].field.buffer, s_scriptdata.map.data[base + i].timeLimit, MAX_LIMIT_LENGTH );
+		memcpy( s_mappage.map_time[i].field.buffer, s_scriptdata.map.data[base + i].timeLimit, MAX_LIMIT_LENGTH );
 	}
 }
 

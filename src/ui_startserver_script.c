@@ -409,30 +409,52 @@ static void StartServer_WriteSelectedBots( void ) {
 	int i, j, team, skill;
 	botskill_t *sk;
 
-	usePerBot = ( s_scriptdata.bot.skillType >= BOTSKILL_CUSTOMSINGLE ) ? qtrue : qfalse;
+	sk = &s_scriptdata.bot.globalSkill;
+	usePerBot = qfalse;
+	if ( s_scriptdata.bot.skillType >= BOTSKILL_CUSTOMSINGLE ) {
+		usePerBot = qtrue;
+	}
 
 	if ( s_scriptdata.gametype >= GT_TEAM ) {
 		team = StartServer_FirstTeam();
 		i = 0;
 		j = PLAYER_SLOTS_PERCOL;
 		do {
-			if ( s_scriptdata.bot.slotType[i] == SLOTTYPE_BOT && s_scriptdata.bot.name[i][0] ) {
-				sk = usePerBot ? &s_scriptdata.bot.skill[i] : &s_scriptdata.bot.globalSkill;
+			while ( i < PLAYER_SLOTS_PERCOL ) {
+				if ( s_scriptdata.bot.slotType[i] == SLOTTYPE_BOT && s_scriptdata.bot.name[i][0] ) {
+					break;
+				}
+				i++;
+			}
+			while ( j < PLAYER_SLOTS ) {
+				if ( s_scriptdata.bot.slotType[j] == SLOTTYPE_BOT && s_scriptdata.bot.name[j][0] ) {
+					break;
+				}
+				j++;
+			}
+			if ( i < PLAYER_SLOTS_PERCOL ) {
+				if ( usePerBot ) {
+					sk = &s_scriptdata.bot.skill[i];
+				}
 				skill = StartServer_CalculateBotSkill( sk );
 				StartServer_WriteScript( va( "addbot %s %i %s; ", s_scriptdata.bot.name[i], skill, ss_teamname[team] ) );
+				i++;
 			}
-			if ( s_scriptdata.bot.slotType[j] == SLOTTYPE_BOT && s_scriptdata.bot.name[j][0] ) {
-				sk = usePerBot ? &s_scriptdata.bot.skill[j] : &s_scriptdata.bot.globalSkill;
+			if ( j < PLAYER_SLOTS ) {
+				if ( usePerBot ) {
+					sk = &s_scriptdata.bot.skill[j];
+				}
 				skill = StartServer_CalculateBotSkill( sk );
 				StartServer_WriteScript( va( "addbot %s %i %s; ", s_scriptdata.bot.name[j], skill, ss_teamname[1 - team] ) );
+				j++;
 			}
-			i++;
-			j++;
 		} while ( i < PLAYER_SLOTS_PERCOL && j < PLAYER_SLOTS );
 	} else {
 		for ( i = 0; i < PLAYER_SLOTS; i++ ) {
 			if ( s_scriptdata.bot.slotType[i] == SLOTTYPE_BOT && s_scriptdata.bot.name[i][0] ) {
-				sk = usePerBot ? &s_scriptdata.bot.skill[i] : &s_scriptdata.bot.globalSkill;
+				if ( usePerBot ) {
+					sk = &s_scriptdata.bot.skill[i];
+				}
 				skill = StartServer_CalculateBotSkill( sk );
 				StartServer_WriteScript( va( "addbot %s %i; ", s_scriptdata.bot.name[i], skill ) );
 			}
@@ -448,7 +470,7 @@ StartServer_BotExcludedOrUsed
 static qboolean StartServer_BotExcludedOrUsed( int botIdx, int *list, int count ) {
 	int i;
 	const char *info;
-	char *name;
+	char name[MAX_BOTNAME_LENGTH];
 
 	for ( i = 0; i < count; i++ ) {
 		if ( list[i] == botIdx ) {
@@ -458,9 +480,9 @@ static qboolean StartServer_BotExcludedOrUsed( int botIdx, int *list, int count 
 
 	if ( StartServer_IsRandomBotExclude( s_scriptdata.bot.typeSelect ) ) {
 		info = UI_GetBotInfoByNumber( botIdx );
-		name = Info_ValueForKey( info, "name" );
+		Q_strncpyz( name, Info_ValueForKey( info, "name" ), sizeof( name ) );
 		for ( i = 0; i < PLAYER_SLOTS; i++ ) {
-			if ( !Q_stricmp( name, s_scriptdata.bot.name[i] ) ) {
+			if ( !Q_stricmp( s_scriptdata.bot.name[i], name ) ) {
 				return qtrue;
 			}
 		}
@@ -495,7 +517,6 @@ StartServer_WriteBotList
 static void StartServer_WriteBotList( int *indices, int count, qboolean kick ) {
 	int i, firstTeam, skill, team;
 	const char *info;
-	char *name;
 	char *funname;
 	char buf[MAX_BOTNAME_LENGTH];
 
@@ -503,16 +524,16 @@ static void StartServer_WriteBotList( int *indices, int count, qboolean kick ) {
 
 	for ( i = 0; i < count; i++ ) {
 		info = UI_GetBotInfoByNumber( indices[i] );
-		name = Info_ValueForKey( info, "name" );
+		Q_strncpyz( buf, Info_ValueForKey( info, "name" ), sizeof( buf ) );
 
 		if ( kick ) {
 			funname = Info_ValueForKey( info, "funname" );
 			if ( funname[0] ) {
 				Q_strncpyz( buf, funname, sizeof( buf ) );
 				Q_CleanStr( buf );
-				name = va( "\"%s\"", buf );
+				Q_strncpyz( buf, va( "\"%s\"", buf ), sizeof( buf ) );
 			}
-			StartServer_WriteScript( va( "kick %s; ", name ) );
+			StartServer_WriteScript( va( "kick %s; ", buf ) );
 		} else {
 			skill = StartServer_CalculateBotSkill( &s_scriptdata.bot.globalSkill );
 			if ( s_scriptdata.gametype >= GT_TEAM ) {
@@ -520,9 +541,9 @@ static void StartServer_WriteBotList( int *indices, int count, qboolean kick ) {
 				if ( i == count - 1 && team == firstTeam ) {
 					team = 1 - team;
 				}
-				StartServer_WriteScript( va( "addbot %s %i %s; ", name, skill, ss_teamname[team] ) );
+				StartServer_WriteScript( va( "addbot %s %i %s; ", buf, skill, ss_teamname[team] ) );
 			} else {
-				StartServer_WriteScript( va( "addbot %s %i; ", name, skill ) );
+				StartServer_WriteScript( va( "addbot %s %i; ", buf, skill ) );
 			}
 		}
 	}
@@ -694,7 +715,8 @@ static void StartServer_WriteArenaScriptBots( void ) {
 	int *curList;
 
 	total = s_script.isShuffled ? s_script.totalMapEntries : s_script.numMaps;
-	firstCount = StartServer_GetArenaBots( s_script.botlist_first, MAX_SCRIPT_BOTS, StartServer_GetMapNameAt( total - 1 ) );
+	firstCount = StartServer_GetArenaBots( s_script.botlist_first, s_script.numBots, StartServer_GetMapNameAt( total - 1 ) );
+	s_script.maxArenaBotCount = firstCount;
 	prevList = s_script.botlist_first;
 	prevCount = firstCount;
 
@@ -710,7 +732,7 @@ static void StartServer_WriteArenaScriptBots( void ) {
 			curCount = firstCount;
 		} else {
 			curList = s_script.botlist;
-			curCount = StartServer_GetArenaBots( s_script.botlist, MAX_SCRIPT_BOTS, StartServer_GetMapNameAt( i ) );
+			curCount = StartServer_GetArenaBots( s_script.botlist, s_script.numBots, StartServer_GetMapNameAt( i ) );
 		}
 
 		if ( i == 0 ) {
@@ -875,9 +897,8 @@ static qboolean StartServer_BuildRandomMaps( int count ) {
 		tries = 0;
 		do {
 			pick = UIE_Random( s_script.numRandomMapsAvail - 1 );
-			tries++;
 			StartServer_RejectBiasedMap( s_scriptdata.map.SourceType, avail[pick] );
-		} while ( tries < 32 && StartServer_MapRecentlyUsed( i, avail[pick] ) );
+		} while ( StartServer_MapRecentlyUsed( i, avail[pick] ) && tries++ < 32 );
 		s_script.randomMapArena[i] = avail[pick];
 	}
 

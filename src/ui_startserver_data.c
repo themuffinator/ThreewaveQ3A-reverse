@@ -844,7 +844,7 @@ StartServer_LoadNoBotsMaps
 static void StartServer_LoadNoBotsMaps( void ) {
 	int idx, i, count, len;
 	const char *info;
-	char *mapname;
+	char mapname[MAX_MAPNAME_LENGTH];
 	fileHandle_t f;
 
 	StartServer_AddCustomMapType( "NoBots", "uie_icons/noammo" );
@@ -855,7 +855,10 @@ static void StartServer_LoadNoBotsMaps( void ) {
 	count = UI_GetNumArenas();
 	for ( i = 0; i < count; i++ ) {
 		info = UI_GetArenaInfoByNumber( i );
-		mapname = Info_ValueForKey( info, "map" );
+		if ( !info ) {
+			continue;
+		}
+		Q_strncpyz( mapname, Info_ValueForKey( info, "map" ), sizeof( mapname ) );
 		len = trap_FS_FOpenFile( va( "maps/%s.aas", mapname ), &f, FS_READ );
 		if ( len >= 0 ) {
 			trap_FS_FCloseFile( f );

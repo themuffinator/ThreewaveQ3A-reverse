@@ -83,7 +83,6 @@ static void SpecifyServer_Event( void* ptr, int event )
 					Com_sprintf( buff+strlen(buff), 128, ":%s", s_specifyserver.port.field.buffer );
 
 				trap_Cmd_ExecuteText( EXEC_APPEND, va( "connect %s\n", buff ) );
-				UI_AddToRecentServers( buff );
 			}
 			break;
 
