@@ -262,19 +262,24 @@ qboolean G_TryPushingProxMine( gentity_t *check, gentity_t *pusher, vec3_t move,
 }
 
 static void G_TryPushingGrapple( gentity_t *check, gentity_t *pusher, vec3_t move, vec3_t amove ) {
-	vec3_t	matrix[3], transpose[3];
-	vec3_t	org, org2, move2;
+	vec3_t		forward, right, up;
+	vec3_t		org, org2, move2;
 
-	G_CreateRotationMatrix( amove, transpose );
-	G_TransposeMatrix( transpose, matrix );
+	// figure movement due to the pusher's amove
+	VectorSubtract( vec3_origin, amove, org );
+	AngleVectors( org, forward, right, up );
 
-	VectorSubtract( check->s.pos.trBase, pusher->r.currentOrigin, org );
-	VectorCopy( org, org2 );
-	G_RotatePoint( org2, matrix );
-	VectorSubtract( org2, org, move2 );
-
+	// move the grapple with the pusher
 	VectorAdd( check->s.pos.trBase, move, check->s.pos.trBase );
+
+	// rotate the grapple with the pusher
+	VectorSubtract( check->s.pos.trBase, pusher->r.currentOrigin, org );
+	org2[0] = DotProduct( org, forward );
+	org2[1] = -DotProduct( org, right );
+	org2[2] = DotProduct( org, up );
+	VectorSubtract( org2, org, move2 );
 	VectorAdd( check->s.pos.trBase, move2, check->s.pos.trBase );
+
 	VectorCopy( check->s.pos.trBase, check->r.currentOrigin );
 	if ( check->parent && check->parent->client ) {
 		VectorCopy( check->s.pos.trBase, check->parent->client->ps.grapplePoint );
@@ -395,13 +400,19 @@ qboolean G_MoverPush( gentity_t *pusher, vec3_t move, vec3_t amove, gentity_t **
 			}
 		}
 #endif
-		// only push items and players
-		if ( check->s.eType != ET_ITEM && check->s.eType != ET_PLAYER && !check->physicsObject ) {
-			continue;
+		// only push items and players (plus grapple in CCTF / Lithium / offhand grapple)
+		if ( g_gametype.integer == GT_CCTF || level.isLithium || g_offhandGrapple.integer ) {
+			if ( check->s.eType != ET_ITEM && check->s.eType != ET_PLAYER && check->s.eType != ET_GRAPPLE && !check->physicsObject ) {
+				continue;
+			}
+		} else {
+			if ( check->s.eType != ET_ITEM && check->s.eType != ET_PLAYER && !check->physicsObject ) {
+				continue;
+			}
 		}
 
 		// if the entity is standing on the pusher, it will definitely be moved
-		if ( check->s.groundEntityNum != pusher->s.number ) {
+		if ( check->s.eType != ET_GRAPPLE && check->s.groundEntityNum != pusher->s.number ) {
 			// see if the ent needs to be tested
 			if ( check->r.absmin[0] >= maxs[0]
 			|| check->r.absmin[1] >= maxs[1]

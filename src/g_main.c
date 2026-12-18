@@ -1635,61 +1635,6 @@ void G_ActivateBonusQuad( int team ) {
 	}
 }
 
-static void G_CheckCCTFBonusQuad( void ) {
-	if ( g_cctfBonusQuadTime.integer == 0 || g_instagib.integer != 0 ||
-		 g_gametype.integer != GT_CCTF || level.intermissiontime ) {
-		return;
-	}
-
-	if ( level.teamScores[TEAM_RED] - level.teamScores[TEAM_BLUE] > 1 ) {
-		if ( !level.bonusQuadBlueActive ) {
-			level.bonusQuadBlueActive = qtrue;
-			level.bonusQuadBlueTime = level.time + 1000 * g_cctfBonusQuadTime.integer;
-		} else if ( level.bonusQuadBlueTime && level.bonusQuadBlueTime - 10000 < level.time ) {
-			G_ActivateBonusQuad( TEAM_BLUE );
-			level.bonusQuadBlueTime = 0;
-		}
-	} else {
-		level.bonusQuadBlueActive = qfalse;
-		level.bonusQuadBlueTime = 0;
-		if ( level.bonusQuadBlue ) {
-			level.bonusQuadBlue->r.svFlags |= SVF_NOCLIENT;
-			level.bonusQuadBlue->s.eFlags |= EF_NODRAW;
-			level.bonusQuadBlue->r.contents = 0;
-			if ( level.bonusQuadBlue->think == G_BonusQuadWarningThink ||
-				 level.bonusQuadBlue->think == RespawnItem ) {
-				level.bonusQuadBlue->nextthink = 0;
-				level.bonusQuadBlue->think = NULL;
-			}
-			trap_LinkEntity( level.bonusQuadBlue );
-		}
-	}
-
-	if ( level.teamScores[TEAM_BLUE] - level.teamScores[TEAM_RED] > 1 ) {
-		if ( !level.bonusQuadRedActive ) {
-			level.bonusQuadRedActive = qtrue;
-			level.bonusQuadRedTime = level.time + 1000 * g_cctfBonusQuadTime.integer;
-		} else if ( level.bonusQuadRedTime && level.bonusQuadRedTime - 10000 < level.time ) {
-			G_ActivateBonusQuad( TEAM_RED );
-			level.bonusQuadRedTime = 0;
-		}
-	} else {
-		level.bonusQuadRedActive = qfalse;
-		level.bonusQuadRedTime = 0;
-		if ( level.bonusQuadRed ) {
-			level.bonusQuadRed->r.svFlags |= SVF_NOCLIENT;
-			level.bonusQuadRed->s.eFlags |= EF_NODRAW;
-			level.bonusQuadRed->r.contents = 0;
-			if ( level.bonusQuadRed->think == G_BonusQuadWarningThink ||
-				 level.bonusQuadRed->think == RespawnItem ) {
-				level.bonusQuadRed->nextthink = 0;
-				level.bonusQuadRed->think = NULL;
-			}
-			trap_LinkEntity( level.bonusQuadRed );
-		}
-	}
-}
-
 static void G_TrackMissingItems( gentity_t *ent ) {
 	int k;
 
@@ -4717,7 +4662,53 @@ end = trap_Milliseconds();
 		}
 	}
 
-	G_CheckCCTFBonusQuad();
+	if ( g_cctfBonusQuadTime.integer && !g_instagib.integer && g_gametype.integer == GT_CCTF ) {
+		if ( level.teamScores[TEAM_RED] - level.teamScores[TEAM_BLUE] > 1 ) {
+			if ( !level.bonusQuadBlueActive ) {
+				level.bonusQuadBlueActive = qtrue;
+				level.bonusQuadBlueTime = level.time + 1000 * g_cctfBonusQuadTime.integer;
+			} else if ( level.bonusQuadBlueTime && level.bonusQuadBlueTime - 10000 < level.time ) {
+				G_ActivateBonusQuad( TEAM_BLUE );
+				level.bonusQuadBlueTime = 0;
+			}
+		} else {
+			level.bonusQuadBlueActive = qfalse;
+			level.bonusQuadBlueTime = 0;
+			if ( level.bonusQuadBlue ) {
+				level.bonusQuadBlue->r.svFlags |= SVF_NOCLIENT;
+				level.bonusQuadBlue->s.eFlags |= EF_NODRAW;
+				level.bonusQuadBlue->r.contents = 0;
+				if ( level.bonusQuadBlue->think == G_BonusQuadWarningThink ||
+					 level.bonusQuadBlue->think == RespawnItem ) {
+					level.bonusQuadBlue->nextthink = 0;
+					level.bonusQuadBlue->think = NULL;
+				}
+			}
+		}
+
+		if ( level.teamScores[TEAM_BLUE] - level.teamScores[TEAM_RED] > 1 ) {
+			if ( !level.bonusQuadRedActive ) {
+				level.bonusQuadRedActive = qtrue;
+				level.bonusQuadRedTime = level.time + 1000 * g_cctfBonusQuadTime.integer;
+			} else if ( level.bonusQuadRedTime && level.bonusQuadRedTime - 10000 < level.time ) {
+				G_ActivateBonusQuad( TEAM_RED );
+				level.bonusQuadRedTime = 0;
+			}
+		} else {
+			level.bonusQuadRedActive = qfalse;
+			level.bonusQuadRedTime = 0;
+			if ( level.bonusQuadRed ) {
+				level.bonusQuadRed->r.svFlags |= SVF_NOCLIENT;
+				level.bonusQuadRed->s.eFlags |= EF_NODRAW;
+				level.bonusQuadRed->r.contents = 0;
+				if ( level.bonusQuadRed->think == G_BonusQuadWarningThink ||
+					 level.bonusQuadRed->think == RespawnItem ) {
+					level.bonusQuadRed->nextthink = 0;
+					level.bonusQuadRed->think = NULL;
+				}
+			}
+		}
+	}
 
 start = trap_Milliseconds();
 	// perform final fixups on the players

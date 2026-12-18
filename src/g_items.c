@@ -230,7 +230,7 @@ int Pickup_Powerup( gentity_t *ent, gentity_t *other ) {
 		}
 
 		// if same team in team game, no sound
-		if ( g_gametype.integer != GT_PORTAL && !p_miniGame.integer &&
+		if ( g_gametype.integer != GT_PORTAL && p_miniGame.integer &&
 			 g_gametype.integer >= GT_TEAM &&
 			 other->client->sess.sessionTeam == client->sess.sessionTeam ) {
 			continue;
