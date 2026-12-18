@@ -264,6 +264,10 @@ static void CG_Obituary( entityState_t *ent ) {
 			message = "was disemboweled by";
 			message2 = "'s grappling hook";
 			break;
+		case MOD_QPONG:
+			message = "was squished by";
+			message2 = "'s ball";
+			break;
 		case MOD_GAUNTLET:
 			message = "was pummeled by";
 			break;
@@ -328,14 +332,6 @@ static void CG_Obituary( entityState_t *ent ) {
 			message = "was juiced by";
 			break;
 #endif
-		case MOD_TELEFRAG:
-			message = "tried to invade";
-			message2 = "'s personal space";
-			break;
-		case MOD_QPONG:
-			message = "was squished by";
-			message2 = "'s ball";
-			break;
 		case MOD_NAILGUN:
 			message = "was impaled by";
 			message2 = "'s shower of nails";
@@ -344,9 +340,12 @@ static void CG_Obituary( entityState_t *ent ) {
 			message = "was incinerated by";
 			message2 = "'s trapdoor trigger";
 			break;
+		case MOD_TELEFRAG:
+			message = "tried to invade";
+			message2 = "'s personal space";
+			break;
 		case MOD_DISCHARGE:
 			message = "was swimming too close to";
-			message2 = "";
 			break;
 		default:
 			message = "was killed by";
@@ -434,6 +433,8 @@ A new item was picked up this frame
 ================
 */
 static void CG_ItemPickup( int itemNum ) {
+	gitem_t *item = &bg_itemlist[itemNum];
+
 	cg.itemPickup = itemNum;
 	cg.itemPickupTime = cg.time;
 	cg.itemPickupBlendTime = cg.time;
@@ -444,7 +445,9 @@ static void CG_ItemPickup( int itemNum ) {
 			cg.weaponSelectTime = cg.time;
 			cg.weaponSelect = bg_itemlist[itemNum].giTag;
 		}
-		cg.lastWeapon = bg_itemlist[itemNum].giTag;
+	}
+	if ( item->giType == IT_WEAPON ) {
+		cg.lastWeapon = item->giTag;
 	}
 
 }
@@ -725,10 +728,10 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 					case PW_HASTE_RUNE:
 						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
 						break;
-					case PW_REGEN_RUNE:
+					case PW_RESISTANCE:
 						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
 						break;
-					case PW_RESISTANCE:
+					case PW_REGEN_RUNE:
 						trap_S_StartSound (NULL, cg.snap->ps.clientNum, CHAN_AUTO, trap_S_RegisterSound( item->pickup_sound, qfalse ) );
 						break;
 					case PW_VAMPIRE:
@@ -988,11 +991,10 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 	case EV_MISSILE_MISS:
 		DEBUGNAME("EV_MISSILE_MISS");
 		ByteToDir( es->eventParm, dir );
-		if ( es->otherEntityNum ) {
+		if ( es->otherEntityNum )
 			CG_GrappleHitWall( position );
-		} else {
+		else
 			CG_MissileHitWall( es->weapon, es->otherEntityNum2, position, dir, IMPACTSOUND_DEFAULT );
-		}
 		break;
 
 	case EV_MISSILE_MISS_METAL:
@@ -1273,19 +1275,19 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 		trap_S_StartSound( NULL, es->number, CHAN_ITEM, cgs.media.runeStrSound );
 		break;
 
-	case EV_RES_CCTF:
-		DEBUGNAME("EV_RES_CCTF");
-		trap_S_StartSound( NULL, es->number, CHAN_ITEM, cgs.media.runeResSound );
-		break;
-
 	case EV_HST_CCTF:
-		DEBUGNAME("EV_HST_CCTF");
+		DEBUGNAME("EV_RES_CCTF");
 		trap_S_StartSound( NULL, es->number, CHAN_ITEM, cgs.media.runeHstSound );
 		break;
 
 	case EV_REG_CCTF:
-		DEBUGNAME("EV_REG_CCTF");
+		DEBUGNAME("EV_HST_CCTF");
 		trap_S_StartSound( NULL, es->number, CHAN_ITEM, cgs.media.runeRegSound );
+		break;
+
+	case EV_RES_CCTF:
+		DEBUGNAME("EV_REG_CCTF");
+		trap_S_StartSound( NULL, es->number, CHAN_ITEM, cgs.media.runeResSound );
 		break;
 
 	case EV_VMP_CCTF:

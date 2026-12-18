@@ -610,8 +610,6 @@ typedef struct {
 	int			pingSampleCount;
 	int			pingSampleTotal;
 	int			pingAverage;
-	int			vampireEntity;
-	int			vampireTime;
 
 	// auto rotating items
 	vec3_t		autoAngles;
@@ -749,6 +747,8 @@ typedef struct {
 	char			testModelName[MAX_QPATH];
 	qboolean		testGun;
 
+	int			vampireTime;
+	int			vampireEntity;
 } cg_t;
 
 
@@ -1154,8 +1154,8 @@ typedef struct {
 	sfxHandle_t	flagRetRedSound;
 	sfxHandle_t	runeQStrSound;
 	sfxHandle_t	runeStrSound;
-	sfxHandle_t	runeResSound;
 	sfxHandle_t	runeHstSound;
+	sfxHandle_t	runeResSound;
 	sfxHandle_t	runeRegSound;
 	sfxHandle_t	runeVmpSound;
 	sfxHandle_t	runeGrpSound;
