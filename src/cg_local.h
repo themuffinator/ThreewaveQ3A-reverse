@@ -1164,7 +1164,7 @@ typedef struct {
 	sfxHandle_t	runeGrpSound;
 	sfxHandle_t	grappleHitSound[2];
 	sfxHandle_t	grappleHangSound[2];
-	sfxHandle_t	nailRicSounds[3];
+	sfxHandle_t	nailRicSounds[4];
 } cgMedia_t;
 
 

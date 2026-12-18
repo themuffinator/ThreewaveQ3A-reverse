@@ -1366,7 +1366,7 @@ void CG_DrawStatsTable( void ) {
 		if ( st->shots[i] > 0 ) {
 			int hits = st->hits[i];
 			int shots = st->shots[i];
-			qhandle_t icon = cg_weapons[i].weaponIcon;
+			qhandle_t icon = cg_weapons[i].ammoIcon;
 
 			CG_DrawPic( (float)x, (float)( y + 1 ), 16.0f, 16.0f, icon );
 			pct = 100.0f * (float)hits / (float)shots;

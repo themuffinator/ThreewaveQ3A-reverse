@@ -1021,12 +1021,12 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 				ByteToDir( es->eventParm, dir );
 				CG_MissileHitWall( es->weapon, es->clientNum, position, dir, IMPACTSOUND_DEFAULT );
 			}
-			VectorCopy( ci->color1, savedColor );
+			memcpy( savedColor, ci->color1, sizeof( vec3_t ) );
 			ci->color1[0] = 0.2f;
 			ci->color1[1] = 0.0f;
 			ci->color1[2] = 0.0f;
 			CG_RailTrail( ci, es->origin2, es->pos.trBase );
-			VectorCopy( savedColor, ci->color1 );
+			memcpy( ci->color1, savedColor, sizeof( vec3_t ) );
 		}
 		break;
 

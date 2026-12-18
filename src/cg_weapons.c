@@ -174,6 +174,47 @@ static void CG_ShotgunEjectBrass( centity_t *cent ) {
 
 
 static void CG_CalculateGrapplePosition( centity_t *cent, vec3_t out );
+static void CG_RailTrailQ2Model( clientInfo_t *ci, vec3_t start, vec3_t end );
+static void CG_RailTrailOldSpiral( clientInfo_t *ci, vec3_t start, vec3_t end );
+
+/*
+======================
+CG_CalcMuzzlePoint
+======================
+*/
+static qboolean	CG_CalcMuzzlePoint( int entityNum, vec3_t muzzle ) {
+	vec3_t		forward;
+	centity_t	*cent;
+	int			anim;
+
+	if ( entityNum == cg.snap->ps.clientNum ) {
+		VectorCopy( cg.snap->ps.origin, muzzle );
+		muzzle[2] += cg.snap->ps.viewheight;
+		AngleVectors( cg.snap->ps.viewangles, forward, NULL, NULL );
+		VectorMA( muzzle, 14, forward, muzzle );
+		return qtrue;
+	}
+
+	cent = &cg_entities[entityNum];
+	if ( !cent->currentValid ) {
+		return qfalse;
+	}
+
+	VectorCopy( cent->currentState.pos.trBase, muzzle );
+
+	AngleVectors( cent->currentState.apos.trBase, forward, NULL, NULL );
+	anim = cent->currentState.legsAnim & ~ANIM_TOGGLEBIT;
+	if ( anim == LEGS_WALKCR || anim == LEGS_IDLECR ) {
+		muzzle[2] += CROUCH_VIEWHEIGHT;
+	} else {
+		muzzle[2] += DEFAULT_VIEWHEIGHT;
+	}
+
+	VectorMA( muzzle, 14, forward, muzzle );
+
+	return qtrue;
+
+}
 
 /*
 ==========================
@@ -226,6 +267,91 @@ static void CG_NailgunEjectBrass( centity_t *cent ) {
 
 /*
 ==========================
+CG_RailTrail
+==========================
+*/
+void CG_RailTrail( clientInfo_t *ci, vec3_t start, vec3_t end ) {
+	localEntity_t	*le;
+	refEntity_t		*re;
+
+	switch ( cg_railTrailType.integer ) {
+	case 0:
+		break;
+	case 1:
+		CG_RailTrailOldSpiral( ci, start, end );
+		return;
+	case 2:
+		CG_RailTrailQ2Model( ci, start, end );
+		return;
+	default:
+		break;
+	}
+
+	// rings
+	le = CG_AllocLocalEntity();
+	re = &le->refEntity;
+
+	le->leType = LE_FADE_RGB;
+	le->startTime = cg.time;
+	le->endTime = cg.time + cg_railTrailTime.value;
+	le->lifeRate = 1.0f / ( le->endTime - le->startTime );
+
+	re->shaderTime = cg.time / 1000.0f;
+	re->reType = RT_RAIL_RINGS;
+	re->customShader = cgs.media.railRingsShader;
+
+	VectorCopy( start, re->origin );
+	VectorCopy( end, re->oldorigin );
+	re->origin[2] -= 8;
+	re->oldorigin[2] -= 8;
+
+	le->color[0] = ci->color2[0] * 0.75f;
+	le->color[1] = ci->color2[1] * 0.75f;
+	le->color[2] = ci->color2[2] * 0.75f;
+	if ( cg_teamrails.integer ) {
+		float *col = CG_GetClientColor( ci - cgs.clientinfo, 0 );
+		le->color[0] = col[0] * 0.75f;
+		le->color[1] = col[1] * 0.75f;
+		le->color[2] = col[2] * 0.75f;
+	}
+	le->color[3] = 1.0f;
+
+	AxisClear( re->axis );
+
+	// core
+	le = CG_AllocLocalEntity();
+	re = &le->refEntity;
+
+	le->leType = LE_FADE_RGB;
+	le->startTime = cg.time;
+	le->endTime = cg.time + cg_railTrailTime.value;
+	le->lifeRate = 1.0f / ( le->endTime - le->startTime );
+
+	re->shaderTime = cg.time / 1000.0f;
+	re->reType = RT_RAIL_CORE;
+	re->customShader = cgs.media.railCoreShader;
+
+	VectorCopy( start, re->origin );
+	VectorCopy( end, re->oldorigin );
+	re->origin[2] -= 8;
+	re->oldorigin[2] -= 8;
+
+	le->color[0] = ci->color1[0] * 0.75f;
+	le->color[1] = ci->color1[1] * 0.75f;
+	le->color[2] = ci->color1[2] * 0.75f;
+	if ( cg_teamrails.integer ) {
+		float *col = CG_GetClientColor( ci - cgs.clientinfo, 4 );
+		le->color[0] = col[0] * 0.75f;
+		le->color[1] = col[1] * 0.75f;
+		le->color[2] = col[2] * 0.75f;
+	}
+	le->color[3] = 1.0f;
+
+	AxisClear( re->axis );
+}
+
+/*
+==========================
 CG_RailTrailQ2Model
 ==========================
 */
@@ -234,7 +360,6 @@ static void CG_RailTrailQ2Model( clientInfo_t *ci, vec3_t start, vec3_t end ) {
 	refEntity_t		*re;
 	vec3_t			dir, angles, pos;
 	int				i, count;
-	float			*col;
 
 	VectorSubtract( end, start, dir );
 	vectoangles( dir, angles );
@@ -263,7 +388,7 @@ static void CG_RailTrailQ2Model( clientInfo_t *ci, vec3_t start, vec3_t end ) {
 		le->color[1] = ci->color2[1] * 0.75f;
 		le->color[2] = ci->color2[2] * 0.75f;
 		if ( cg_teamrails.integer ) {
-			col = CG_GetClientColor( ci - cgs.clientinfo, 0 );
+			float *col = CG_GetClientColor( ci - cgs.clientinfo, 0 );
 			le->color[0] = col[0] * 0.75f;
 			le->color[1] = col[1] * 0.75f;
 			le->color[2] = col[2] * 0.75f;
@@ -310,7 +435,7 @@ static void CG_RailTrailQ2Model( clientInfo_t *ci, vec3_t start, vec3_t end ) {
 	le->color[1] = ci->color1[1] * 0.75f;
 	le->color[2] = ci->color1[2] * 0.75f;
 	if ( cg_teamrails.integer ) {
-		col = CG_GetClientColor( ci - cgs.clientinfo, 4 );
+		float *col = CG_GetClientColor( ci - cgs.clientinfo, 4 );
 		le->color[0] = col[0] * 0.75f;
 		le->color[1] = col[1] * 0.75f;
 		le->color[2] = col[2] * 0.75f;
@@ -329,7 +454,6 @@ static void CG_RailTrailOldSpiral( clientInfo_t *ci, vec3_t start, vec3_t end ) 
 	vec3_t axis[36], move, move2, next_move, vec, temp;
 	float  len;
 	int    i, j, skip;
-	float  *col;
 
 	localEntity_t *le;
 	refEntity_t   *re;
@@ -366,7 +490,7 @@ static void CG_RailTrailOldSpiral( clientInfo_t *ci, vec3_t start, vec3_t end ) 
 	le->color[1] = ci->color1[1] * 0.75f;
 	le->color[2] = ci->color1[2] * 0.75f;
 	if ( cg_teamrails.integer ) {
-		col = CG_GetClientColor( ci - cgs.clientinfo, 4 );
+		float *col = CG_GetClientColor( ci - cgs.clientinfo, 4 );
 		le->color[0] = col[0] * 0.75f;
 		le->color[1] = col[1] * 0.75f;
 		le->color[2] = col[2] * 0.75f;
@@ -406,7 +530,7 @@ static void CG_RailTrailOldSpiral( clientInfo_t *ci, vec3_t start, vec3_t end ) 
 			le->color[1] = ci->color2[1] * 0.75f;
 			le->color[2] = ci->color2[2] * 0.75f;
 			if ( cg_teamrails.integer ) {
-				col = CG_GetClientColor( ci - cgs.clientinfo, 0 );
+				float *col = CG_GetClientColor( ci - cgs.clientinfo, 0 );
 				le->color[0] = col[0] * 0.75f;
 				le->color[1] = col[1] * 0.75f;
 				le->color[2] = col[2] * 0.75f;
@@ -433,90 +557,6 @@ static void CG_RailTrailOldSpiral( clientInfo_t *ci, vec3_t start, vec3_t end ) 
 
 		j = j + ROTATION < 36 ? j + ROTATION : ( j + ROTATION ) % 36;
 	}
-}
-
-/*
-==========================
-CG_RailTrail
-==========================
-*/
-void CG_RailTrail( clientInfo_t *ci, vec3_t start, vec3_t end ) {
-	localEntity_t	*le;
-	refEntity_t		*re;
-	float			*col;
-
-	switch ( cg_railTrailType.integer ) {
-	case 1:
-		CG_RailTrailOldSpiral( ci, start, end );
-		return;
-	case 2:
-		CG_RailTrailQ2Model( ci, start, end );
-		return;
-	default:
-		break;
-	}
-
-	// rings
-	le = CG_AllocLocalEntity();
-	re = &le->refEntity;
-
-	le->leType = LE_FADE_RGB;
-	le->startTime = cg.time;
-	le->endTime = cg.time + cg_railTrailTime.value;
-	le->lifeRate = 1.0f / ( le->endTime - le->startTime );
-
-	re->shaderTime = cg.time / 1000.0f;
-	re->reType = RT_RAIL_RINGS;
-	re->customShader = cgs.media.railRingsShader;
-
-	VectorCopy( start, re->origin );
-	VectorCopy( end, re->oldorigin );
-	re->origin[2] -= 8;
-	re->oldorigin[2] -= 8;
-
-	le->color[0] = ci->color2[0] * 0.75f;
-	le->color[1] = ci->color2[1] * 0.75f;
-	le->color[2] = ci->color2[2] * 0.75f;
-	if ( cg_teamrails.integer ) {
-		col = CG_GetClientColor( ci - cgs.clientinfo, 0 );
-		le->color[0] = col[0] * 0.75f;
-		le->color[1] = col[1] * 0.75f;
-		le->color[2] = col[2] * 0.75f;
-	}
-	le->color[3] = 1.0f;
-
-	AxisClear( re->axis );
-
-	// core
-	le = CG_AllocLocalEntity();
-	re = &le->refEntity;
-
-	le->leType = LE_FADE_RGB;
-	le->startTime = cg.time;
-	le->endTime = cg.time + cg_railTrailTime.value;
-	le->lifeRate = 1.0f / ( le->endTime - le->startTime );
-
-	re->shaderTime = cg.time / 1000.0f;
-	re->reType = RT_RAIL_CORE;
-	re->customShader = cgs.media.railCoreShader;
-
-	VectorCopy( start, re->origin );
-	VectorCopy( end, re->oldorigin );
-	re->origin[2] -= 8;
-	re->oldorigin[2] -= 8;
-
-	le->color[0] = ci->color1[0] * 0.75f;
-	le->color[1] = ci->color1[1] * 0.75f;
-	le->color[2] = ci->color1[2] * 0.75f;
-	if ( cg_teamrails.integer ) {
-		col = CG_GetClientColor( ci - cgs.clientinfo, 4 );
-		le->color[0] = col[0] * 0.75f;
-		le->color[1] = col[1] * 0.75f;
-		le->color[2] = col[2] * 0.75f;
-	}
-	le->color[3] = 1.0f;
-
-	AxisClear( re->axis );
 }
 
 /*
@@ -665,7 +705,6 @@ static void CG_PlasmaTrail( centity_t *cent, const weaponInfo_t *wi ) {
 	vec3_t			offset, xoffset;
 	vec3_t			v[3];
 	int				t, startTime, step;
-	float			*col;
 
 	float	waterScale = 1.0f;
 
@@ -729,7 +768,7 @@ static void CG_PlasmaTrail( centity_t *cent, const weaponInfo_t *wi ) {
 	le->bounceFactor = 0.3f;
 
 	if ( cg_teamplasma.integer ) {
-		col = CG_GetClientColor( es->generic1, 0 );
+		float *col = CG_GetClientColor( es->generic1, 0 );
 		re->shaderRGBA[0] = col[0] * 255;
 		re->shaderRGBA[1] = col[1] * 255;
 		re->shaderRGBA[2] = col[2] * 255;
@@ -762,13 +801,12 @@ CG_GrappleTrail
 */
 void CG_GrappleTrail( centity_t *ent, const weaponInfo_t *wi ) {
 	vec3_t			origin;
-	entityState_t	*es;
 	vec3_t			forward, up, normal;
 	refEntity_t		beam;
 	refEntity_t		hookEnt;
 	int				cordType;
 	clientInfo_t	*ci;
-	float			*col;
+	entityState_t	*es;
 	int				i, count;
 
 	es = &ent->currentState;
@@ -780,37 +818,37 @@ void CG_GrappleTrail( centity_t *ent, const weaponInfo_t *wi ) {
 	memset( &hookEnt, 0, sizeof( hookEnt ) );
 
 	if ( cgs.offhandGrapple ) {
-		if ( !cg.renderingThirdPerson && es->otherEntityNum == cg.predictedPlayerState.clientNum ) {
+		if ( !cg.renderingThirdPerson && ent->currentState.otherEntityNum == cg.predictedPlayerState.clientNum ) {
 			VectorCopy( cg.predictedPlayerState.origin, beam.origin );
 			beam.origin[2] += 26;
 			AngleVectors( cg.predictedPlayerState.viewangles, forward, NULL, up );
 			VectorMA( beam.origin, -10, up, beam.origin );
 			VectorMA( beam.origin, 3, forward, beam.origin );
 		} else {
-			VectorCopy( cg_entities[es->otherEntityNum].lerpOrigin, beam.origin );
+			VectorCopy( cg_entities[ent->currentState.otherEntityNum].lerpOrigin, beam.origin );
 			beam.origin[2] += 26;
-			AngleVectors( cg_entities[es->otherEntityNum].lerpAngles, forward, NULL, up );
+			AngleVectors( cg_entities[ent->currentState.otherEntityNum].lerpAngles, forward, NULL, up );
 			VectorMA( beam.origin, -6, up, beam.origin );
 		}
 	} else {
-		if ( !cg.renderingThirdPerson && es->otherEntityNum == cg.predictedPlayerState.clientNum ) {
+		if ( !cg.renderingThirdPerson && ent->currentState.otherEntityNum == cg.predictedPlayerState.clientNum ) {
 			CG_CalculateGrapplePosition( &cg.predictedPlayerEntity, beam.origin );
 			AngleVectors( cg.predictedPlayerEntity.lerpAngles, forward, NULL, up );
 		} else {
-			VectorCopy( cg_entities[es->otherEntityNum].grappleOrigin, beam.origin );
-			AngleVectors( cg_entities[es->otherEntityNum].lerpAngles, forward, NULL, up );
+			VectorCopy( cg_entities[ent->currentState.otherEntityNum].grappleOrigin, beam.origin );
+			AngleVectors( cg_entities[ent->currentState.otherEntityNum].lerpAngles, forward, NULL, up );
 		}
 	}
 
 	VectorCopy( origin, beam.oldorigin );
 	cordType = 2;
-	ci = &cgs.clientinfo[es->otherEntityNum];
+	ci = &cgs.clientinfo[ent->currentState.otherEntityNum];
 
-	if ( cg_entities[es->otherEntityNum].currentState.otherEntityNum2 ) {
+	if ( cg_entities[ent->currentState.otherEntityNum].currentState.otherEntityNum2 ) {
 		hookEnt.reType = RT_MODEL;
 		hookEnt.hModel = wi->grappleHitModel;
 		VectorCopy( origin, hookEnt.origin );
-		VectorCopy( cg_entities[es->otherEntityNum].grappleNormal, normal );
+		VectorCopy( cg_entities[ent->currentState.otherEntityNum].grappleNormal, normal );
 		VectorScale( normal, -2.0f, normal );
 		VectorSubtract( hookEnt.origin, normal, hookEnt.origin );
 		vectoangles( normal, normal );
@@ -818,21 +856,20 @@ void CG_GrappleTrail( centity_t *ent, const weaponInfo_t *wi ) {
 		trap_R_AddRefEntityToScene( &hookEnt );
 
 		if ( Distance( beam.origin, beam.oldorigin ) > 64.0f ) {
-			trap_S_AddLoopingSound( es->otherEntityNum, cg_entities[es->otherEntityNum].lerpOrigin, vec3_origin, wi->missileSound );
+			trap_S_AddLoopingSound( ent->currentState.otherEntityNum, cg_entities[ent->currentState.otherEntityNum].lerpOrigin, vec3_origin, wi->missileSound );
 			cordType = 1;
 		} else {
-			if ( ci->grappleModel == 2 ) {
-				trap_S_AddLoopingSound( es->otherEntityNum, cg_entities[es->otherEntityNum].lerpOrigin, vec3_origin, cgs.media.grappleHangSound[1] );
-			} else {
-				trap_S_AddLoopingSound( es->otherEntityNum, cg_entities[es->otherEntityNum].lerpOrigin, vec3_origin, cgs.media.grappleHangSound[0] );
-			}
+			if ( ci->grappleModel == 2 )
+				trap_S_AddLoopingSound( ent->currentState.otherEntityNum, cg_entities[ent->currentState.otherEntityNum].lerpOrigin, vec3_origin, cgs.media.grappleHangSound[1] );
+			else
+				trap_S_AddLoopingSound( ent->currentState.otherEntityNum, cg_entities[ent->currentState.otherEntityNum].lerpOrigin, vec3_origin, cgs.media.grappleHangSound[0] );
 			cordType = 0;
 		}
 	}
 
-	if ( ( cg_entities[es->otherEntityNum].currentState.powerups & ( 1 << PW_GRAPPLE_RUNE ) ) &&
+	if ( ( cg_entities[ent->currentState.otherEntityNum].currentState.powerups & ( 1 << PW_GRAPPLE_RUNE ) ) &&
 		( cordType == 1 || cordType == 2 ) ) {
-		trap_S_AddLoopingSound( es->otherEntityNum, cg_entities[es->otherEntityNum].lerpOrigin, vec3_origin, cgs.media.runeGrpSound );
+		trap_S_AddLoopingSound( ent->currentState.otherEntityNum, cg_entities[ent->currentState.otherEntityNum].lerpOrigin, vec3_origin, cgs.media.runeGrpSound );
 	}
 
 	if ( ci->grappleModel == 2 ) {
@@ -840,7 +877,7 @@ void CG_GrappleTrail( centity_t *ent, const weaponInfo_t *wi ) {
 	}
 
 	if ( cg_teamgrapples.integer ) {
-		col = CG_GetClientColor( es->otherEntityNum, 0 );
+		float *col = CG_GetClientColor( ent->currentState.otherEntityNum, 0 );
 		beam.shaderRGBA[0] = col[0] * 255;
 		beam.shaderRGBA[1] = col[1] * 255;
 		beam.shaderRGBA[2] = col[2] * 255;
@@ -853,7 +890,7 @@ void CG_GrappleTrail( centity_t *ent, const weaponInfo_t *wi ) {
 	}
 
 	if ( Distance( beam.origin, beam.oldorigin ) < 14.0f ||
-		( cg_entities[es->otherEntityNum].currentState.weapon != WP_GRAPPLING_HOOK && !cgs.offhandGrapple ) ) {
+		( cg_entities[ent->currentState.otherEntityNum].currentState.weapon != WP_GRAPPLING_HOOK && !cgs.offhandGrapple ) ) {
 		return;
 	}
 
@@ -962,9 +999,8 @@ void CG_RegisterWeapon( int weaponNum ) {
 		if ( atoi( vlBuf ) ) {
 			trap_Cvar_Set( "r_vertexLight", vlBuf );
 		}
-	} else {
+	} else
 		weaponInfo->weaponModel = trap_R_RegisterModel( item->world_model[0] );
-	}
 
 	// calc midpoint for rotation
 	trap_R_ModelBounds( weaponInfo->weaponModel, mins, maxs );
@@ -1171,13 +1207,17 @@ void CG_RegisterWeapon( int weaponNum ) {
 		MAKERGB( weaponInfo->flashDlightColor, 1, 0.70f, 0 );
 		weaponInfo->flashSound[0] = trap_S_RegisterSound( "sound/weapons/grenade/grenlf1a.wav", qfalse );
 		cgs.media.grenadeExplosionShader = trap_R_RegisterShader( "grenadeExplosion" );
-		trap_Cvar_VariableStringBuffer( "r_vertexLight", vlBuf, sizeof( vlBuf ) );
-		if ( atoi( vlBuf ) ) {
-			trap_Cvar_Set( "r_vertexLight", "0" );
-		}
-		cgs.media.teamGrenadeShader = trap_R_RegisterShader( "grenade/team" );
-		if ( atoi( vlBuf ) ) {
-			trap_Cvar_Set( "r_vertexLight", vlBuf );
+		{
+			char vlBuf[4];
+
+			trap_Cvar_VariableStringBuffer( "r_vertexLight", vlBuf, sizeof( vlBuf ) );
+			if ( atoi( vlBuf ) ) {
+				trap_Cvar_Set( "r_vertexLight", "0" );
+			}
+			cgs.media.teamGrenadeShader = trap_R_RegisterShader( "grenade/team" );
+			if ( atoi( vlBuf ) ) {
+				trap_Cvar_Set( "r_vertexLight", vlBuf );
+			}
 		}
 		break;
 
@@ -1396,7 +1436,6 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	refEntity_t	beam;
 	vec3_t		forward;
 	vec3_t		muzzlePoint, endPoint;
-	float		*col;
 
 	if ( cent->currentState.weapon != WP_LIGHTNING ) {
 		return;
@@ -1470,7 +1509,7 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 	beam.reType = RT_LIGHTNING;
 	if ( cg_oldLightning.integer ) {
 		if ( cg_teamlightning.integer ) {
-			col = CG_GetClientColor( cent->currentState.number, 0 );
+			float *col = CG_GetClientColor( cent->currentState.number, 0 );
 			beam.customShader = cgs.media.teamLightningShader;
 			beam.shaderRGBA[0] = col[0] * 255;
 			beam.shaderRGBA[1] = col[1] * 255;
@@ -1481,7 +1520,7 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 		}
 	} else {
 		if ( cg_teamlightning.integer ) {
-			col = CG_GetClientColor( cent->currentState.number, 0 );
+			float *col = CG_GetClientColor( cent->currentState.number, 0 );
 			beam.customShader = cgs.media.teamLightningNewShader;
 			beam.shaderRGBA[0] = col[0] * 255;
 			beam.shaderRGBA[1] = col[1] * 255;
@@ -1505,7 +1544,7 @@ static void CG_LightningBolt( centity_t *cent, vec3_t origin ) {
 		beam.hModel = cgs.media.lightningExplosionModel;
 
 		if ( cg_teamlightning.integer ) {
-			col = CG_GetClientColor( cent->currentState.number, 0 );
+			float *col = CG_GetClientColor( cent->currentState.number, 0 );
 			beam.shaderRGBA[0] = col[0] * 255;
 			beam.shaderRGBA[1] = col[1] * 255;
 			beam.shaderRGBA[2] = col[2] * 255;
@@ -1629,17 +1668,29 @@ static float	CG_MachinegunSpinAngle( centity_t *cent ) {
 	delta = cg.time - cent->pe.barrelTime;
 	if ( cent->pe.barrelSpinning ) {
 		angle = cent->pe.barrelAngle + delta * SPIN_SPEED;
-	} else {
 		if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) && cent->currentState.weapon == WP_NAILGUN ) {
-			if ( delta > 2000 ) {
-				delta = 2000;
+			angle = cent->pe.barrelAngle + delta * SPIN_SPEED;
+		}
+	} else {
+		if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
+			if ( cent->currentState.weapon == WP_NAILGUN ) {
+				if ( delta > 2000 ) {
+					delta = 2000;
+				}
+			} else {
+				if ( delta > COAST_TIME ) {
+					delta = COAST_TIME;
+				}
 			}
-			speed = 0.5 * ( SPIN_SPEED + (float)( 2000 - delta ) / 2000.0f );
 		} else {
 			if ( delta > COAST_TIME ) {
 				delta = COAST_TIME;
 			}
-			speed = 0.5 * ( SPIN_SPEED + (float)( COAST_TIME - delta ) / COAST_TIME );
+		}
+
+		speed = 0.5 * ( SPIN_SPEED + (float)( COAST_TIME - delta ) / COAST_TIME );
+		if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) && cent->currentState.weapon == WP_NAILGUN ) {
+			speed = 0.5 * ( SPIN_SPEED + (float)( 2000 - delta ) / 2000 );
 		}
 		angle = cent->pe.barrelAngle + delta * speed;
 	}
@@ -1692,13 +1743,17 @@ static void CG_AddWeaponWithPowerups( refEntity_t *gun, centity_t *cent ) {
 			gun->customShader = cgs.media.quadRedWeaponShader;
 		}
 		if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
-			if ( ( powerups & ( 1 << PW_STRENGTH ) ) && ( cent->currentState.eFlags & EF_FIRING ) ) {
-				gun->customShader = cgs.media.runeWeaponShader[PW_STRENGTH];
-				trap_R_AddRefEntityToScene( gun );
+			if ( powerups & ( 1 << PW_STRENGTH ) ) {
+				if ( cent->currentState.eFlags & EF_FIRING ) {
+					gun->customShader = cgs.media.runeWeaponShader[PW_STRENGTH];
+					trap_R_AddRefEntityToScene( gun );
+				}
 			}
-			if ( ( powerups & ( 1 << PW_HASTE_RUNE ) ) && ( cent->currentState.eFlags & EF_FIRING ) ) {
-				gun->customShader = cgs.media.runeWeaponShader[PW_HASTE_RUNE];
-				trap_R_AddRefEntityToScene( gun );
+			if ( powerups & ( 1 << PW_HASTE_RUNE ) ) {
+				if ( cent->currentState.eFlags & EF_FIRING ) {
+					gun->customShader = cgs.media.runeWeaponShader[PW_HASTE_RUNE];
+					trap_R_AddRefEntityToScene( gun );
+				}
 			}
 			if ( powerups & ( 1 << PW_RESISTANCE ) ) {
 				if ( cent->currentState.clientNum != cg.snap->ps.clientNum ) {
@@ -1758,24 +1813,20 @@ static float CG_NailgunTubeOffset( centity_t *cent, int tube ) {
 		nailTubeTime -= 110.0f;
 		break;
 	case 2:
-		if ( nailTubeTime >= 220.0f ) {
+		if ( nailTubeTime >= 220.0f )
 			nailTubeTime -= 220.0f;
-		} else {
+		else if ( nailTubeTime < 220.0f )
 			nailTubeTime += 220.0f;
-		}
-		if ( dt < 220 ) {
+		if ( dt < 220 )
 			nailTubeTime = 550.0f;
-		}
 		break;
 	case 3:
-		if ( nailTubeTime >= 330.0f ) {
+		if ( nailTubeTime >= 330.0f )
 			nailTubeTime -= 330.0f;
-		} else {
+		else if ( nailTubeTime < 330.0f )
 			nailTubeTime += 110.0f;
-		}
-		if ( dt < 330 ) {
+		if ( dt < 330 )
 			nailTubeTime = 550.0f;
-		}
 		break;
 	}
 
@@ -1831,9 +1882,10 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 	if ( ps ) {
 		if ( cg.predictedPlayerState.weapon == WP_RAILGUN
 			&& cg.predictedPlayerState.weaponstate == WEAPON_FIRING ) {
-			clientInfo_t	*ci = &cgs.clientinfo[ cent->currentState.clientNum ];
 			float			f;
+			clientInfo_t	*ci;
 
+			ci = &cgs.clientinfo[ cent->currentState.clientNum ];
 			f = (float)cg.predictedPlayerState.weaponTime / 1500.0f;
 			if ( cg_teamrails.integer ) {
 				float	*col = CG_GetClientColor( cent->currentState.clientNum, 0 );
@@ -1917,18 +1969,17 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 		angles[ROLL] = 0;
 		AnglesToAxis( angles, gun.axis );
 		CG_PositionRotatedEntityOnTagOffset( &gun, parent, parent->hModel, "tag_weapon", offset );
-	} else {
+	} else
 		CG_PositionEntityOnTag( &gun, parent, parent->hModel, "tag_weapon" );
-	}
 
 	CG_AddWeaponWithPowerups( &gun, cent );
 
 	// add the nailgun 4-tube barrels or standard spinning barrel
 	if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) && weaponNum == WP_NAILGUN ) {
 		refEntity_t	tube;
+		int			i;
 		vec3_t		tubeOffset;
 		vec3_t		flashOffset;
-		int			i;
 
 		flashOffset[0] = 6.0f;
 		flashOffset[1] = 0.0f;
@@ -1936,7 +1987,7 @@ void CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent
 
 		for ( i = 0; i < 4; i++ ) {
 			memset( &tube, 0, sizeof( tube ) );
-			memset( &tubeOffset, 0, sizeof( tubeOffset ) );
+			memset( &tubeOffset, 0, sizeof( vec3_t ) );
 			VectorCopy( parent->lightingOrigin, tube.lightingOrigin );
 			tube.shadowPlane = parent->shadowPlane;
 			tube.renderfx = parent->renderfx;
@@ -2261,89 +2312,6 @@ void CG_AddViewWeapon( playerState_t *ps ) {
 }
 
 /*
-==============
-CG_CalculateGrapplePosition
-
-Computes first-person hook tag position for the active grapple cord start.
-==============
-*/
-static void CG_CalculateGrapplePosition( centity_t *cent, vec3_t out ) {
-	refEntity_t		hand;
-	refEntity_t		gun;
-	refEntity_t		hook;
-	clientInfo_t	*ci;
-	float			fovOffset;
-	vec3_t			angles;
-	weaponInfo_t	*weapon;
-	playerState_t	*ps;
-
-	ps = &cg.predictedPlayerState;
-
-	if ( cg_fov.integer > 90 ) {
-		fovOffset = -0.2f * ( cg_fov.integer - 90 );
-	} else {
-		fovOffset = 0;
-	}
-
-	ci = &cgs.clientinfo[ cent->currentState.clientNum ];
-	if ( ci->grappleModel != 1 && ci->grappleModel != 2 ) {
-		weapon = &cg_weapons[WP_GRAPPLING_HOOK];
-	} else if ( ci->grappleModel == 1 ) {
-		weapon = &cg_weapons[14];
-	} else if ( ci->grappleModel == 2 ) {
-		weapon = &cg_weapons[15];
-		if ( cg_fov.integer > 90 ) {
-			fovOffset = -0.25f * ( cg_fov.integer - 90 );
-		} else {
-			fovOffset = 0;
-		}
-	} else {
-		return;
-	}
-
-	memset( &hand, 0, sizeof( hand ) );
-	CG_CalculateWeaponPosition( hand.origin, angles );
-
-	if ( ci->grappleModel != 1 && ci->grappleModel != 2 ) {
-		VectorMA( hand.origin, cg_gun_x.value + 6, cg.refdef.viewaxis[0], hand.origin );
-		VectorMA( hand.origin, cg_gun_y.value, cg.refdef.viewaxis[1], hand.origin );
-		VectorMA( hand.origin, ( cg_gun_z.value + fovOffset - 1 ), cg.refdef.viewaxis[2], hand.origin );
-	} else if ( ci->grappleModel == 1 ) {
-		VectorMA( hand.origin, cg_gun_x.value, cg.refdef.viewaxis[0], hand.origin );
-		VectorMA( hand.origin, cg_gun_y.value, cg.refdef.viewaxis[1], hand.origin );
-		VectorMA( hand.origin, ( cg_gun_z.value + fovOffset - 3 ), cg.refdef.viewaxis[2], hand.origin );
-	} else if ( ci->grappleModel == 2 ) {
-		VectorMA( hand.origin, cg_gun_x.value + 13, cg.refdef.viewaxis[0], hand.origin );
-		VectorMA( hand.origin, cg_gun_y.value - 14, cg.refdef.viewaxis[1], hand.origin );
-		VectorMA( hand.origin, ( cg_gun_z.value + fovOffset - 30 ), cg.refdef.viewaxis[2], hand.origin );
-	} else {
-		VectorMA( hand.origin, cg_gun_x.value, cg.refdef.viewaxis[0], hand.origin );
-		VectorMA( hand.origin, cg_gun_y.value, cg.refdef.viewaxis[1], hand.origin );
-		VectorMA( hand.origin, ( cg_gun_z.value + fovOffset ), cg.refdef.viewaxis[2], hand.origin );
-	}
-
-	AnglesToAxis( angles, hand.axis );
-	hand.frame = CG_MapTorsoToWeaponFrame( ci, cent->pe.torso.frame );
-	hand.oldframe = CG_MapTorsoToWeaponFrame( ci, cent->pe.torso.oldFrame );
-	hand.backlerp = cent->pe.torso.backlerp;
-	hand.hModel = weapon->handsModel;
-
-	memset( &gun, 0, sizeof( gun ) );
-	gun.hModel = weapon->weaponModel;
-	CG_PositionEntityOnTag( &gun, &hand, weapon->handsModel, "tag_weapon" );
-
-	memset( &hook, 0, sizeof( hook ) );
-	hook.hModel = weapon->grappleHookModel;
-	if ( ci->grappleModel == 1 ) {
-		CG_PositionRotatedEntityOnTag( &hook, &gun, weapon->weaponModel, "tag_flash" );
-	} else {
-		CG_PositionRotatedEntityOnTag( &hook, &gun, weapon->weaponModel, "tag_hook" );
-	}
-
-	VectorCopy( hook.origin, out );
-}
-
-/*
 ==============================================================================
 
 WEAPON SELECTION
@@ -2410,7 +2378,7 @@ void CG_DrawWeaponSelect( void ) {
 			CG_DrawPic( x, y, 32, 32, cgs.media.noammoShader );
 		} else if ( cg.snap->ps.ammo[ i ] > 0 ) {
 			int len = strlen( va( "%i", cg.snap->ps.ammo[ i ] ) );
-			CG_DrawString( x + 16 - ( 7 * len ) / 2, y + 36, va( "%i", cg.snap->ps.ammo[ i ] ), 7, 9, colorWhite );
+			CG_DrawString( x + 16 - ( 7 * len ) / 2, y + 32 + 4, va( "%i", cg.snap->ps.ammo[ i ] ), 7, 9, colorWhite );
 		}
 
 		x += 40;
@@ -2525,7 +2493,6 @@ CG_LastWeapon_f
 */
 void CG_LastWeapon_f( void ) {
 	int		original;
-	gitem_t	*item;
 
 	if ( !cg.snap ) {
 		return;
@@ -2537,7 +2504,7 @@ void CG_LastWeapon_f( void ) {
 		return;
 	}
 	if ( !cg.snap->ps.ammo[cg.lastWeapon] && !cg_selectempty.integer ) {
-		item = BG_FindItemForWeapon( cg.lastWeapon );
+		gitem_t	*item = BG_FindItemForWeapon( cg.lastWeapon );
 		CG_Printf( "Out of ammo for %s.\n", item->pickup_name );
 		return;
 	}
@@ -2582,7 +2549,6 @@ CG_Weapon_f
 */
 void CG_Weapon_f( void ) {
 	int		num;
-	gitem_t	*item;
 
 	if ( !cg.snap ) {
 		return;
@@ -2604,7 +2570,7 @@ void CG_Weapon_f( void ) {
 	}
 
 	if ( !cg.snap->ps.ammo[num] && !cg_selectempty.integer ) {
-		item = BG_FindItemForWeapon( num );
+		gitem_t	*item = BG_FindItemForWeapon( num );
 		CG_Printf( "Out of ammo for %s.\n", item->pickup_name );
 		return;
 	}
@@ -2621,7 +2587,6 @@ The current weapon has just run out of ammo
 */
 void CG_OutOfAmmoChange( void ) {
 	int		i;
-	int		contents;
 
 	cg.weaponSelectTime = cg.time;
 
@@ -2632,7 +2597,7 @@ void CG_OutOfAmmoChange( void ) {
 					continue;
 				}
 				if ( i == WP_LIGHTNING ) {
-					contents = trap_CM_PointContents( cg.snap->ps.origin, 0 );
+					int contents = trap_CM_PointContents( cg.snap->ps.origin, 0 );
 					if ( contents & CONTENTS_WATER ) {
 						continue;
 					}
@@ -2665,7 +2630,6 @@ void CG_FireWeapon( centity_t *cent ) {
 	entityState_t	*ent;
 	int				c;
 	weaponInfo_t	*weap;
-	clientInfo_t	*ci;
 
 	ent = &cent->currentState;
 	if ( ent->weapon == WP_NONE ) {
@@ -2676,7 +2640,7 @@ void CG_FireWeapon( centity_t *cent ) {
 		return;
 	}
 	if ( ent->weapon == WP_GRAPPLING_HOOK ) {
-		ci = &cgs.clientinfo[ent->clientNum];
+		clientInfo_t	*ci = &cgs.clientinfo[cent->currentState.clientNum];
 		if ( ci->grappleModel == 1 ) {
 			ent->weapon = 14;
 		}
@@ -2693,7 +2657,10 @@ void CG_FireWeapon( centity_t *cent ) {
 	// lightning gun and grapple only do this on initial press
 	if ( ent->weapon == WP_LIGHTNING || ent->weapon == WP_GRAPPLING_HOOK ||
 		ent->weapon == 14 || ent->weapon == 15 ) {
-		if ( cent->pe.lightningFiring || cent->pe.grappleFiring ) {
+		if ( cent->pe.lightningFiring ) {
+			return;
+		}
+		if ( cent->pe.grappleFiring ) {
 			return;
 		}
 	}
@@ -2729,8 +2696,12 @@ void CG_FireWeapon( centity_t *cent ) {
 	if ( c > 0 ) {
 		c = rand() % c;
 		if ( weap->flashSound[c] ) {
-			if ( ( cgs.gametype == GT_CCTF || cgs.lithium ) && ent->weapon == WP_NAILGUN ) {
-				trap_S_StartSound( NULL, ent->number, CHAN_AUTO, weap->flashSound[c] );
+			if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
+				if ( ent->weapon == WP_NAILGUN ) {
+					trap_S_StartSound( NULL, ent->number, CHAN_AUTO, weap->flashSound[c] );
+				} else {
+					trap_S_StartSound( NULL, ent->number, CHAN_WEAPON, weap->flashSound[c] );
+				}
 			} else {
 				trap_S_StartSound( NULL, ent->number, CHAN_WEAPON, weap->flashSound[c] );
 			}
@@ -2751,18 +2722,18 @@ Offhand grapple fire start/loop/stop sound handler
 ================
 */
 void CG_FireWeaponEvent( centity_t *cent, int type ) {
-	entityState_t	*ent;
-	clientInfo_t	*ci;
-	weaponInfo_t	*weap;
-	int				weaponNum;
 	int				c;
+	weaponInfo_t	*weap;
+	clientInfo_t	*ci;
+	int				weaponNum;
+	entityState_t	*ent;
 
 	if ( !cgs.offhandGrapple ) {
 		return;
 	}
 
 	ent = &cent->currentState;
-	ci = &cgs.clientinfo[ent->clientNum];
+	ci = &cgs.clientinfo[cent->currentState.clientNum];
 	if ( ci->grappleModel == 1 ) {
 		weaponNum = 14;
 	} else if ( ci->grappleModel == 2 ) {
@@ -2785,7 +2756,7 @@ void CG_FireWeaponEvent( centity_t *cent, int type ) {
 			}
 		}
 	} else if ( type == 1 ) {
-		trap_S_AddLoopingSound( ent->number, cent->lerpOrigin, vec3_origin, weap->firingSound );
+		trap_S_AddLoopingSound( cent->currentState.number, cent->lerpOrigin, vec3_origin, weap->firingSound );
 	} else if ( type == 2 ) {
 		// stop
 	}
@@ -2833,7 +2804,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 	qboolean		isSprite;
 	int				duration;
 	clientInfo_t	*ci;
-	float			*col;
+	int				team;
 
 	mark = 0;
 	radius = 32;
@@ -2858,6 +2829,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 			weapon = 15;
 		}
 	}
+	team = ci->team;
 
 	switch ( weapon ) {
 	default:
@@ -2875,6 +2847,10 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 		radius = 12;
 		break;
 	case WP_GRAPPLING_HOOK:
+		sfx = cgs.media.grappleHitSound[0];
+		VectorCopy( origin, cg_entities[clientNum].grappleImpact );
+		VectorCopy( dir, cg_entities[clientNum].grappleNormal );
+		break;
 	case 14:
 		sfx = cgs.media.grappleHitSound[0];
 		VectorCopy( origin, cg_entities[clientNum].grappleImpact );
@@ -3008,7 +2984,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 			sfx = cgs.media.nailRicSounds[2];
 			break;
 		case 3:
-			sfx = 0;
+			sfx = cgs.media.nailRicSounds[3];
 			break;
 		}
 
@@ -3035,7 +3011,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 		VectorCopy( lightColor, le->lightColor );
 		if ( weapon == WP_RAILGUN ) {
 			if ( cg_teamrails.integer ) {
-				col = CG_GetClientColor( clientNum, 0 );
+				float *col = CG_GetClientColor( clientNum, 0 );
 				VectorCopy( col, le->color );
 			} else {
 				VectorCopy( cgs.clientinfo[clientNum].color1, le->color );
@@ -3048,6 +3024,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 	//
 	alphaFade = (mark == cgs.media.energyMarkShader);	// plasma fades alpha, all others fade color
 	if ( weapon == WP_RAILGUN ) {
+		float *col;
 		if ( cg_teamrails.integer ) {
 			col = CG_GetClientColor( clientNum, 0 );
 		} else {
@@ -3055,7 +3032,7 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 		}
 		CG_ImpactMark( mark, origin, dir, random() * 360, col[0], col[1], col[2], 1, alphaFade, radius, qfalse );
 	} else if ( weapon == WP_PLASMAGUN && cg_teamplasma.integer ) {
-		col = CG_GetClientColor( clientNum, 0 );
+		float *col = CG_GetClientColor( clientNum, 0 );
 		CG_ImpactMark( mark, origin, dir, random() * 360, col[0], col[1], col[2], 1, alphaFade, radius, qfalse );
 	} else {
 		CG_ImpactMark( mark, origin, dir, random() * 360, 1, 1, 1, 1, alphaFade, radius, qfalse );
@@ -3292,46 +3269,6 @@ void CG_Tracer( vec3_t source, vec3_t dest ) {
 
 }
 
-
-/*
-======================
-CG_CalcMuzzlePoint
-======================
-*/
-static qboolean	CG_CalcMuzzlePoint( int entityNum, vec3_t muzzle ) {
-	vec3_t		forward;
-	centity_t	*cent;
-	int			anim;
-
-	if ( entityNum == cg.snap->ps.clientNum ) {
-		VectorCopy( cg.snap->ps.origin, muzzle );
-		muzzle[2] += cg.snap->ps.viewheight;
-		AngleVectors( cg.snap->ps.viewangles, forward, NULL, NULL );
-		VectorMA( muzzle, 14, forward, muzzle );
-		return qtrue;
-	}
-
-	cent = &cg_entities[entityNum];
-	if ( !cent->currentValid ) {
-		return qfalse;
-	}
-
-	VectorCopy( cent->currentState.pos.trBase, muzzle );
-
-	AngleVectors( cent->currentState.apos.trBase, forward, NULL, NULL );
-	anim = cent->currentState.legsAnim & ~ANIM_TOGGLEBIT;
-	if ( anim == LEGS_WALKCR || anim == LEGS_IDLECR ) {
-		muzzle[2] += CROUCH_VIEWHEIGHT;
-	} else {
-		muzzle[2] += DEFAULT_VIEWHEIGHT;
-	}
-
-	VectorMA( muzzle, 14, forward, muzzle );
-
-	return qtrue;
-
-}
-
 /*
 ======================
 CG_Bullet
@@ -3380,4 +3317,87 @@ void CG_Bullet( vec3_t end, int sourceEntityNum, vec3_t normal, qboolean flesh, 
 		CG_MissileHitWall( WP_MACHINEGUN, 0, end, normal, IMPACTSOUND_DEFAULT );
 	}
 
+}
+
+/*
+==============
+CG_CalculateGrapplePosition
+
+Computes first-person hook tag position for the active grapple cord start.
+==============
+*/
+static void CG_CalculateGrapplePosition( centity_t *cent, vec3_t out ) {
+	refEntity_t		hand;
+	refEntity_t		gun;
+	refEntity_t		hook;
+	clientInfo_t	*ci;
+	float			fovOffset;
+	vec3_t			angles;
+	weaponInfo_t	*weapon;
+	playerState_t	*ps;
+
+	ps = &cg.predictedPlayerState;
+
+	if ( cg_fov.integer > 90 ) {
+		fovOffset = -0.2f * ( cg_fov.integer - 90 );
+	} else {
+		fovOffset = 0;
+	}
+
+	ci = &cgs.clientinfo[ cent->currentState.clientNum ];
+	if ( ci->grappleModel != 1 && ci->grappleModel != 2 ) {
+		weapon = &cg_weapons[WP_GRAPPLING_HOOK];
+	} else if ( ci->grappleModel == 1 ) {
+		weapon = &cg_weapons[14];
+	} else if ( ci->grappleModel == 2 ) {
+		weapon = &cg_weapons[15];
+		if ( cg_fov.integer > 90 ) {
+			fovOffset = -0.25f * ( cg_fov.integer - 90 );
+		} else {
+			fovOffset = 0;
+		}
+	} else {
+		return;
+	}
+
+	memset( &hand, 0, sizeof( hand ) );
+	CG_CalculateWeaponPosition( hand.origin, angles );
+
+	if ( ci->grappleModel != 1 && ci->grappleModel != 2 ) {
+		VectorMA( hand.origin, cg_gun_x.value + 6, cg.refdef.viewaxis[0], hand.origin );
+		VectorMA( hand.origin, cg_gun_y.value, cg.refdef.viewaxis[1], hand.origin );
+		VectorMA( hand.origin, ( cg_gun_z.value + fovOffset - 1 ), cg.refdef.viewaxis[2], hand.origin );
+	} else if ( ci->grappleModel == 1 ) {
+		VectorMA( hand.origin, cg_gun_x.value, cg.refdef.viewaxis[0], hand.origin );
+		VectorMA( hand.origin, cg_gun_y.value, cg.refdef.viewaxis[1], hand.origin );
+		VectorMA( hand.origin, ( cg_gun_z.value + fovOffset - 3 ), cg.refdef.viewaxis[2], hand.origin );
+	} else if ( ci->grappleModel == 2 ) {
+		VectorMA( hand.origin, cg_gun_x.value + 13, cg.refdef.viewaxis[0], hand.origin );
+		VectorMA( hand.origin, cg_gun_y.value - 14, cg.refdef.viewaxis[1], hand.origin );
+		VectorMA( hand.origin, ( cg_gun_z.value + fovOffset - 30 ), cg.refdef.viewaxis[2], hand.origin );
+	} else {
+		VectorMA( hand.origin, cg_gun_x.value, cg.refdef.viewaxis[0], hand.origin );
+		VectorMA( hand.origin, cg_gun_y.value, cg.refdef.viewaxis[1], hand.origin );
+		VectorMA( hand.origin, ( cg_gun_z.value + fovOffset ), cg.refdef.viewaxis[2], hand.origin );
+	}
+
+	AnglesToAxis( angles, hand.axis );
+	hand.frame = CG_MapTorsoToWeaponFrame( ci, cent->pe.torso.frame );
+	hand.oldframe = CG_MapTorsoToWeaponFrame( ci, cent->pe.torso.oldFrame );
+	hand.backlerp = cent->pe.torso.backlerp;
+	hand.hModel = weapon->handsModel;
+
+	memset( &gun, 0, sizeof( gun ) );
+	gun.hModel = weapon->weaponModel;
+	CG_PositionEntityOnTag( &gun, &hand, weapon->handsModel, "tag_weapon" );
+
+	memset( &hook, 0, sizeof( hook ) );
+	hook.hModel = weapon->grappleHookModel;
+	if ( ci->grappleModel == 1 ) {
+		CG_PositionRotatedEntityOnTag( &hook, &gun, weapon->weaponModel, "tag_flash" );
+	} else {
+		CG_PositionRotatedEntityOnTag( &hook, &gun, weapon->weaponModel, "tag_hook" );
+	}
+
+	VectorCopy( hook.origin, out );
 }
