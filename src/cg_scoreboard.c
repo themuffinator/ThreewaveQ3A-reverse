@@ -1016,10 +1016,8 @@ qboolean CG_DrawScoreboard( void ) {
 		}
 
 		if ( cgs.matchMode != 0 ) {
-			CG_DrawPic( 6.0f, 400.0f, 24.0f, 24.0f,
-				cgs.lockedTeams ? cgs.media.lockedShader : cgs.media.unlockedShader );
-			CG_DrawPic( 6.0f, 430.0f, 24.0f, 24.0f,
-				cgs.coaching ? cgs.media.coachingShader : cgs.media.noCoachingShader );
+			CG_DrawPic( 6.0f, 400.0f, 24.0f, 24.0f, cgs.media.teamLockedShaders[cgs.lockedTeams] );
+			CG_DrawPic( 6.0f, 430.0f, 24.0f, 24.0f, cgs.media.teamCoachingShaders[cgs.coaching] );
 		}
 	} else {
 		// FFA / Tourney / Portal panel
@@ -1282,7 +1280,7 @@ void CG_DrawStatsTable( void ) {
 	char			*str;
 
 	col = 0;
-	st = &cg.scoreStats;
+	st = &cgs.scoreStats;
 	if ( st->clientNum < 0 || st->clientNum >= MAX_CLIENTS ) {
 		return;
 	}

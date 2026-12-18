@@ -445,13 +445,15 @@ void CG_RailTrail( clientInfo_t *ci, vec3_t start, vec3_t end ) {
 	refEntity_t		*re;
 	float			*col;
 
-	if ( cg_railTrailType.integer == 1 ) {
+	switch ( cg_railTrailType.integer ) {
+	case 1:
 		CG_RailTrailOldSpiral( ci, start, end );
 		return;
-	}
-	if ( cg_railTrailType.integer == 2 ) {
+	case 2:
 		CG_RailTrailQ2Model( ci, start, end );
 		return;
+	default:
+		break;
 	}
 
 	// rings
@@ -2915,6 +2917,8 @@ void CG_MissileHitWall( int weapon, int clientNum, vec3_t origin, vec3_t dir, im
 		lightColor[0] = 1;
 		lightColor[1] = 0.75;
 		lightColor[2] = 0.0;
+		if ( cg_oldRocket.integer == 0 ) {
+		}
 		break;
 	case WP_RAILGUN:
 		mod = cgs.media.ringFlashModel;

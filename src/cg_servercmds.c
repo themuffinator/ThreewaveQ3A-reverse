@@ -66,11 +66,7 @@ CG_ParseScores
 */
 static void CG_ParseScores( void ) {
 	int		i, powerups;
-	int		raw16, raw17;
-	int		coachTeam;
-	qboolean ctfsOrArena;
 
-	ctfsOrArena = ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA );
 	cg.numScores = atoi( CG_Argv( 1 ) );
 	if ( cg.numScores > MAX_CLIENTS ) {
 		cg.numScores = MAX_CLIENTS;
@@ -82,9 +78,6 @@ static void CG_ParseScores( void ) {
 	memset( cg.scores, 0, sizeof( cg.scores ) );
 	for ( i = 0 ; i < cg.numScores ; i++ ) {
 		cg.scores[i].client = atoi( CG_Argv( i * 14 + 4 ) );
-		if ( ctfsOrArena ) {
-			cg.scores[i].realClient = cg.scores[i].client;
-		}
 		cg.scores[i].score = atoi( CG_Argv( i * 14 + 5 ) );
 		cg.scores[i].ping = atoi( CG_Argv( i * 14 + 6 ) );
 		cg.scores[i].time = atoi( CG_Argv( i * 14 + 7 ) );
@@ -98,31 +91,83 @@ static void CG_ParseScores( void ) {
 		cg.scores[i].guantletCount = atoi( CG_Argv( i * 14 + 13 ) );
 		cg.scores[i].defendCount = atoi( CG_Argv( i * 14 + 14 ) );
 		cg.scores[i].assistCount = atoi( CG_Argv( i * 14 + 15 ) );
-		raw16 = atoi( CG_Argv( i * 14 + 16 ) );
-		raw17 = atoi( CG_Argv( i * 14 + 17 ) );
+		cg.scores[i].perfect = atoi( CG_Argv( i * 14 + 16 ) );
+		cg.scores[i].captures = atoi( CG_Argv( i * 14 + 17 ) );
+
+		if ( cg.scores[i].coachTeam != ( ( cg.scores[i].captures & 0x00FF0000 ) >> 16 ) ) {
+			cg.scores[i].coachTeam = ( cg.scores[i].captures & 0x00FF0000 ) >> 16;
+			CG_ForceModelChange();
+		}
+		cgs.clientinfo[cg.scores[i].client].coachTeam = cg.scores[i].coachTeam;
+		cgs.clientinfo[cg.scores[i].client].joinedMidRound = ( (unsigned int)cg.scores[i].captures & 0xFF000000 ) >> 24;
+		cg.scores[i].captures &= 0x0000FFFF;
+
+		cg.scores[i].efficiency = (float)( ( cg.scores[i].perfect & 0x00FFFFFF ) / 100 );
+		cg.scores[i].perfect = ( (unsigned int)cg.scores[i].perfect & 0xFF000000 ) >> 24;
 
 		if ( cg.scores[i].client < 0 || cg.scores[i].client >= MAX_CLIENTS ) {
 			cg.scores[i].client = 0;
 		}
+		cgs.clientinfo[ cg.scores[i].client ].score = cg.scores[i].score;
+		cgs.clientinfo[ cg.scores[i].client ].powerups = powerups;
 
-		coachTeam = ( raw17 & 0x00FF0000 ) >> 16;
-		if ( cgs.clientinfo[cg.scores[i].client].coachTeam != coachTeam ) {
-			cg.scores[i].coachTeam = coachTeam;
-			if ( !ctfsOrArena || cg.scores[i].client == cg.clientNum ) {
+		cg.scores[i].team = cgs.clientinfo[cg.scores[i].client].team;
+	}
+#ifdef MISSIONPACK
+	CG_SetScoreSelection(NULL);
+#endif
+}
+
+static void CG_ParseCTFScores( void ) {
+	int		i, powerups;
+
+	cg.numScores = atoi( CG_Argv( 1 ) );
+	if ( cg.numScores > MAX_CLIENTS ) {
+		cg.numScores = MAX_CLIENTS;
+	}
+
+	cg.teamScores[0] = atoi( CG_Argv( 2 ) );
+	cg.teamScores[1] = atoi( CG_Argv( 3 ) );
+
+	memset( cg.scores, 0, sizeof( cg.scores ) );
+	for ( i = 0 ; i < cg.numScores ; i++ ) {
+		cg.scores[i].client = atoi( CG_Argv( i * 14 + 4 ) );
+		cg.scores[i].realClient = cg.scores[i].client;
+		cg.scores[i].score = atoi( CG_Argv( i * 14 + 5 ) );
+		cg.scores[i].ping = atoi( CG_Argv( i * 14 + 6 ) );
+		cg.scores[i].time = atoi( CG_Argv( i * 14 + 7 ) );
+		cg.scores[i].damageGiven = atoi( CG_Argv( i * 14 + 8 ) );
+		cg.scores[i].scoreFlags = 0;
+		powerups = atoi( CG_Argv( i * 14 + 9 ) );
+		cg.scores[i].ready = atoi( CG_Argv( i * 14 + 10 ) );
+		cg.scores[i].accuracy = 0;
+		cg.scores[i].impressiveCount = atoi( CG_Argv( i * 14 + 11 ) );
+		cg.scores[i].excellentCount = atoi( CG_Argv( i * 14 + 12 ) );
+		cg.scores[i].guantletCount = atoi( CG_Argv( i * 14 + 13 ) );
+		cg.scores[i].defendCount = atoi( CG_Argv( i * 14 + 14 ) );
+		cg.scores[i].assistCount = atoi( CG_Argv( i * 14 + 15 ) );
+		cg.scores[i].perfect = atoi( CG_Argv( i * 14 + 16 ) );
+		cg.scores[i].captures = atoi( CG_Argv( i * 14 + 17 ) );
+
+		if ( cgs.clientinfo[cg.scores[i].client].coachTeam != ( ( cg.scores[i].captures & 0x00FF0000 ) >> 16 ) ) {
+			cg.scores[i].coachTeam = ( cg.scores[i].captures & 0x00FF0000 ) >> 16;
+			if ( cg.scores[i].client == cg.clientNum ) {
 				CG_ForceModelChange();
 			}
 		}
-		cg.scores[i].coachTeam = coachTeam;
-		cgs.clientinfo[cg.scores[i].client].coachTeam = coachTeam;
-		cgs.clientinfo[cg.scores[i].client].joinedMidRound = ( (unsigned int)raw17 & 0xFF000000 ) >> 24;
-		cg.scores[i].captures = raw17 & 0x0000FFFF;
+		cg.scores[i].coachTeam = ( cg.scores[i].captures & 0x00FF0000 ) >> 16;
+		cgs.clientinfo[cg.scores[i].client].coachTeam = cg.scores[i].coachTeam;
+		cgs.clientinfo[cg.scores[i].client].joinedMidRound = ( (unsigned int)cg.scores[i].captures & 0xFF000000 ) >> 24;
+		cg.scores[i].captures &= 0x0000FFFF;
 
-		cg.scores[i].efficiency = (float)( ( raw16 & 0x00FFFFFF ) / 100 );
-		cg.scores[i].realTeam = ( (unsigned int)raw16 & 0xFF000000 ) >> 24;
-		cg.scores[i].perfect = cg.scores[i].realTeam;
+		cg.scores[i].efficiency = (float)( ( cg.scores[i].perfect & 0x00FFFFFF ) / 100 );
+		cg.scores[i].perfect = ( (unsigned int)cg.scores[i].perfect & 0xFF000000 ) >> 24;
 
-		cgs.clientinfo[cg.scores[i].client].score = cg.scores[i].score;
-		cgs.clientinfo[cg.scores[i].client].powerups = powerups;
+		if ( cg.scores[i].client < 0 || cg.scores[i].client >= MAX_CLIENTS ) {
+			cg.scores[i].client = 0;
+		}
+		cgs.clientinfo[ cg.scores[i].client ].score = cg.scores[i].score;
+		cgs.clientinfo[ cg.scores[i].client ].powerups = powerups;
 
 		cg.scores[i].team = cgs.clientinfo[cg.scores[i].client].team;
 	}
@@ -132,40 +177,36 @@ static void CG_ParseScores( void ) {
 }
 
 static void CG_ParseScoreStats( void ) {
-	scoreStats_t *st = &cg.scoreStats;
-
-	memset( st, 0, sizeof( *st ) );
-	st->clientNum = atoi( CG_Argv( 1 ) );
-	st->kills = atoi( CG_Argv( 2 ) );
-	st->deaths = atoi( CG_Argv( 3 ) );
-	st->impressive = atoi( CG_Argv( 4 ) );
-	st->excellent = atoi( CG_Argv( 5 ) );
-	st->gauntlet = atoi( CG_Argv( 6 ) );
-	st->flagPickups = atoi( CG_Argv( 7 ) );
-	st->captures = atoi( CG_Argv( 8 ) );
-	st->assists = atoi( CG_Argv( 9 ) );
-	st->defends = atoi( CG_Argv( 10 ) );
+	cgs.scoreStats.clientNum = atoi( CG_Argv( 1 ) );
+	cgs.scoreStats.kills = atoi( CG_Argv( 2 ) );
+	cgs.scoreStats.deaths = atoi( CG_Argv( 3 ) );
+	cgs.scoreStats.impressive = atoi( CG_Argv( 4 ) );
+	cgs.scoreStats.excellent = atoi( CG_Argv( 5 ) );
+	cgs.scoreStats.gauntlet = atoi( CG_Argv( 6 ) );
+	cgs.scoreStats.flagPickups = atoi( CG_Argv( 7 ) );
+	cgs.scoreStats.captures = atoi( CG_Argv( 8 ) );
+	cgs.scoreStats.assists = atoi( CG_Argv( 9 ) );
+	cgs.scoreStats.defends = atoi( CG_Argv( 10 ) );
 
 	// 9 weapons (hits, shots) pairs matching retail fn#295 and g_cmds.c ScoreStatsMessage
-	st->hits[WP_MACHINEGUN] = atoi( CG_Argv( 11 ) );
-	st->shots[WP_MACHINEGUN] = atoi( CG_Argv( 12 ) );
-	st->hits[WP_SHOTGUN] = atoi( CG_Argv( 13 ) );
-	st->shots[WP_SHOTGUN] = atoi( CG_Argv( 14 ) );
-	st->hits[WP_GRENADE_LAUNCHER] = atoi( CG_Argv( 15 ) );
-	st->shots[WP_GRENADE_LAUNCHER] = atoi( CG_Argv( 16 ) );
-	st->hits[WP_LIGHTNING] = atoi( CG_Argv( 17 ) );
-	st->shots[WP_LIGHTNING] = atoi( CG_Argv( 18 ) );
-	st->hits[WP_ROCKET_LAUNCHER] = atoi( CG_Argv( 19 ) );
-	st->shots[WP_ROCKET_LAUNCHER] = atoi( CG_Argv( 20 ) );
-	st->hits[WP_RAILGUN] = atoi( CG_Argv( 21 ) );
-	st->shots[WP_RAILGUN] = atoi( CG_Argv( 22 ) );
-	st->hits[WP_PLASMAGUN] = atoi( CG_Argv( 23 ) );
-	st->shots[WP_PLASMAGUN] = atoi( CG_Argv( 24 ) );
-	st->hits[WP_NAILGUN] = atoi( CG_Argv( 25 ) );
-	st->shots[WP_NAILGUN] = atoi( CG_Argv( 26 ) );
-	st->hits[WP_BFG] = atoi( CG_Argv( 27 ) );
-	st->shots[WP_BFG] = atoi( CG_Argv( 28 ) );
-	st->valid = qtrue;
+	cgs.scoreStats.hits[WP_MACHINEGUN] = atoi( CG_Argv( 11 ) );
+	cgs.scoreStats.shots[WP_MACHINEGUN] = atoi( CG_Argv( 12 ) );
+	cgs.scoreStats.hits[WP_SHOTGUN] = atoi( CG_Argv( 13 ) );
+	cgs.scoreStats.shots[WP_SHOTGUN] = atoi( CG_Argv( 14 ) );
+	cgs.scoreStats.hits[WP_GRENADE_LAUNCHER] = atoi( CG_Argv( 15 ) );
+	cgs.scoreStats.shots[WP_GRENADE_LAUNCHER] = atoi( CG_Argv( 16 ) );
+	cgs.scoreStats.hits[WP_LIGHTNING] = atoi( CG_Argv( 17 ) );
+	cgs.scoreStats.shots[WP_LIGHTNING] = atoi( CG_Argv( 18 ) );
+	cgs.scoreStats.hits[WP_ROCKET_LAUNCHER] = atoi( CG_Argv( 19 ) );
+	cgs.scoreStats.shots[WP_ROCKET_LAUNCHER] = atoi( CG_Argv( 20 ) );
+	cgs.scoreStats.hits[WP_RAILGUN] = atoi( CG_Argv( 21 ) );
+	cgs.scoreStats.shots[WP_RAILGUN] = atoi( CG_Argv( 22 ) );
+	cgs.scoreStats.hits[WP_PLASMAGUN] = atoi( CG_Argv( 23 ) );
+	cgs.scoreStats.shots[WP_PLASMAGUN] = atoi( CG_Argv( 24 ) );
+	cgs.scoreStats.hits[WP_NAILGUN] = atoi( CG_Argv( 25 ) );
+	cgs.scoreStats.shots[WP_NAILGUN] = atoi( CG_Argv( 26 ) );
+	cgs.scoreStats.hits[WP_BFG] = atoi( CG_Argv( 27 ) );
+	cgs.scoreStats.shots[WP_BFG] = atoi( CG_Argv( 28 ) );
 }
 
 static void CG_ParseHighscores( int category ) {
@@ -195,13 +236,31 @@ qboolean CG_IsDigit( char c ) {
 	return qfalse;
 }
 
+static void CG_AutoScreenshot( qboolean forced ) {
+	if ( !cg_autoScreenshot.integer && !forced ) {
+		return;
+	}
+	trap_SendConsoleCommand( va( "screenshotJPEG %s\n", CG_BuildDemoName() ) );
+}
+
+static void CG_AutoRecord( qboolean start ) {
+	if ( !cg_autoRecord.integer ) {
+		return;
+	}
+	if ( start ) {
+		trap_SendConsoleCommand( "stoprecording;startrecording;\n" );
+	} else {
+		trap_SendConsoleCommand( "stoprecording;\n" );
+	}
+}
+
 void CG_RemapPortalShader( int portalIndex ) {
 	portalInfo_t *p;
 
 	if ( portalIndex < 0 || portalIndex >= MAX_PORTALS ) {
 		return;
 	}
-	p = &cgs.portals[portalIndex];
+	p = &portals[portalIndex + 1];
 	if ( portalIndex < 64 ) {
 		const char *pad = ( ( portalIndex + 1 ) <= 9 ) ? "0" : "";
 		char pmName[MAX_QPATH];
@@ -250,7 +309,7 @@ void CG_ParsePortalInfo( int portalIndex ) {
 		return;
 	}
 	info = CG_ConfigString( CS_PORTALS + portalIndex );
-	p = &cgs.portals[portalIndex];
+	p = &portals[portalIndex + 1];
 	p->portalNum = portalIndex + 1;
 	p->entityNum = atoi( Info_ValueForKey( info, "e" ) );
 	p->active = atoi( Info_ValueForKey( info, "a" ) ) ? qtrue : qfalse;
@@ -313,22 +372,11 @@ void CG_ParsePortalInfo( int portalIndex ) {
 void CG_InitPortalRemaps( void ) {
 	int i;
 
-	memset( cgs.portals, 0, sizeof( cgs.portals ) );
+	memset( portals, 0, sizeof( portals ) );
 	for ( i = 0; i < MAX_PORTALS; i++ ) {
 		CG_ParsePortalInfo( i );
 		CG_RemapPortalShader( i );
 	}
-}
-
-portalInfo_t *CG_FindPortalByEntity( int entityNum ) {
-	int i;
-
-	for ( i = 0; i < MAX_PORTALS; i++ ) {
-		if ( cgs.portals[i].entityNum == entityNum ) {
-			return &cgs.portals[i];
-		}
-	}
-	return NULL;
 }
 
 void CG_ParseFlagStatus( void ) {
@@ -1250,8 +1298,13 @@ void CG_VoiceChat( int mode ) {
 	if ( cg_noTaunt.integer != 0 ) {
 		if ( !strcmp( cmd, VOICECHAT_KILLINSULT ) || !strcmp( cmd, VOICECHAT_TAUNT ) ||
 			 !strcmp( cmd, VOICECHAT_DEATHINSULT ) || !strcmp( cmd, VOICECHAT_KILLGAUNTLET ) ||
-			 !strcmp( cmd, VOICECHAT_PRAISE ) ||
-			 !strcmp( cmd, "yeah" ) || !strcmp( cmd, "haha" ) ||
+			 !strcmp( cmd, VOICECHAT_PRAISE ) ) {
+			return;
+		}
+	}
+
+	if ( cg_noTaunt.integer != 0 ) {
+		if ( !strcmp( cmd, "yeah" ) || !strcmp( cmd, "haha" ) ||
 			 !strcmp( cmd, "yousuck" ) || !strcmp( cmd, "rocketmagnet" ) ||
 			 !strcmp( cmd, "nicetry" ) || !strcmp( cmd, "trythatagain" ) ||
 			 !strcmp( cmd, "andstayout" ) || !strcmp( cmd, "ikickyourass" ) ||
@@ -1310,7 +1363,7 @@ static void CG_ServerCommand( void ) {
 	}
 
 	if ( !strcmp( cmd, "print" ) ) {
-		trap_Print( CG_Argv(1) );
+		CG_Print( CG_Argv(1) );
 #ifdef MISSIONPACK
 		cmd = CG_Argv(1);			// yes, this is obviously a hack, but so is the way we hear about
 									// votes passing or failing
@@ -1359,7 +1412,11 @@ static void CG_ServerCommand( void ) {
 	}
 
 	if ( !strcmp( cmd, "scores" ) ) {
-		CG_ParseScores();
+		if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
+			CG_ParseCTFScores();
+		} else {
+			CG_ParseScores();
+		}
 		return;
 	}
 
@@ -1395,21 +1452,14 @@ static void CG_ServerCommand( void ) {
 
 	if ( !strcmp( cmd, "screenshot" ) ) {
 		if ( !cg.demoPlayback ) {
-			int forced = atoi( CG_Argv( 1 ) );
-			if ( cg_autoScreenshot.integer || forced ) {
-				trap_SendConsoleCommand( va( "screenshotJPEG %s\n", CG_BuildDemoName() ) );
-			}
+			CG_AutoScreenshot( atoi( CG_Argv( 1 ) ) );
 		}
 		return;
 	}
 
 	if ( !strcmp( cmd, "record" ) ) {
-		if ( !cg.demoPlayback && cg_autoRecord.integer ) {
-			if ( atoi( CG_Argv( 1 ) ) ) {
-				trap_SendConsoleCommand( "stoprecording;startrecording;\n" );
-			} else {
-				trap_SendConsoleCommand( "stoprecording;\n" );
-			}
+		if ( !cg.demoPlayback ) {
+			CG_AutoRecord( atoi( CG_Argv( 1 ) ) );
 		}
 		return;
 	}

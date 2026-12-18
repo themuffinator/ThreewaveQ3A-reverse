@@ -314,7 +314,6 @@ typedef struct {
 	qboolean		perfect;
 	int				team;
 	int				damageGiven;
-	int				realTeam;
 	float			efficiency;
 	int				ready;
 	int				coachTeam;
@@ -354,7 +353,7 @@ typedef struct {
 	int				defends;
 	int				shots[WP_NUM_WEAPONS];
 	int				hits[WP_NUM_WEAPONS];
-	qboolean		valid;
+	int				damage[WP_NUM_WEAPONS];
 } scoreStats_t;
 
 // each client has an associated clientInfo_t
@@ -595,6 +594,8 @@ typedef struct {
 	int			ctfsCounted1;
 	int			ctfsCountedFight;
 	int			ctfsCountedPrep;
+	int			ctfsUnused1;
+	int			ctfsUnused2;
 	int			ctfsRoundEndTime;
 	int			ctfsRoundDuration;
 
@@ -605,7 +606,6 @@ typedef struct {
 	int			radioMenuKey;
 
 	qboolean	showStats;
-	scoreStats_t scoreStats;
 	char		portalChampion[MAX_QPATH];
 	int			portalChampionVotes;
 	int			portalChampionTime;
@@ -1114,9 +1114,7 @@ typedef struct {
 	qhandle_t	teamBlueShader;
 	qhandle_t	teamRedFlagShader;
 	qhandle_t	teamBlueFlagShader;
-	qhandle_t	flagIconShader;
-	qhandle_t	flagIconXShader;
-	qhandle_t	flagIconDShader;
+	qhandle_t	flagIconShaders[3];
 	qhandle_t	flagTrailRedShader;
 	qhandle_t	flagTrailBlueShader;
 	qhandle_t	teamSelectShader;
@@ -1134,10 +1132,8 @@ typedef struct {
 	qhandle_t	teamLightningNewShader;
 	qhandle_t	teamPlasmaBallShader;
 	qhandle_t	teamPlasmaExplosionShader;
-	qhandle_t	unlockedShader;
-	qhandle_t	lockedShader;
-	qhandle_t	noCoachingShader;
-	qhandle_t	coachingShader;
+	qhandle_t	teamLockedShaders[2];
+	qhandle_t	teamCoachingShaders[2];
 	qhandle_t	radioSpriteShader;
 	qhandle_t	grappleCordModels[4];
 	qhandle_t	nailExplosionShader;
@@ -1249,7 +1245,7 @@ typedef struct {
 	qboolean		lockedTeams;
 	qboolean		coaching;
 
-	portalInfo_t	portals[MAX_PORTALS];
+	scoreStats_t	scoreStats;
 	highscoreEntry_t highscores[3][MAX_HIGHSCORES];
 	qboolean		highscoresValid[3];
 	qboolean		recordingDemo;
@@ -1299,10 +1295,12 @@ typedef struct {
 
 //==============================================================================
 
+extern	portalInfo_t	portals[MAX_PORTALS + 1];
+extern	int				numPortals;
 extern	cgs_t			cgs;
 extern	cg_t			cg;
 extern	centity_t		cg_entities[MAX_GENTITIES];
-extern	weaponInfo_t	cg_weapons[MAX_WEAPONS];
+extern	weaponInfo_t	cg_weapons[MAX_WEAPONS + 2];
 extern	itemInfo_t		cg_items[MAX_ITEMS];
 extern	markPoly_t		cg_markPolys[MAX_MARK_POLYS];
 
@@ -1392,9 +1390,9 @@ extern	vmCvar_t		cg_cameraMode;
 extern  vmCvar_t		cg_smallFont;
 extern  vmCvar_t		cg_bigFont;
 extern	vmCvar_t		cg_noTaunt;
-extern	vmCvar_t		cg_noProjectileTrail;
-extern	vmCvar_t		cg_oldRocket;
-extern	vmCvar_t		cg_oldPlasma;
+extern	vmCvar_t		cg_radioVoice;
+extern	vmCvar_t		cg_forceVoice;
+extern	vmCvar_t		cg_teamVoiceOnly;
 extern	vmCvar_t		cg_threewaveStatusBar;
 extern	vmCvar_t		cg_oldFlagStatus;
 extern	vmCvar_t		cg_enemymodel;
@@ -1408,12 +1406,15 @@ extern	vmCvar_t		cg_truelightning;
 extern	vmCvar_t		cg_selectempty;
 extern	vmCvar_t		cg_usepromodeskins;
 extern	vmCvar_t		cg_railTrailType;
+extern	vmCvar_t		cg_noProjectileTrail;
 extern	vmCvar_t		cg_teamgrenades;
-extern	vmCvar_t		cg_teamplasma;
 extern	vmCvar_t		cg_teamrockets;
 extern	vmCvar_t		cg_teamlightning;
-extern	vmCvar_t		cg_oldLightning;
+extern	vmCvar_t		cg_teamplasma;
 extern	vmCvar_t		cg_secret_railModel;
+extern	vmCvar_t		cg_oldLightning;
+extern	vmCvar_t		cg_oldPlasma;
+extern	vmCvar_t		cg_oldRocket;
 extern	vmCvar_t		cg_nomip;
 extern	vmCvar_t		cg_crosshaircolor;
 extern	vmCvar_t		cg_drawPing;
@@ -1422,23 +1423,20 @@ extern	vmCvar_t		cg_autoradio;
 extern	vmCvar_t		cg_autoScreenshot;
 extern	vmCvar_t		cg_autoRecord;
 extern	vmCvar_t		s_ambient;
-extern	vmCvar_t		cg_damageFeedback;
-extern	vmCvar_t		cg_pmFixes;
-extern	vmCvar_t		cg_nochatbeep;
 extern	vmCvar_t		cg_forceColors;
 extern	vmCvar_t		color;
 extern	vmCvar_t		cg_enemyColors;
 extern	vmCvar_t		echo_nudge;
 extern	vmCvar_t		echo_packets;
+extern	vmCvar_t		cg_damageFeedback;
+extern	vmCvar_t		cg_pmFixes;
+extern	vmCvar_t		cg_nochatbeep;
 extern	vmCvar_t		cg_itemlights;
 extern	vmCvar_t		cg_teamgrapples;
 extern	vmCvar_t		cg_grapplemodel;
 extern	vmCvar_t		cg_forcegrapplemodel;
 extern	vmCvar_t		cg_predictGrapple;
 extern	vmCvar_t		adminpassword;
-extern	vmCvar_t		cg_radioVoice;
-extern	vmCvar_t		cg_forceVoice;
-extern	vmCvar_t		cg_teamVoiceOnly;
 extern	vmCvar_t		cg_drawRealTime;
 #ifdef MISSIONPACK
 extern	vmCvar_t		cg_redTeamName;
@@ -1461,6 +1459,7 @@ const char *CG_ConfigString( int index );
 const char *CG_Argv( int arg );
 
 void QDECL CG_Printf( const char *msg, ... );
+void CG_Print( const char *msg );
 void QDECL CG_Error( const char *msg, ... );
 
 void CG_StartMusic( void );
@@ -1477,6 +1476,12 @@ void CG_RankRunFrame( void );
 void CG_SetScoreSelection(void *menu);
 score_t *CG_GetSelectedScore();
 void CG_BuildSpectatorString();
+portalInfo_t *CG_FindPortal( int entityNum );
+void CG_ParsePortals( char *str );
+char *CG_GetToken( char *src, char *dst, int num, char sep );
+void CG_ForceModelChange( void );
+const char *CG_GametypeShortName( int gt );
+char *CG_BuildDemoName( void );
 
 
 //
@@ -1747,9 +1752,6 @@ void CG_ParseCTFSInfo( void );
 void CG_ParsePortalInfo( int portalIndex );
 void CG_InitPortalRemaps( void );
 void CG_RemapPortalShader( int portalIndex );
-portalInfo_t *CG_FindPortalByEntity( int entityNum );
-void CG_ForceModelChange( void );
-const char *CG_GametypeShortName( int gt );
 const char *BG_ConfigStringName( int index );
 qboolean CG_DrawScoreboard( void );
 qboolean CG_DrawHighscores( void );
@@ -1760,7 +1762,6 @@ void CG_RadioMenuToggle( void );
 void CG_DrawFieldSize( int x, int y, int width, int value, int charWidth, int charHeight );
 void CG_DrawCoachHead( float x, float y, float w, float h, int scoreIndex, vec3_t headAngles );
 qboolean CG_RegisterClientModelname( clientInfo_t *ci, const char *modelName, const char *skinName, const char *headModelName, const char *headSkinName, const char *teamName );
-char *CG_BuildDemoName( void );
 qboolean CG_IsDigit( char c );
 int trap_RealTime( qtime_t *qtime );
 

@@ -249,37 +249,6 @@ static void CG_ReportItem_f( void ) {
 	}
 }
 
-char *CG_BuildDemoName( void ) {
-	char name1[64];
-	char name2[64];
-	char *p;
-	qtime_t tm;
-
-	strncpy( name1, cgs.clientinfo[cg.clientNum].name, 64 );
-	name1[63] = '\0';
-	Q_CleanStr( name1 );
-	for ( p = name1; *p; p++ ) {
-		if ( !Q_isalpha( *p ) && !CG_IsDigit( *p ) ) {
-			*p = '_';
-		}
-	}
-
-	strncpy( name2, cgs.clientinfo[cg.snap->ps.clientNum].name, 64 );
-	name2[63] = '\0';
-	Q_CleanStr( name2 );
-	for ( p = name2; *p; p++ ) {
-		if ( !Q_isalpha( *p ) && !CG_IsDigit( *p ) ) {
-			*p = '_';
-		}
-	}
-
-	trap_RealTime( &tm );
-	return va( "%s-%s-(%s)%i.%i.%i-%i.%i.%i",
-		name1, CG_GametypeShortName( cgs.gametype ), name2,
-		tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
-		tm.tm_hour, tm.tm_min, tm.tm_sec );
-}
-
 static void CG_StartRecording_f( void ) {
 	if ( cgs.recordingDemo ) {
 		return;

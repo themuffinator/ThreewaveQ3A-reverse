@@ -35,16 +35,6 @@ char systemChat[256];
 char teamChat1[256];
 char teamChat2[256];
 
-static qhandle_t CG_FlagIconShader( int status ) {
-	if ( status == 0 ) {
-		return cgs.media.flagIconShader;
-	}
-	if ( status == 1 ) {
-		return cgs.media.flagIconXShader;
-	}
-	return cgs.media.flagIconDShader;
-}
-
 /*
 ================
 CG_DrawPortalChampion
@@ -63,8 +53,8 @@ static void CG_DrawPortalChampion( void ) {
 	gold[3] = 1.0f;
 
 	for ( i = 0; i < 64 && i < MAX_PORTALS; i++ ) {
-		if ( !strcmp( Q_strupr( cgs.portals[i].mapName ), Q_strupr( cg.portalChampion ) ) ) {
-			p = &cgs.portals[i];
+		if ( !strcmp( Q_strupr( portals[i].mapName ), Q_strupr( cg.portalChampion ) ) ) {
+			p = &portals[i];
 			if ( !strcmp( p->longName, "none" ) ) {
 				Q_strncpyz( title, p->mapName, 20 );
 			} else {
@@ -558,20 +548,29 @@ static void CG_DrawStatusBar( void ) {
 	}
 
 	if ( ps->stats[ STAT_ARMOR ] ) {
-		qhandle_t model = cgs.media.armorModel;
 		origin[0] = 90;
 		origin[1] = 0;
 		origin[2] = -10;
 		angles[YAW] = ( cg.time & 2047 ) * 360 / 2048.0;
 		if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
-			if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_GREEN ) {
+			qhandle_t model = cgs.media.armorModel;
+			switch ( ps->stats[STAT_ARMOR_TYPE] ) {
+			case ARMOR_GREEN:
 				model = cgs.media.greenArmorModel;
-			} else if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_RED ) {
+				break;
+			case ARMOR_YELLOW:
+				model = cgs.media.armorModel;
+				break;
+			case ARMOR_RED:
 				model = cgs.media.redArmorModel;
+				break;
 			}
+			CG_Draw3DModel( 370 + CHAR_WIDTH * 3 + TEXT_ICON_SPACE, 432, ICON_SIZE, ICON_SIZE,
+						   model, 0, origin, angles, -1 );
+		} else {
+			CG_Draw3DModel( 370 + CHAR_WIDTH * 3 + TEXT_ICON_SPACE, 432, ICON_SIZE, ICON_SIZE,
+						   cgs.media.armorModel, 0, origin, angles, -1 );
 		}
-		CG_Draw3DModel( 370 + CHAR_WIDTH * 3 + TEXT_ICON_SPACE, 432, ICON_SIZE, ICON_SIZE,
-					   model, 0, origin, angles, -1 );
 	}
 
 	//
@@ -630,17 +629,19 @@ static void CG_DrawStatusBar( void ) {
 	value = ps->stats[STAT_ARMOR];
 	if ( value > 0 ) {
 		qhandle_t icon = cgs.media.armorIcon;
+		if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
+			if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_GREEN ) {
+				icon = cgs.media.greenArmorIcon;
+			} else if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_RED ) {
+				icon = cgs.media.redArmorIcon;
+			} else {
+				icon = cgs.media.armorIcon;
+			}
+		}
 		trap_R_SetColor( colors[0] );
 		CG_DrawField( 370, 432, 3, value );
 		trap_R_SetColor( NULL );
 		if ( !cg_draw3dIcons.integer && cg_drawIcons.integer ) {
-			if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
-				if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_GREEN ) {
-					icon = cgs.media.greenArmorIcon;
-				} else if ( ps->stats[STAT_ARMOR_TYPE] == ARMOR_RED ) {
-					icon = cgs.media.redArmorIcon;
-				}
-			}
 			CG_DrawPic( 370 + CHAR_WIDTH * 3 + TEXT_ICON_SPACE, 432, ICON_SIZE, ICON_SIZE, icon );
 		}
 	}
@@ -727,7 +728,7 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 			}
 			if ( cgs.redflag != 0 ) {
 				trap_R_SetColor( colorLtRed );
-				CG_DrawPic( x - 4, y, w - 6, h - 3, CG_FlagIconShader( cgs.redflag ) );
+				CG_DrawPic( x - 4, y, w - 6, h - 3, cgs.media.flagIconShaders[cgs.redflag] );
 				trap_R_SetColor( NULL );
 			}
 		} else if ( team == TEAM_BLUE ) {
@@ -792,7 +793,7 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 			}
 			if ( cgs.blueflag != 0 ) {
 				trap_R_SetColor( colorLtBlue );
-				CG_DrawPic( x - 4, y, w - 6, h - 3, CG_FlagIconShader( cgs.blueflag ) );
+				CG_DrawPic( x - 4, y, w - 6, h - 3, cgs.media.flagIconShaders[cgs.blueflag] );
 				trap_R_SetColor( NULL );
 			}
 		} else if ( team == TEAM_FREE ) {
@@ -866,7 +867,7 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 			if ( cgs.flagStatus != 0 ) {
 				int iconIdx = ( cgs.flagStatus == 2 || cgs.flagStatus == 3 ) ? 1 : 2;
 				trap_R_SetColor( colorWhite );
-				CG_DrawPic( x - 4, y, w - 6, h - 3, CG_FlagIconShader( iconIdx ) );
+				CG_DrawPic( x - 4, y, w - 6, h - 3, cgs.media.flagIconShaders[iconIdx] );
 				trap_R_SetColor( NULL );
 			}
 		}
@@ -900,15 +901,15 @@ static void CG_DrawFlagStatus( float x, float y, float w, float h, int team ) {
 	} else if ( cg_drawIcons.integer ) {
 		if ( team == TEAM_RED ) {
 			trap_R_SetColor( colorLtRed );
-			CG_DrawPic( x + 5, y + 3, w - 6, h - 3, cgs.media.flagIconShader );
+			CG_DrawPic( x + 5, y + 3, w - 6, h - 3, cgs.media.flagIconShaders[0] );
 			trap_R_SetColor( NULL );
 		} else if ( team == TEAM_BLUE ) {
 			trap_R_SetColor( colorLtBlue );
-			CG_DrawPic( x + 5, y + 3, w - 6, h - 3, cgs.media.flagIconShader );
+			CG_DrawPic( x + 5, y + 3, w - 6, h - 3, cgs.media.flagIconShaders[0] );
 			trap_R_SetColor( NULL );
 		} else if ( team == TEAM_FREE ) {
 			trap_R_SetColor( colorWhite );
-			CG_DrawPic( x + 5, y + 3, w - 6, h - 3, cgs.media.flagIconShader );
+			CG_DrawPic( x + 5, y + 3, w - 6, h - 3, cgs.media.flagIconShaders[0] );
 			trap_R_SetColor( NULL );
 		}
 	}
@@ -1659,7 +1660,11 @@ static float CG_DrawFPS( float y ) {
 		}
 	}
 
-	return y + BIGCHAR_HEIGHT + 4;
+	if ( cg_threewaveStatusBar.integer ) {
+		return y + BIGCHAR_HEIGHT + 4;
+	} else {
+		return y + BIGCHAR_HEIGHT + 4;
+	}
 }
 
 /*
@@ -3358,11 +3363,11 @@ static portalInfo_t *CG_FindPortalByIndex( int portalNum ) {
 	int i;
 
 	for ( i = 0; i < 64 && i < MAX_PORTALS; i++ ) {
-		if ( cgs.portals[i].portalNum == portalNum ) {
-			return &cgs.portals[i];
+		if ( portals[i].portalNum == portalNum ) {
+			return &portals[i];
 		}
 	}
-	return &cgs.portals[0];
+	return &portals[0];
 }
 
 /*
@@ -3498,7 +3503,7 @@ static void CG_ScanForCrosshairEntity( void ) {
 		VectorMA( start, 500, cg.refdef.viewaxis[0], end );
 		entNum = CG_TracePortalTrigger( start, end );
 		if ( entNum > 0 ) {
-			portal = CG_FindPortalByEntity( entNum );
+			portal = CG_FindPortal( entNum );
 		}
 		if ( !portal && cachedPortal ) {
 			if ( cg.time - cachedPortalTime < 1000 ) {

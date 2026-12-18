@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 displayContextDef_t cgDC;
 #endif
 
+int numPortals = 0;
 int forceModelModificationCount = -1;
 int forceGrappleModelModificationCount = -1;
 int enemyModelModificationCount = -1;
@@ -85,10 +86,11 @@ int vmMain( int command, int arg0, int arg1, int arg2, int arg3, int arg4, int a
 }
 
 
+portalInfo_t		portals[MAX_PORTALS + 1];
 cg_t				cg;
 cgs_t				cgs;
 centity_t			cg_entities[MAX_GENTITIES];
-weaponInfo_t		cg_weapons[MAX_WEAPONS];
+weaponInfo_t		cg_weapons[MAX_WEAPONS + 2];
 itemInfo_t			cg_items[MAX_ITEMS];
 
 
@@ -180,9 +182,9 @@ vmCvar_t	cg_timescale;
 vmCvar_t	cg_smallFont;
 vmCvar_t	cg_bigFont;
 vmCvar_t	cg_noTaunt;
-vmCvar_t	cg_noProjectileTrail;
-vmCvar_t	cg_oldRocket;
-vmCvar_t	cg_oldPlasma;
+vmCvar_t	cg_radioVoice;
+vmCvar_t	cg_forceVoice;
+vmCvar_t	cg_teamVoiceOnly;
 vmCvar_t	cg_threewaveStatusBar;
 vmCvar_t	cg_oldFlagStatus;
 vmCvar_t	cg_enemymodel;
@@ -196,12 +198,15 @@ vmCvar_t	cg_truelightning;
 vmCvar_t	cg_selectempty;
 vmCvar_t	cg_usepromodeskins;
 vmCvar_t	cg_railTrailType;
+vmCvar_t	cg_noProjectileTrail;
 vmCvar_t	cg_teamgrenades;
-vmCvar_t	cg_teamplasma;
 vmCvar_t	cg_teamrockets;
 vmCvar_t	cg_teamlightning;
-vmCvar_t	cg_oldLightning;
+vmCvar_t	cg_teamplasma;
 vmCvar_t	cg_secret_railModel;
+vmCvar_t	cg_oldLightning;
+vmCvar_t	cg_oldPlasma;
+vmCvar_t	cg_oldRocket;
 vmCvar_t	cg_nomip;
 vmCvar_t	cg_crosshaircolor;
 vmCvar_t	cg_drawPing;
@@ -210,23 +215,20 @@ vmCvar_t	cg_autoradio;
 vmCvar_t	cg_autoScreenshot;
 vmCvar_t	cg_autoRecord;
 vmCvar_t	s_ambient;
-vmCvar_t	cg_damageFeedback;
-vmCvar_t	cg_pmFixes;
-vmCvar_t	cg_nochatbeep;
 vmCvar_t	cg_forceColors;
 vmCvar_t	color;
 vmCvar_t	cg_enemyColors;
 vmCvar_t	echo_nudge;
 vmCvar_t	echo_packets;
+vmCvar_t	cg_damageFeedback;
+vmCvar_t	cg_pmFixes;
+vmCvar_t	cg_nochatbeep;
 vmCvar_t	cg_itemlights;
 vmCvar_t	cg_teamgrapples;
 vmCvar_t	cg_grapplemodel;
 vmCvar_t	cg_forcegrapplemodel;
 vmCvar_t	cg_predictGrapple;
 vmCvar_t	adminpassword;
-vmCvar_t	cg_radioVoice;
-vmCvar_t	cg_forceVoice;
-vmCvar_t	cg_teamVoiceOnly;
 vmCvar_t	cg_drawRealTime;
 
 #ifdef MISSIONPACK
@@ -354,15 +356,12 @@ static cvarTable_t cvarTable[] = { // bk001129
 	{ &pmove_fixed, "pmove_fixed", "0", 0},
 	{ &pmove_msec, "pmove_msec", "8", 0},
 	{ &cg_noTaunt, "cg_noTaunt", "0", CVAR_ARCHIVE},
-	{ &cg_noProjectileTrail, "cg_noProjectileTrail", "0", CVAR_ARCHIVE},
 	{ &cg_smallFont, "ui_smallFont", "0.25", CVAR_ARCHIVE},
 	{ &cg_bigFont, "ui_bigFont", "0.4", CVAR_ARCHIVE},
-	{ &cg_oldRocket, "cg_oldRocket", "1", CVAR_ARCHIVE},
-	{ &cg_oldPlasma, "cg_oldPlasma", "1", CVAR_ARCHIVE},
 	{ &cg_threewaveStatusBar, "cg_threewaveStatusBar", "1", CVAR_ARCHIVE },
 	{ &cg_oldFlagStatus, "cg_oldFlagStatus", "1", CVAR_ARCHIVE },
 	{ &cg_enemymodel, "cg_enemymodel", "tankjr", CVAR_ARCHIVE },
-	{ &cg_enemyheadmodel, "cg_enemyheadmodel", "tankjr", CVAR_ARCHIVE },
+	{ &cg_enemymodel, "cg_enemyheadmodel", "tankjr", CVAR_ARCHIVE },
 	{ &cg_teamrails, "cg_teamrails", "1", CVAR_ARCHIVE },
 	{ &cg_flagtrails, "cg_flagtrails", "1", CVAR_ARCHIVE },
 	{ &cg_teamNumbers, "cg_teamNumbers", "0", CVAR_ARCHIVE },
@@ -377,6 +376,8 @@ static cvarTable_t cvarTable[] = { // bk001129
 	{ &cg_teamrockets, "cg_teamrockets", "0", CVAR_ARCHIVE },
 	{ &cg_teamlightning, "cg_teamlightning", "0", CVAR_ARCHIVE },
 	{ &cg_oldLightning, "cg_oldLightning", "1", CVAR_ARCHIVE },
+	{ &cg_oldPlasma, "cg_oldPlasma", "1", CVAR_ARCHIVE},
+	{ &cg_oldRocket, "cg_oldRocket", "1", CVAR_ARCHIVE},
 	{ &cg_secret_railModel, "cg_secret_railModel", "-1", CVAR_CHEAT | CVAR_TEMP },
 	{ &cg_nomip, "cg_nomip", "0", CVAR_LATCH | CVAR_ARCHIVE },
 	{ &cg_crosshaircolor, "cg_crosshaircolor", "0", CVAR_ARCHIVE },
@@ -395,6 +396,7 @@ static cvarTable_t cvarTable[] = { // bk001129
 	{ &echo_nudge, "echo_nudge", "0", CVAR_TEMP | CVAR_ROM | CVAR_USERINFO },
 	{ &echo_packets, "echo_packets", "0", CVAR_TEMP | CVAR_ROM | CVAR_USERINFO },
 	{ &cg_itemlights, "cg_itemlights", "1", CVAR_ARCHIVE },
+	{ &cg_noProjectileTrail, "cg_noProjectileTrail", "0", CVAR_ARCHIVE},
 	{ &cg_teamgrapples, "cg_teamgrapples", "1", CVAR_ARCHIVE },
 	{ &cg_grapplemodel, "cg_grapplemodel", "0", CVAR_USERINFO | CVAR_ARCHIVE },
 	{ &cg_forcegrapplemodel, "cg_forcegrapplemodel", "1", CVAR_ARCHIVE },
@@ -530,6 +532,10 @@ void QDECL CG_Printf( const char *msg, ... ) {
 	va_end (argptr);
 
 	trap_Print( text );
+}
+
+void CG_Print( const char *msg ) {
+	trap_Print( msg );
 }
 
 void QDECL CG_Error( const char *msg, ... ) {
@@ -1045,21 +1051,6 @@ static void CG_RegisterGraphics( void ) {
 
 	cgs.media.deferShader = trap_R_RegisterShaderNoMip( "gfx/2d/defer.tga" );
 
-	if ( cgs.gametype < GT_TEAM || cgs.gametype == GT_PORTAL ) {
-		cgs.media.scoreboardWhiteBg = trap_R_RegisterShader( "scoreboard/whiteBg" );
-		cgs.media.scoreboardWhiteTop = trap_R_RegisterShaderNoMip( "scoreboard/whiteTop" );
-		cgs.media.scoreboardReady = trap_R_RegisterShaderNoMip( "scoreboard/readypic" );
-	} else {
-		cgs.media.scoreboardRedBg = trap_R_RegisterShader( "scoreboard/redBg" );
-		cgs.media.scoreboardBlueBg = trap_R_RegisterShader( "scoreboard/blueBg" );
-		cgs.media.scoreboardRedTop = trap_R_RegisterShaderNoMip( "scoreboard/redTop" );
-		cgs.media.scoreboardBlueTop = trap_R_RegisterShaderNoMip( "scoreboard/blueTop" );
-		cgs.media.scoreboardReady = trap_R_RegisterShaderNoMip( "scoreboard/readypic" );
-	}
-	if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
-		cgs.media.scoreboardSkull = trap_R_RegisterShaderNoMip( "gfx/scoreboard/skull.tga" );
-	}
-
 	cgs.media.smokePuffShader = trap_R_RegisterShader( "smokePuff" );
 	cgs.media.smokePuffRageProShader = trap_R_RegisterShader( "smokePuffRagePro" );
 	cgs.media.shotgunSmokePuffShader = trap_R_RegisterShader( "shotgunSmokePuff" );
@@ -1100,7 +1091,7 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.crosshairColorShader[9] = trap_R_RegisterShader( "crosshairj" );
 
 	cgs.media.backTileShader = trap_R_RegisterShader( "gfx/2d/backtile" );
-	cgs.media.noammoShader = trap_R_RegisterShader( "icons/noammo" );
+	cgs.media.noammoShader = trap_R_RegisterShaderNoMip( "icons/noammo" );
 
 	// powerup shaders
 	cgs.media.quadShader = trap_R_RegisterShader("powerups/quad" );
@@ -1109,20 +1100,6 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.battleWeaponShader = trap_R_RegisterShader("powerups/battleWeapon" );
 	cgs.media.invisShader = trap_R_RegisterShader("powerups/invisibility" );
 	cgs.media.regenShader = trap_R_RegisterShader("powerups/regen" );
-	if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
-		cgs.media.runeShader[PW_STRENGTH] = trap_R_RegisterShader("runes/str" );
-		cgs.media.runeShader[PW_RESISTANCE] = trap_R_RegisterShader("runes/res" );
-		cgs.media.runeShader[PW_HASTE_RUNE] = trap_R_RegisterShader("runes/hst" );
-		cgs.media.runeShader[PW_REGEN_RUNE] = trap_R_RegisterShader("runes/reg" );
-		cgs.media.runeShader[PW_VAMPIRE] = trap_R_RegisterShader("runes/vmp" );
-		cgs.media.runeShader[PW_GRAPPLE_RUNE] = trap_R_RegisterShader("runes/grp" );
-		cgs.media.runeWeaponShader[PW_STRENGTH] = trap_R_RegisterShader("runes/strW" );
-		cgs.media.runeWeaponShader[PW_RESISTANCE] = trap_R_RegisterShader("runes/resW" );
-		cgs.media.runeWeaponShader[PW_HASTE_RUNE] = trap_R_RegisterShader("runes/hstW" );
-		cgs.media.runeWeaponShader[PW_REGEN_RUNE] = trap_R_RegisterShader("runes/regW" );
-		cgs.media.runeWeaponShader[PW_VAMPIRE] = trap_R_RegisterShader("runes/vmpW" );
-		cgs.media.runeWeaponShader[PW_GRAPPLE_RUNE] = trap_R_RegisterShader("runes/grpW" );
-	}
 	cgs.media.hastePuffShader = trap_R_RegisterShader("hasteSmokePuff" );
 
 #ifdef MISSIONPACK
@@ -1137,7 +1114,7 @@ static void CG_RegisterGraphics( void ) {
 #ifdef MISSIONPACK
 	if ( BG_IsFlagGametype( cgs.gametype ) || cgs.gametype == GT_HARVESTER || cg_buildScript.integer ) {
 #else
-	if ( BG_IsFlagGametype( cgs.gametype ) || cg_buildScript.integer ) {
+	if ( cgs.gametype == GT_CTF || cgs.gametype == GT_1FCTF || cg_buildScript.integer || cgs.gametype == GT_CCTF || cgs.gametype == GT_CTFS ) {
 #endif
 		cgs.media.redFlagModel = trap_R_RegisterModel( "models/flags/r_flag.md3" );
 		cgs.media.blueFlagModel = trap_R_RegisterModel( "models/flags/b_flag.md3" );
@@ -1360,6 +1337,9 @@ static void CG_RegisterGraphics( void ) {
 
 #endif
 	// Threewave graphics assets
+	if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
+		cgs.media.scoreboardSkull = trap_R_RegisterShaderNoMip( "gfx/scoreboard/skull.tga" );
+	}
 	if ( cgs.gametype == GT_CTFS ) {
 		cgs.media.fistRedShader = trap_R_RegisterShaderNoMip( "gfx/status/fist_red.tga" );
 		cgs.media.fistBlueShader = trap_R_RegisterShaderNoMip( "gfx/status/fist_blue.tga" );
@@ -1370,6 +1350,18 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.teamRedShader = trap_R_RegisterShaderNoMip( "gfx/status/team_red.tga" );
 	cgs.media.teamBlueShader = trap_R_RegisterShaderNoMip( "gfx/status/team_blue.tga" );
 	if ( cgs.gametype == GT_CCTF || cgs.lithium ) {
+		cgs.media.runeShader[PW_STRENGTH] = trap_R_RegisterShader( "runes/str" );
+		cgs.media.runeShader[PW_HASTE_RUNE] = trap_R_RegisterShader( "runes/hst" );
+		cgs.media.runeShader[PW_REGEN_RUNE] = trap_R_RegisterShader( "runes/reg" );
+		cgs.media.runeShader[PW_RESISTANCE] = trap_R_RegisterShader( "runes/res" );
+		cgs.media.runeWeaponShader[PW_STRENGTH] = trap_R_RegisterShader( "runes/strW" );
+		cgs.media.runeWeaponShader[PW_HASTE_RUNE] = trap_R_RegisterShader( "runes/hstW" );
+		cgs.media.runeWeaponShader[PW_REGEN_RUNE] = trap_R_RegisterShader( "runes/regW" );
+		cgs.media.runeWeaponShader[PW_RESISTANCE] = trap_R_RegisterShader( "runes/resW" );
+		cgs.media.runeShader[PW_VAMPIRE] = trap_R_RegisterShader( "runes/vmp" );
+		cgs.media.runeShader[PW_GRAPPLE_RUNE] = trap_R_RegisterShader( "runes/grp" );
+		cgs.media.runeWeaponShader[PW_VAMPIRE] = trap_R_RegisterShader( "runes/vmpW" );
+		cgs.media.runeWeaponShader[PW_GRAPPLE_RUNE] = trap_R_RegisterShader( "runes/grpW" );
 		cgs.media.greenArmorModel = trap_R_RegisterModel( "models/powerups/armor/armor_green.md3" );
 		cgs.media.greenArmorIcon = trap_R_RegisterShaderNoMip( "icons/greenarmoricon" );
 		cgs.media.redArmorModel = trap_R_RegisterModel( "models/powerups/armor/armor_red.md3" );
@@ -1380,14 +1372,22 @@ static void CG_RegisterGraphics( void ) {
 	if ( cgs.gametype < GT_TEAM || cgs.gametype == GT_PORTAL ) {
 		cgs.media.firstPlaceShader = trap_R_RegisterShaderNoMip( "gfx/status/1stplace.tga" );
 		cgs.media.secondPlaceShader = trap_R_RegisterShaderNoMip( "gfx/status/2ndplace.tga" );
+		cgs.media.scoreboardWhiteBg = trap_R_RegisterShader( "scoreboard/whiteBg" );
+		cgs.media.scoreboardWhiteTop = trap_R_RegisterShaderNoMip( "scoreboard/whiteTop" );
+		cgs.media.scoreboardReady = trap_R_RegisterShaderNoMip( "scoreboard/readypic" );
 	} else {
+		cgs.media.scoreboardRedBg = trap_R_RegisterShader( "scoreboard/redBg" );
+		cgs.media.scoreboardBlueBg = trap_R_RegisterShader( "scoreboard/blueBg" );
+		cgs.media.scoreboardRedTop = trap_R_RegisterShaderNoMip( "scoreboard/redTop" );
+		cgs.media.scoreboardBlueTop = trap_R_RegisterShaderNoMip( "scoreboard/blueTop" );
+		cgs.media.scoreboardReady = trap_R_RegisterShaderNoMip( "scoreboard/readypic" );
 		cgs.media.teamRedFlagShader = trap_R_RegisterShaderNoMip( "gfx/status/team_redf" );
 		cgs.media.teamBlueFlagShader = trap_R_RegisterShaderNoMip( "gfx/status/team_bluef" );
 	}
 	if ( cgs.gametype > GT_TEAM ) {
-		cgs.media.flagIconShader = trap_R_RegisterShaderNoMip( "gfx/status/flag_icon.tga" );
-		cgs.media.flagIconXShader = trap_R_RegisterShaderNoMip( "gfx/status/flag_icon_x.tga" );
-		cgs.media.flagIconDShader = trap_R_RegisterShaderNoMip( "gfx/status/flag_icon_d.tga" );
+		cgs.media.flagIconShaders[0] = trap_R_RegisterShaderNoMip( "gfx/status/flag_icon.tga" );
+		cgs.media.flagIconShaders[1] = trap_R_RegisterShaderNoMip( "gfx/status/flag_icon_x.tga" );
+		cgs.media.flagIconShaders[2] = trap_R_RegisterShaderNoMip( "gfx/status/flag_icon_d.tga" );
 		cgs.media.flagTrailRedShader = trap_R_RegisterShaderNoMip( "effects/flagtrail_r" );
 		cgs.media.flagTrailBlueShader = trap_R_RegisterShaderNoMip( "effects/flagtrail_b" );
 	}
@@ -1402,10 +1402,10 @@ static void CG_RegisterGraphics( void ) {
 	cgs.media.teamLightningNewShader = trap_R_RegisterShader( "teamLightningBoltNew" );
 	cgs.media.teamPlasmaBallShader = trap_R_RegisterShader( "sprites/plasma_team" );
 	cgs.media.teamPlasmaExplosionShader = trap_R_RegisterShader( "plasmaExplosion_team" );
-	cgs.media.unlockedShader = trap_R_RegisterShaderNoMip( "gfx/unlocked" );
-	cgs.media.lockedShader = trap_R_RegisterShaderNoMip( "gfx/locked" );
-	cgs.media.noCoachingShader = trap_R_RegisterShaderNoMip( "gfx/nocoaching" );
-	cgs.media.coachingShader = trap_R_RegisterShaderNoMip( "gfx/coaching" );
+	cgs.media.teamLockedShaders[0] = trap_R_RegisterShaderNoMip( "gfx/unlocked" );
+	cgs.media.teamLockedShaders[1] = trap_R_RegisterShaderNoMip( "gfx/locked" );
+	cgs.media.teamCoachingShaders[0] = trap_R_RegisterShaderNoMip( "gfx/nocoaching" );
+	cgs.media.teamCoachingShaders[1] = trap_R_RegisterShaderNoMip( "gfx/coaching" );
 	CG_RegisterClientModelname( &cgs.media.orbbRedClient, "orbb", "red", "orbb", "red", "" );
 	CG_RegisterClientModelname( &cgs.media.orbbBlueClient, "orbb", "blue", "orbb", "blue", "" );
 	cgs.media.radioSpriteShader = trap_R_RegisterShaderNoMip( "radioSprite" );
@@ -2039,14 +2039,12 @@ static void CG_FeederSelection(float feederID, int index) {
 }
 #endif
 
-#ifdef MISSIONPACK // bk001204 - only needed there
 static float CG_Cvar_Get(const char *cvar) {
 	char buff[128];
 	memset(buff, 0, sizeof(buff));
 	trap_Cvar_VariableStringBuffer(cvar, buff, sizeof(buff));
 	return atof(buff);
 }
-#endif
 
 #ifdef MISSIONPACK
 void CG_Text_PaintWithCursor(float x, float y, float scale, vec4_t color, const char *text, int cursorPos, char cursor, int limit, int style) {
@@ -2190,22 +2188,6 @@ void CG_AssetCache() {
 	cgDC.Assets.sliderThumb = trap_R_RegisterShaderNoMip( ASSET_SLIDER_THUMB );
 }
 #endif
-const char *CG_GametypeShortName( int gt ) {
-	switch ( gt ) {
-	case GT_FFA:			return "FFA";
-	case GT_TOURNAMENT:		return "1V1";
-	case GT_SINGLE_PLAYER:	return "SP";
-	case GT_TEAM:			return "TDM";
-	case GT_CTF:			return "CTF";
-	case GT_1FCTF:			return "1FCTF";
-	case GT_PORTAL:			return "PRTL";
-	case GT_CTFS:			return "CTFS";
-	case GT_CCTF:			return "CCTF";
-	case GT_ARENA:			return "ARENA";
-	default:				return "unknown";
-	}
-}
-
 /*
 =================
 CG_Init
@@ -2216,9 +2198,6 @@ Will perform callbacks to make the loading info screen update.
 */
 void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 	const char		*s;
-	fileHandle_t	gsFile;
-	char			lineBuf[1024];
-	int				i;
 
 	// clear everything
 	memset( &cgs, 0, sizeof( cgs ) );
@@ -2258,17 +2237,22 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 	trap_GetGameState( &cgs.gameState );
 
 	// dump gamestate configstrings to gamestate.txt (retail fn#26)
-	trap_FS_FOpenFile( "gamestate.txt", &gsFile, FS_WRITE );
-	if ( gsFile ) {
+	{
+		int				i;
+		char			lineBuf[1024];
+		fileHandle_t	gsFile;
+
+		trap_FS_FOpenFile( "gamestate.txt", &gsFile, FS_WRITE );
 		memset( lineBuf, 0, sizeof( lineBuf ) );
 		Com_sprintf( lineBuf, sizeof( lineBuf ), "[NUM] [                NAME] [LENGTH] [STRING...\n" );
 		trap_FS_Write( lineBuf, strlen( lineBuf ), gsFile );
 		for ( i = 0; i < MAX_CONFIGSTRINGS; i++ ) {
 			if ( cgs.gameState.stringOffsets[i] ) {
-				const char *csStr = cgs.gameState.stringData + cgs.gameState.stringOffsets[i];
 				memset( lineBuf, 0, sizeof( lineBuf ) );
 				Com_sprintf( lineBuf, sizeof( lineBuf ), "[%3d] [%20s] [ %4d ] [%s]\n",
-					i, BG_ConfigStringName( i ), (int)strlen( csStr ), csStr );
+					i, BG_ConfigStringName( i ),
+					strlen( cgs.gameState.stringData + cgs.gameState.stringOffsets[i] ),
+					cgs.gameState.stringData + cgs.gameState.stringOffsets[i] );
 				trap_FS_Write( lineBuf, strlen( lineBuf ), gsFile );
 			}
 		}
@@ -2280,7 +2264,7 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 	cgs.loadingSoundTotal = 100;
 	cgs.loadingGraphicsTotal = 150;
 	cgs.loadingClientTotal = 1;
-	memset( &cg.scoreStats, 0, sizeof( cg.scoreStats ) );
+	memset( &cgs.scoreStats, 0, sizeof( cgs.scoreStats ) );
 
 	// check version (retail warns in CG_Init and errors in CG_DrawActiveFrame)
 	s = CG_ConfigString( CS_GAME_VERSION );
@@ -2301,6 +2285,8 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 	if ( cgs.gametype == GT_CTFS || cgs.gametype == GT_ARENA ) {
 		cg.ctfsLastRoundInfo = 0;
 		cg.ctfsRound = -1;
+		cg.ctfsUnused1 = 0;
+		cg.ctfsUnused2 = 0;
 		cg.ctfsRoundEndTime = 0;
 		cg.ctfsCountedFight = 1;
 	}
@@ -2372,6 +2358,88 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 	}
 }
 
+portalInfo_t *CG_FindPortal( int entityNum ) {
+	int i;
+
+	for ( i = 0; i < MAX_PORTALS + 1; i++ ) {
+		if ( portals[i].entityNum == entityNum ) {
+			return &portals[i];
+		}
+	}
+	return NULL;
+}
+
+void CG_ParsePortals( char *str ) {
+	char	buf[72];
+	int		i;
+	char	*p;
+	char	portalNumStr[69];
+	char	entNumStr[5];
+	char	mapName[MAX_QPATH];
+	char	longName[MAX_STRING_CHARS];
+	char	author[MAX_STRING_CHARS];
+	int		count;
+
+	count = 0;
+	p = str;
+	while ( *p ) {
+		if ( *p == ',' ) {
+			count++;
+		}
+		p++;
+	}
+
+	if ( !count ) {
+		return;
+	}
+
+	for ( i = 0; i < count; i++ ) {
+		CG_GetToken( str, buf, i, ',' );
+		CG_GetToken( buf, entNumStr, 0, '=' );
+		CG_GetToken( buf, mapName, 1, '=' );
+		CG_GetToken( buf, longName, 2, '=' );
+		CG_GetToken( buf, author, 3, '=' );
+		CG_GetToken( buf, portalNumStr, 4, '=' );
+		portals[numPortals].entityNum = atoi( entNumStr );
+		strcpy( portals[numPortals].mapName, mapName );
+		strcpy( portals[numPortals].longName, longName );
+		strcpy( portals[numPortals].author, author );
+		portals[numPortals].portalNum = atoi( portalNumStr );
+		numPortals++;
+	}
+}
+
+char *CG_GetToken( char *src, char *dst, int num, char sep ) {
+	char	*p;
+	char	*q;
+	int		count;
+
+	p = src;
+	q = dst;
+	count = 0;
+
+	if ( num != 0 ) {
+		while ( count < num ) {
+			p++;
+			if ( *p == sep ) {
+				count++;
+			}
+			if ( *p == '\0' ) {
+				return NULL;
+			}
+		}
+		p++;
+	}
+
+	while ( *p != sep && *p != '\0' ) {
+		*q = *p;
+		q++;
+		p++;
+	}
+	*q = '\0';
+	return dst;
+}
+
 /*
 =================
 CG_Shutdown
@@ -2406,3 +2474,60 @@ void CG_KeyEvent(int key, qboolean down) {
 void CG_MouseEvent(int x, int y) {
 }
 #endif
+
+const char *CG_GametypeShortName( int gt ) {
+	switch ( gt ) {
+	case GT_FFA:			return "FFA";
+	case GT_TOURNAMENT:		return "1V1";
+	case GT_SINGLE_PLAYER:	return "SP";
+	case GT_TEAM:			return "TDM";
+	case GT_CTF:			return "CTF";
+	case GT_1FCTF:			return "1FCTF";
+	case GT_PORTAL:			return "PRTL";
+	case GT_CTFS:			return "CTFS";
+	case GT_CCTF:			return "CCTF";
+	case GT_ARENA:			return "ARENA";
+	default:				return "unknown";
+	}
+}
+
+char *CG_BuildDemoName( void ) {
+	char	*p;
+	qtime_t	tm;
+	char	name1[64];
+	char	name2[64];
+	char	*result;
+
+	strncpy( name1, cgs.clientinfo[cg.clientNum].name, 64 );
+	name1[63] = '\0';
+	p = name1;
+	Q_CleanStr( p );
+	while ( *p ) {
+		if ( Q_isalpha( *p ) || CG_IsDigit( *p ) ) {
+			p++;
+		} else {
+			*p = '_';
+			p++;
+		}
+	}
+
+	strncpy( name2, cgs.clientinfo[cg.snap->ps.clientNum].name, 64 );
+	name2[63] = '\0';
+	p = name2;
+	Q_CleanStr( p );
+	while ( *p ) {
+		if ( Q_isalpha( *p ) || CG_IsDigit( *p ) ) {
+			p++;
+		} else {
+			*p = '_';
+			p++;
+		}
+	}
+
+	trap_RealTime( &tm );
+	result = va( "%s-%s-(%s)%i.%i.%i-%i.%i.%i",
+		name1, CG_GametypeShortName( cgs.gametype ), name2,
+		tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday,
+		tm.tm_hour, tm.tm_min, tm.tm_sec );
+	return result;
+}
