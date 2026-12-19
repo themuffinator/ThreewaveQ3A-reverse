@@ -51,29 +51,34 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define MODELSPIN_ROTATE_PAUSE	"menu/uie_art/rotate_pause"
 #define MODELSPIN_ROTATE_PAUSE1	"menu/uie_art/rotate_pause1"
 
-static int			dp_realtime;
-static float		jumpHeight;
-static float		s_tubeTime;
-
 static qboolean		s_sfxCached = qfalse;
 static int			s_teammodel = MODELTYPE_DM;
 static qboolean		s_crashInit = qtrue;
-static qboolean		s_crashDetected = qfalse;
 static int			s_crashFrames = 3;
-static int			s_timedAnim = 0;
-static int			s_lastWeapon = WP_MACHINEGUN;
-static int			s_usePromodeSkins = 0;
 
-static sfxHandle_t	s_weaponSounds[WP_NUM_WEAPONS][4];
-static sfxHandle_t	s_weaponHumSounds[WP_NUM_WEAPONS];
+typedef struct {
+	sfxHandle_t	taunt;
+	sfxHandle_t	pain;
+	sfxHandle_t	jump;
+	sfxHandle_t	land;
+	sfxHandle_t	death[3];
+	sfxHandle_t	weaponChange;
+	int			footstepType;
+	sfxHandle_t	footsteps[4];
+} playerSounds_t;
 
-static sfxHandle_t	s_tauntSound;
-static sfxHandle_t	s_jumpSound;
-static sfxHandle_t	s_landSound;
-static sfxHandle_t	s_deathSound[3];
-static sfxHandle_t	s_weaponChangeSound;
-static int			s_footstepType;
-static sfxHandle_t	s_footstepSounds[4];
+typedef struct {
+	sfxHandle_t	fire[MAX_WEAPONS][4];
+	sfxHandle_t	hum[MAX_WEAPONS];
+} weaponSounds_t;
+
+static weaponSounds_t	s_weaponSounds;
+static playerSounds_t	s_playerSounds;
+static int			dp_realtime;
+static float		jumpHeight;
+static int			s_timedAnim;
+static qboolean		s_crashDetected;
+static float		s_tubeTime;
 
 static const char *footstep_names[] = {
 	"step",
@@ -85,12 +90,11 @@ static const char *footstep_names[] = {
 	"splash"
 };
 
-static char s_skinBuf[MAX_QPATH];
 static char s_modelBuf[MAX_QPATH];
+static char s_skinBuf[MAX_QPATH];
 
 static void UI_PlayerInfo_SetWeapon( playerInfo_t *pi, weapon_t weaponNum );
 static void UIE_PlayerInfo_LoadModel( model_t *m );
-static void UIE_PlayerInfo_SetAnim( model_t *m, int anim );
 static int UIE_PlayerInfo_FireDelay( playerInfo_t *pi );
 
 
@@ -100,33 +104,32 @@ UIE_PlayerInfo_Cache
 ===============
 */
 void UIE_PlayerInfo_Cache( void ) {
-	memset( s_weaponSounds, 0, sizeof( s_weaponSounds ) );
-	memset( s_weaponHumSounds, 0, sizeof( s_weaponHumSounds ) );
+	memset( &s_weaponSounds, 0, sizeof( s_weaponSounds ) );
 
-	s_weaponSounds[WP_GAUNTLET][0] = trap_S_RegisterSound( "sound/weapons/melee/fstatck.wav", qfalse );
+	s_weaponSounds.fire[WP_GAUNTLET][0] = trap_S_RegisterSound( "sound/weapons/melee/fstatck.wav", qfalse );
 
-	s_weaponSounds[WP_MACHINEGUN][0] = trap_S_RegisterSound( "sound/weapons/machinegun/machgf1b.wav", qfalse );
-	s_weaponSounds[WP_MACHINEGUN][1] = trap_S_RegisterSound( "sound/weapons/machinegun/machgf2b.wav", qfalse );
-	s_weaponSounds[WP_MACHINEGUN][2] = trap_S_RegisterSound( "sound/weapons/machinegun/machgf3b.wav", qfalse );
-	s_weaponSounds[WP_MACHINEGUN][3] = trap_S_RegisterSound( "sound/weapons/machinegun/machgf4b.wav", qfalse );
+	s_weaponSounds.fire[WP_MACHINEGUN][0] = trap_S_RegisterSound( "sound/weapons/machinegun/machgf1b.wav", qfalse );
+	s_weaponSounds.fire[WP_MACHINEGUN][1] = trap_S_RegisterSound( "sound/weapons/machinegun/machgf2b.wav", qfalse );
+	s_weaponSounds.fire[WP_MACHINEGUN][2] = trap_S_RegisterSound( "sound/weapons/machinegun/machgf3b.wav", qfalse );
+	s_weaponSounds.fire[WP_MACHINEGUN][3] = trap_S_RegisterSound( "sound/weapons/machinegun/machgf4b.wav", qfalse );
 
-	s_weaponSounds[WP_SHOTGUN][0] = trap_S_RegisterSound( "sound/weapons/shotgun/sshotf1b.wav", qfalse );
-	s_weaponSounds[WP_GRENADE_LAUNCHER][0] = trap_S_RegisterSound( "sound/weapons/grenade/grenlf1a.wav", qfalse );
-	s_weaponSounds[WP_ROCKET_LAUNCHER][0] = trap_S_RegisterSound( "sound/weapons/rocket/rocklf1a.wav", qfalse );
-	s_weaponSounds[WP_LIGHTNING][0] = trap_S_RegisterSound( "sound/weapons/lightning/lg_fire.wav", qfalse );
-	s_weaponSounds[WP_RAILGUN][0] = trap_S_RegisterSound( "sound/weapons/railgun/railgf1a.wav", qfalse );
-	s_weaponSounds[WP_PLASMAGUN][0] = trap_S_RegisterSound( "sound/weapons/plasma/hyprbf1a.wav", qfalse );
-	s_weaponSounds[WP_BFG][0] = trap_S_RegisterSound( "sound/weapons/bfg/bfg_fire.wav", qfalse );
-	s_weaponSounds[WP_GRAPPLING_HOOK][0] = trap_S_RegisterSound( "sound/cctf/grapple/grapple_fire.wav", qfalse );
+	s_weaponSounds.fire[WP_SHOTGUN][0] = trap_S_RegisterSound( "sound/weapons/shotgun/sshotf1b.wav", qfalse );
+	s_weaponSounds.fire[WP_GRENADE_LAUNCHER][0] = trap_S_RegisterSound( "sound/weapons/grenade/grenlf1a.wav", qfalse );
+	s_weaponSounds.fire[WP_ROCKET_LAUNCHER][0] = trap_S_RegisterSound( "sound/weapons/rocket/rocklf1a.wav", qfalse );
+	s_weaponSounds.fire[WP_LIGHTNING][0] = trap_S_RegisterSound( "sound/weapons/lightning/lg_fire.wav", qfalse );
+	s_weaponSounds.fire[WP_RAILGUN][0] = trap_S_RegisterSound( "sound/weapons/railgun/railgf1a.wav", qfalse );
+	s_weaponSounds.fire[WP_PLASMAGUN][0] = trap_S_RegisterSound( "sound/weapons/plasma/hyprbf1a.wav", qfalse );
+	s_weaponSounds.fire[WP_BFG][0] = trap_S_RegisterSound( "sound/weapons/bfg/bfg_fire.wav", qfalse );
+	s_weaponSounds.fire[WP_GRAPPLING_HOOK][0] = trap_S_RegisterSound( "sound/cctf/grapple/grapple_fire.wav", qfalse );
 
-	s_weaponSounds[WP_NAILGUN][0] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire1.wav", qfalse );
-	s_weaponSounds[WP_NAILGUN][1] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire2.wav", qfalse );
-	s_weaponSounds[WP_NAILGUN][2] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire3.wav", qfalse );
-	s_weaponSounds[WP_NAILGUN][3] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire4.wav", qfalse );
+	s_weaponSounds.fire[WP_NAILGUN][0] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire1.wav", qfalse );
+	s_weaponSounds.fire[WP_NAILGUN][1] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire2.wav", qfalse );
+	s_weaponSounds.fire[WP_NAILGUN][2] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire3.wav", qfalse );
+	s_weaponSounds.fire[WP_NAILGUN][3] = trap_S_RegisterSound( "sound/cctf/nailgun/nailgun_fire4.wav", qfalse );
 
-	s_weaponHumSounds[WP_LIGHTNING] = trap_S_RegisterSound( "sound/weapons/lightning/lg_hum.wav", qfalse );
-	s_weaponHumSounds[WP_GAUNTLET] = trap_S_RegisterSound( "sound/weapons/melee/fstrun.wav", qfalse );
-	s_weaponHumSounds[WP_GRAPPLING_HOOK] = trap_S_RegisterSound( "sound/cctf/grapple/grapple_hum.wav", qfalse );
+	s_weaponSounds.hum[WP_LIGHTNING] = trap_S_RegisterSound( "sound/weapons/lightning/lg_hum.wav", qfalse );
+	s_weaponSounds.hum[WP_GAUNTLET] = trap_S_RegisterSound( "sound/weapons/melee/fstrun.wav", qfalse );
+	s_weaponSounds.hum[WP_GRAPPLING_HOOK] = trap_S_RegisterSound( "sound/cctf/grapple/grapple_hum.wav", qfalse );
 
 	s_sfxCached = qtrue;
 }
@@ -143,9 +146,8 @@ static void UIE_PlayerInfo_PlayWeaponFireSound( playerInfo_t *pi ) {
 
 	weapon = pi->weapon;
 	pi->muzzleFlashTime = dp_realtime + UI_TIMER_MUZZLE_FLASH;
-	if ( weapon == WP_GAUNTLET ) {
+	if ( weapon == WP_GAUNTLET )
 		pi->muzzleFlashTime += 40;
-	}
 
 	if ( !uie_s_animsfx.integer ) {
 		return;
@@ -163,7 +165,7 @@ static void UIE_PlayerInfo_PlayWeaponFireSound( playerInfo_t *pi ) {
 		idx = rand() & 3;
 	}
 
-	trap_S_StartLocalSound( s_weaponSounds[weapon][idx], CHAN_WEAPON );
+	trap_S_StartLocalSound( s_weaponSounds.fire[weapon][idx], CHAN_WEAPON );
 }
 
 
@@ -184,19 +186,19 @@ static void UIE_PlayerInfo_PlayAnimSound( int torsoAnim, int legsAnim ) {
 	channel = CHAN_VOICE;
 	switch ( torsoAnim ) {
 	case TORSO_GESTURE:
-		sfx = s_tauntSound;
+		sfx = s_playerSounds.taunt;
 		break;
 	case BOTH_DEATH1:
-		sfx = s_deathSound[0];
+		sfx = s_playerSounds.death[0];
 		break;
 	case BOTH_DEATH2:
-		sfx = s_deathSound[1];
+		sfx = s_playerSounds.death[1];
 		break;
 	case BOTH_DEATH3:
-		sfx = s_deathSound[2];
+		sfx = s_playerSounds.death[2];
 		break;
 	case TORSO_DROP:
-		sfx = s_weaponChangeSound;
+		sfx = s_playerSounds.weaponChange;
 		channel = CHAN_BODY;
 		break;
 	}
@@ -207,10 +209,10 @@ static void UIE_PlayerInfo_PlayAnimSound( int torsoAnim, int legsAnim ) {
 	sfx = 0;
 	switch ( legsAnim ) {
 	case LEGS_JUMP:
-		sfx = s_jumpSound;
+		sfx = s_playerSounds.jump;
 		break;
 	case LEGS_LAND:
-		sfx = s_landSound;
+		sfx = s_playerSounds.land;
 		break;
 	}
 	if ( sfx ) {
@@ -227,8 +229,8 @@ UIE_PlayerInfo_CheckFootsteps
 static void UIE_PlayerInfo_CheckFootsteps( playerInfo_t *pi ) {
 	int oldFrame;
 	int frame;
-	int anim;
 	int half;
+	int anim;
 	lerpFrame_t *lf;
 	animation_t *a;
 
@@ -239,9 +241,6 @@ static void UIE_PlayerInfo_CheckFootsteps( playerInfo_t *pi ) {
 	oldFrame = pi->lastFootstepFrame;
 	lf = &pi->legs;
 	a = lf->animation;
-	if ( !a || !a->frameLerp ) {
-		return;
-	}
 
 	frame = ( lf->frameTime - lf->animationTime ) / a->frameLerp;
 	if ( frame >= a->numFrames ) {
@@ -261,7 +260,7 @@ static void UIE_PlayerInfo_CheckFootsteps( playerInfo_t *pi ) {
 
 	half = a->numFrames / 2;
 	if ( ( oldFrame <= half && frame > half ) || ( oldFrame > frame && frame >= 0 ) ) {
-		trap_S_StartLocalSound( s_footstepSounds[ rand() & 3 ], CHAN_BODY );
+		trap_S_StartLocalSound( s_playerSounds.footsteps[ rand() & 3 ], CHAN_BODY );
 	}
 }
 
@@ -855,6 +854,7 @@ static void UI_PlayerAngles( model_t *m, vec3_t legs[3], vec3_t torso[3], vec3_t
 	float			dest;
 	float			adjust;
 	modelRotate_t	*spin;
+	float			delta;
 
 	pi = &m->playerinfo;
 	VectorCopy( pi->viewAngles, headAngles );
@@ -903,16 +903,14 @@ static void UI_PlayerAngles( model_t *m, vec3_t legs[3], vec3_t torso[3], vec3_t
 
 	spin = &m->spin;
 	if ( spin->active ) {
-		float delta = 0;
+		delta = 0;
 		if ( !spin->paused ) {
 			delta = 0.0225f * (float)( spin->speed * uis.frametime );
 			spin->angle += delta;
-			if ( spin->angle > 360.0f ) {
+			if ( spin->angle > 360.0f )
 				spin->angle -= 360.0f;
-			}
-			if ( spin->angle < -360.0f ) {
+			if ( spin->angle < -360.0f )
 				spin->angle += 360.0f;
-			}
 		}
 		legsAngles[YAW] += spin->angle;
 	}
@@ -985,11 +983,10 @@ UI_NailgunTubeOffset
 ======================
 */
 static float UI_NailgunTubeOffset( playerInfo_t *pi, int tube ) {
-	int torsoAnim;
 	int delta;
 
-	torsoAnim = pi->torsoAnim & ~ANIM_TOGGLEBIT;
-	if ( torsoAnim != TORSO_ATTACK && torsoAnim != TORSO_ATTACK2 ) {
+	if ( ( pi->torsoAnim & ~ANIM_TOGGLEBIT ) != TORSO_ATTACK &&
+		 ( pi->torsoAnim & ~ANIM_TOGGLEBIT ) != TORSO_ATTACK2 ) {
 		pi->nailgunTime = dp_realtime;
 		s_tubeTime = 1e8f;
 		return -3.0f;
@@ -1005,24 +1002,20 @@ static float UI_NailgunTubeOffset( playerInfo_t *pi, int tube ) {
 		s_tubeTime -= 110.0f;
 		break;
 	case 2:
-		if ( s_tubeTime >= 220.0f ) {
+		if ( s_tubeTime >= 220.0f )
 			s_tubeTime -= 220.0f;
-		} else {
+		else if ( s_tubeTime < 220.0f )
 			s_tubeTime += 220.0f;
-		}
-		if ( delta < 220 ) {
+		if ( delta < 220 )
 			s_tubeTime = 550.0f;
-		}
 		break;
 	case 3:
-		if ( s_tubeTime >= 330.0f ) {
+		if ( s_tubeTime >= 330.0f )
 			s_tubeTime -= 330.0f;
-		} else {
+		else if ( s_tubeTime < 330.0f )
 			s_tubeTime += 110.0f;
-		}
-		if ( delta < 330 ) {
+		if ( delta < 330 )
 			s_tubeTime = 550.0f;
-		}
 		break;
 	}
 
@@ -1039,8 +1032,7 @@ UI_InRange
 ======================
 */
 static qboolean UI_InRange( int val, int target, int width ) {
-	int half = width / 2;
-	if ( val <= target + half && val >= target - half ) {
+	if ( val <= target + width / 2 && val >= target - width / 2 ) {
 		return qtrue;
 	}
 	return qfalse;
@@ -1054,13 +1046,25 @@ UI_ColorCharIndex
 */
 static int UI_ColorCharIndex( char c ) {
 	c = (char)tolower( c );
-	if ( c >= '0' && c <= '9' ) {
-		return c - '0';
+	switch ( c ) {
+	case '0': return 0;
+	case '1': return 1;
+	case '2': return 2;
+	case '3': return 3;
+	case '4': return 4;
+	case '5': return 5;
+	case '6': return 6;
+	case '7': return 7;
+	case '8': return 8;
+	case '9': return 9;
+	case 'a': return 10;
+	case 'b': return 11;
+	case 'c': return 12;
+	case 'd': return 13;
+	case 'e': return 14;
+	case 'f': return 15;
+	default: return 7;
 	}
-	if ( c >= 'a' && c <= 'f' ) {
-		return 10 + ( c - 'a' );
-	}
-	return 7;
 }
 
 
@@ -1124,15 +1128,13 @@ static float *UI_GetPartColor( int part ) {
 	trap_Cvar_VariableStringBuffer( "cg_enemyColors", enemyColors, sizeof( enemyColors ) );
 
 	if ( s_teammodel == MODELTYPE_DM || s_teammodel == MODELTYPE_TEAM ) {
-		if ( strlen( colorStr ) > 1 ) {
+		if ( strlen( colorStr ) > 1 )
 			return UI_CustomPartColor( part, colorStr );
-		}
 		return UI_DefaultPartColor( part, 1 );
 	}
 	if ( s_teammodel == MODELTYPE_ENEMY ) {
-		if ( strlen( enemyColors ) > 1 ) {
+		if ( strlen( enemyColors ) > 1 )
 			return UI_CustomPartColor( part, enemyColors );
-		}
 		return UI_DefaultPartColor( part, 2 );
 	}
 	return colorWhite;
@@ -1341,31 +1343,30 @@ static void UI_DrawPlayerModel( float x, float y, float w, float h, model_t *m, 
 	// add nailgun 4 reciprocating tubes
 	//
 	if ( pi->realWeapon == WP_NAILGUN ) {
-		vec3_t	flashOffset;
+		refEntity_t	tube;
 		int		i;
+		vec3_t	tubeOffset;
+		vec3_t	angles;
+		vec3_t	flashOffset;
 
 		flashOffset[0] = 6.0f;
 		flashOffset[1] = 0.0f;
 		flashOffset[2] = -0.2f;
 
 		for ( i = 0; i < 4; i++ ) {
-			vec3_t	tubeOffset;
-
-			memset( &barrel, 0, sizeof( barrel ) );
-			memset( tubeOffset, 0, sizeof( tubeOffset ) );
-			VectorCopy( origin, barrel.lightingOrigin );
-			barrel.renderfx = renderfx;
-			barrel.hModel = pi->barrelModel;
+			memset( &tube, 0, sizeof( tube ) );
+			memset( tubeOffset, 0, sizeof( vec3_t ) );
+			VectorCopy( origin, tube.lightingOrigin );
+			tube.renderfx = renderfx;
+			tube.hModel = pi->barrelModel;
 
 			tubeOffset[0] = UI_NailgunTubeOffset( pi, i );
 			tubeOffset[2] = -0.2f;
 
-			UI_PositionOffsetEntityOnTag( &barrel, &gun, pi->weaponModel, va( "tag_tube%i", i + 1 ), tubeOffset );
-			trap_R_AddRefEntityToScene( &barrel );
+			UI_PositionOffsetEntityOnTag( &tube, &gun, pi->weaponModel, va( "tag_tube%i", i + 1 ), tubeOffset );
+			trap_R_AddRefEntityToScene( &tube );
 
 			if ( UI_InRange( (int)s_tubeTime, 10, 20 ) ) {
-				vec3_t	angles;
-
 				memset( &flash, 0, sizeof( flash ) );
 				VectorCopy( origin, flash.lightingOrigin );
 				flash.renderfx = renderfx;
@@ -1376,6 +1377,7 @@ static void UI_DrawPlayerModel( float x, float y, float w, float h, model_t *m, 
 				AnglesToAxis( angles, flash.axis );
 				UI_PositionRotatedOffsetEntityOnTag( &flash, &gun, pi->weaponModel, va( "tag_tube%i", i + 1 ), flashOffset );
 				trap_R_AddRefEntityToScene( &flash );
+				VectorClear( angles );
 			}
 		}
 	}
@@ -1384,18 +1386,19 @@ static void UI_DrawPlayerModel( float x, float y, float w, float h, model_t *m, 
 	// add grapple hook
 	//
 	if ( pi->realWeapon == WP_GRAPPLING_HOOK ) {
+		refEntity_t	hook;
 		vec3_t	angles;
 
-		memset( &barrel, 0, sizeof( barrel ) );
-		VectorCopy( origin, barrel.lightingOrigin );
-		barrel.renderfx = renderfx;
-		barrel.hModel = pi->barrelModel;
+		memset( &hook, 0, sizeof( hook ) );
+		VectorCopy( origin, hook.lightingOrigin );
+		hook.renderfx = renderfx;
+		hook.hModel = pi->barrelModel;
 		angles[YAW] = 0;
 		angles[PITCH] = 0;
 		angles[ROLL] = 0;
-		AnglesToAxis( angles, barrel.axis );
-		UI_PositionRotatedEntityOnTag( &barrel, &gun, pi->weaponModel, "tag_hook" );
-		trap_R_AddRefEntityToScene( &barrel );
+		AnglesToAxis( angles, hook.axis );
+		UI_PositionRotatedEntityOnTag( &hook, &gun, pi->weaponModel, "tag_hook" );
+		trap_R_AddRefEntityToScene( &hook );
 	}
 
 	//
@@ -1458,17 +1461,16 @@ static qboolean	UI_RegisterClientSkin( playerInfo_t *pi, const char *modelName, 
 		if ( !pi->headSkin ) {
 			return qfalse;
 		}
-		return qtrue;
-	}
+	} else {
+		Com_sprintf( filename, sizeof( filename ), "models/players/%s/lower_%s.skin", modelName, skinName );
+		pi->legsSkin = trap_R_RegisterSkin( filename );
 
-	Com_sprintf( filename, sizeof( filename ), "models/players/%s/lower_%s.skin", modelName, skinName );
-	pi->legsSkin = trap_R_RegisterSkin( filename );
+		Com_sprintf( filename, sizeof( filename ), "models/players/%s/upper_%s.skin", modelName, skinName );
+		pi->torsoSkin = trap_R_RegisterSkin( filename );
 
-	Com_sprintf( filename, sizeof( filename ), "models/players/%s/upper_%s.skin", modelName, skinName );
-	pi->torsoSkin = trap_R_RegisterSkin( filename );
-
-	if ( !pi->legsSkin || !pi->torsoSkin ) {
-		return qfalse;
+		if ( !pi->legsSkin || !pi->torsoSkin ) {
+			return qfalse;
+		}
 	}
 
 	return qtrue;
@@ -1491,7 +1493,6 @@ static qboolean UI_ParseAnimationFile( const char *filename, animation_t *animat
 	fileHandle_t	f;
 
 	memset( animations, 0, sizeof( animation_t ) * MAX_ANIMATIONS );
-	s_footstepType = 0;
 
 	// load the file
 	len = trap_FS_FOpenFile( filename, &f, FS_READ );
@@ -1500,7 +1501,6 @@ static qboolean UI_ParseAnimationFile( const char *filename, animation_t *animat
 	}
 	if ( len >= ( sizeof( text ) - 1 ) ) {
 		Com_Printf( "File %s too long\n", filename );
-		trap_FS_FCloseFile( f );
 		return qfalse;
 	}
 	trap_FS_Read( text, len, f );
@@ -1510,6 +1510,7 @@ static qboolean UI_ParseAnimationFile( const char *filename, animation_t *animat
 	// parse the text
 	text_p = text;
 	skip = 0;	// quite the compiler warning
+	s_playerSounds.footstepType = 0;
 
 	// read optional parameters
 	while ( 1 ) {
@@ -1524,15 +1525,15 @@ static qboolean UI_ParseAnimationFile( const char *filename, animation_t *animat
 				break;
 			}
 			if ( !Q_stricmp( token, "default" ) || !Q_stricmp( token, "normal" ) ) {
-				s_footstepType = 0;
+				s_playerSounds.footstepType = 0;
 			} else if ( !Q_stricmp( token, "boot" ) ) {
-				s_footstepType = 1;
+				s_playerSounds.footstepType = 1;
 			} else if ( !Q_stricmp( token, "flesh" ) ) {
-				s_footstepType = 2;
+				s_playerSounds.footstepType = 2;
 			} else if ( !Q_stricmp( token, "mech" ) ) {
-				s_footstepType = 3;
+				s_playerSounds.footstepType = 3;
 			} else if ( !Q_stricmp( token, "energy" ) ) {
-				s_footstepType = 4;
+				s_playerSounds.footstepType = 4;
 			} else {
 				Com_Printf( "Bad footsteps parm in %s: %s\n", filename, token );
 			}
@@ -1624,8 +1625,8 @@ static qboolean UI_RegisterClientModelname( model_t *m ) {
 	char			headSkinName[MAX_QPATH];
 	char			filename[MAX_QPATH];
 	char			*slash;
-	const char		*modelSkinName = NULL;
-	const char		*headModelSkinName = NULL;
+	const char		*modelSkinName;
+	const char		*headModelSkinName;
 
 	pi = &m->playerinfo;
 	pi->torsoModel = 0;
@@ -1918,6 +1919,8 @@ void UI_PlayerInfo_SetInfo( playerInfo_t *pi, int legsAnim, int torsoAnim, vec3_
 UIE_PlayerInfo_AdjustAnimAngles
 ===============
 */
+static int			s_lastWeapon = WP_MACHINEGUN;
+
 static void UIE_PlayerInfo_AdjustAnimAngles( model_t *m ) {
 	switch ( m->anim ) {
 	case ANIM_TURNLEFT:
@@ -1962,23 +1965,23 @@ static void UIE_PlayerInfo_ApplyAnim( model_t *m ) {
 		m->playerTorso = TORSO_STAND;
 		m->playerWeapon = -1;
 		break;
-	case ANIM_WALK:
-		m->playerLegs = LEGS_WALK;
+	case ANIM_SWIM:
+		m->playerLegs = LEGS_SWIM;
 		break;
 	case ANIM_RUN:
 		m->playerLegs = LEGS_RUN;
 		break;
+	case ANIM_WALK:
+		m->playerLegs = LEGS_WALK;
+		break;
 	case ANIM_BACK:
 		m->playerLegs = LEGS_BACK;
-		break;
-	case ANIM_CROUCH:
-		m->playerLegs = LEGS_IDLECR;
 		break;
 	case ANIM_JUMP:
 		m->playerLegs = LEGS_JUMP;
 		break;
-	case ANIM_SWIM:
-		m->playerLegs = LEGS_SWIM;
+	case ANIM_CROUCH:
+		m->playerLegs = LEGS_IDLECR;
 		break;
 	case ANIM_STEPLEFT:
 		m->playerLegs = LEGS_WALK;
@@ -1992,48 +1995,37 @@ static void UIE_PlayerInfo_ApplyAnim( model_t *m ) {
 	case ANIM_LOOKDOWN:
 		break;
 	case ANIM_WEAPON1:
-		m->playerWeapon = WP_GAUNTLET;
-		s_lastWeapon = WP_GAUNTLET;
+		s_lastWeapon = m->playerWeapon = WP_GAUNTLET;
 		break;
 	case ANIM_WEAPON2:
-		m->playerWeapon = WP_MACHINEGUN;
-		s_lastWeapon = WP_MACHINEGUN;
+		s_lastWeapon = m->playerWeapon = WP_MACHINEGUN;
 		break;
 	case ANIM_WEAPON3:
-		m->playerWeapon = WP_SHOTGUN;
-		s_lastWeapon = WP_SHOTGUN;
+		s_lastWeapon = m->playerWeapon = WP_SHOTGUN;
 		break;
 	case ANIM_WEAPON4:
-		m->playerWeapon = WP_GRENADE_LAUNCHER;
-		s_lastWeapon = WP_GRENADE_LAUNCHER;
+		s_lastWeapon = m->playerWeapon = WP_GRENADE_LAUNCHER;
 		break;
 	case ANIM_WEAPON5:
-		m->playerWeapon = WP_ROCKET_LAUNCHER;
-		s_lastWeapon = WP_ROCKET_LAUNCHER;
+		s_lastWeapon = m->playerWeapon = WP_ROCKET_LAUNCHER;
 		break;
 	case ANIM_WEAPON6:
-		m->playerWeapon = WP_LIGHTNING;
-		s_lastWeapon = WP_LIGHTNING;
+		s_lastWeapon = m->playerWeapon = WP_LIGHTNING;
 		break;
 	case ANIM_WEAPON7:
-		m->playerWeapon = WP_RAILGUN;
-		s_lastWeapon = WP_RAILGUN;
+		s_lastWeapon = m->playerWeapon = WP_RAILGUN;
 		break;
 	case ANIM_WEAPON8:
-		m->playerWeapon = WP_PLASMAGUN;
-		s_lastWeapon = WP_PLASMAGUN;
+		s_lastWeapon = m->playerWeapon = WP_PLASMAGUN;
 		break;
 	case ANIM_WEAPON9:
-		m->playerWeapon = WP_BFG;
-		s_lastWeapon = WP_BFG;
+		s_lastWeapon = m->playerWeapon = WP_BFG;
 		break;
 	case ANIM_WEAPON10:
-		m->playerWeapon = WP_GRAPPLING_HOOK;
-		s_lastWeapon = WP_GRAPPLING_HOOK;
+		s_lastWeapon = m->playerWeapon = WP_GRAPPLING_HOOK;
 		break;
 	case ANIM_WEAPON11:
-		m->playerWeapon = WP_NAILGUN;
-		s_lastWeapon = WP_NAILGUN;
+		s_lastWeapon = m->playerWeapon = WP_NAILGUN;
 		break;
 	case ANIM_ATTACK:
 		m->playerTorso = TORSO_ATTACK;
@@ -2100,6 +2092,7 @@ UIE_PlayerInfo_AllowIdleAnim
 */
 static qboolean UIE_PlayerInfo_AllowIdleAnim( model_t *m, int anim ) {
 	int i;
+	int prev;
 	qboolean hasWeapon;
 	qboolean isDeath;
 
@@ -2114,7 +2107,7 @@ static qboolean UIE_PlayerInfo_AllowIdleAnim( model_t *m, int anim ) {
 	hasWeapon = qfalse;
 	isDeath = UIE_IsDeathAnim( anim );
 	for ( i = 0; i < MAX_IDLE_ANIMS; i++ ) {
-		int prev = m->idleAnimCount[i];
+		prev = m->idleAnimCount[i];
 		if ( prev == anim ) {
 			return qfalse;
 		}
@@ -2158,6 +2151,7 @@ static int UIE_PlayerInfo_FireDelay( playerInfo_t *pi ) {
 
 	delay = 0;
 	switch ( pi->currentWeapon ) {
+	case WP_GAUNTLET:
 	default:
 		delay = 800;
 		break;
@@ -2207,14 +2201,16 @@ static void UIE_PlayerInfo_UpdateIdleAnim( model_t *m ) {
 	if ( s_timedAnim ) {
 		anim = s_timedAnim;
 		s_timedAnim = 0;
-	} else {
+	} else do {
 		do {
 			anim = UIE_Random( 33 );
-		} while ( anim == 23 || anim == 24 || anim == 25 || !UIE_PlayerInfo_AllowIdleAnim( m, anim ) );
-	}
+		} while ( anim == 23 || anim == 24 || anim == 25 );
+	} while ( !UIE_PlayerInfo_AllowIdleAnim( m, anim ) );
 
 	duration = 5000;
 	switch ( anim ) {
+	case ANIM_RUN:
+		break;
 	case ANIM_JUMP:
 		duration = 3000;
 		break;
@@ -2232,9 +2228,8 @@ static void UIE_PlayerInfo_UpdateIdleAnim( model_t *m ) {
 	case ANIM_WEAPON8:
 	case ANIM_WEAPON9:
 	case ANIM_WEAPON10:
-		if ( m->bIdleAnim && random() < 0.3f ) {
+		if ( m->bIdleAnim && random() < 0.3f )
 			s_timedAnim = ANIM_ATTACK;
-		}
 		duration = 3000;
 		break;
 	case ANIM_ATTACK:
@@ -2301,7 +2296,7 @@ static void UIE_PlayerInfo_UpdateIdleAnim( model_t *m ) {
 		}
 	}
 
-	UIE_PlayerInfo_SetAnim( m, anim );
+	UIE_PlayerInfo_ChangeAnimation( m, anim );
 	m->nextIdleTime = uis.realtime + duration;
 }
 
@@ -2328,7 +2323,7 @@ UIE_PlayerInfo_CursorMoved
 static qboolean UIE_PlayerInfo_CursorMoved( model_t *m ) {
 	if ( uis.cursorx != m->cursorx || uis.cursory != m->cursory ) {
 		if ( m->bIdleAnim ) {
-			UIE_PlayerInfo_SetAnim( m, ANIM_IDLE );
+			UIE_PlayerInfo_ChangeAnimation( m, ANIM_IDLE );
 			m->bIdleAnim = qfalse;
 		}
 		m->cursorx = uis.cursorx;
@@ -2394,6 +2389,7 @@ static void UIE_PlayerInfo_LoadModel( model_t *m ) {
 	char modelName[MAX_QPATH];
 	const char *bodyStr;
 	const char *fallback;
+	const char *slash;
 	vec3_t viewAngles;
 	vec3_t moveAngles;
 	int i;
@@ -2410,18 +2406,7 @@ static void UIE_PlayerInfo_LoadModel( model_t *m ) {
 	s_timedAnim = ANIM_IDLE;
 
 	memset( &m->playerinfo, 0, sizeof( playerInfo_t ) );
-
-	s_tauntSound = 0;
-	s_jumpSound = 0;
-	s_landSound = 0;
-	s_deathSound[0] = 0;
-	s_deathSound[1] = 0;
-	s_deathSound[2] = 0;
-	s_weaponChangeSound = 0;
-	s_footstepType = 0;
-	for ( i = 0; i < 4; i++ ) {
-		s_footstepSounds[i] = 0;
-	}
+	memset( &s_playerSounds, 0, sizeof( s_playerSounds ) );
 
 	VectorCopy( viewAngles, m->viewangles );
 	VectorCopy( moveAngles, m->moveangles );
@@ -2438,64 +2423,64 @@ static void UIE_PlayerInfo_LoadModel( model_t *m ) {
 		UIE_PlayerInfo_Cache();
 	}
 
+	slash = NULL;
 	fallback = "sarge";
 	switch ( UIE_PlayerInfo_GetTeamModel() ) {
+	case MODELTYPE_DM:
+		bodyStr = m->modelskin;
+		break;
 	case MODELTYPE_TEAM:
 		bodyStr = m->team_modelskin;
 		break;
 	case MODELTYPE_ENEMY:
 		bodyStr = m->enemy_modelskin;
 		break;
-	default:
-		bodyStr = m->modelskin;
-		break;
 	}
 
-	Q_strncpyz( modelName, UIE_ModelName( bodyStr ), sizeof( modelName ) );
-
-	s_tauntSound = trap_S_RegisterSound( va( "sound/player/%s/taunt.wav", modelName ), qfalse );
-	if ( !s_tauntSound ) {
-		s_tauntSound = trap_S_RegisterSound( va( "sound/player/%s/taunt.wav", fallback ), qfalse );
+	slash = strchr( bodyStr, '/' );
+	if ( slash ) {
+		Q_strncpyz( modelName, bodyStr, slash - bodyStr + 1 );
+	} else {
+		strcpy( modelName, bodyStr );
 	}
 
-	s_deathSound[0] = trap_S_RegisterSound( va( "sound/player/%s/death1.wav", modelName ), qfalse );
-	if ( !s_deathSound[0] ) {
-		s_deathSound[0] = trap_S_RegisterSound( va( "sound/player/%s/death1.wav", fallback ), qfalse );
-	}
-	s_deathSound[1] = trap_S_RegisterSound( va( "sound/player/%s/death2.wav", modelName ), qfalse );
-	if ( !s_deathSound[1] ) {
-		s_deathSound[1] = trap_S_RegisterSound( va( "sound/player/%s/death2.wav", fallback ), qfalse );
-	}
-	s_deathSound[2] = trap_S_RegisterSound( va( "sound/player/%s/death3.wav", modelName ), qfalse );
-	if ( !s_deathSound[2] ) {
-		s_deathSound[2] = trap_S_RegisterSound( va( "sound/player/%s/death3.wav", fallback ), qfalse );
-	}
+	s_playerSounds.taunt = trap_S_RegisterSound( va( "sound/player/%s/taunt.wav", modelName ), qfalse );
+	if ( !s_playerSounds.taunt )
+		s_playerSounds.taunt = trap_S_RegisterSound( va( "sound/player/%s/taunt.wav", fallback ), qfalse );
 
-	s_jumpSound = trap_S_RegisterSound( va( "sound/player/%s/jump1.wav", modelName ), qfalse );
-	if ( !s_jumpSound ) {
-		s_jumpSound = trap_S_RegisterSound( va( "sound/player/%s/jump1.wav", fallback ), qfalse );
-	}
+	s_playerSounds.death[0] = trap_S_RegisterSound( va( "sound/player/%s/death1.wav", modelName ), qfalse );
+	if ( !s_playerSounds.death[0] )
+		s_playerSounds.death[0] = trap_S_RegisterSound( va( "sound/player/%s/death1.wav", fallback ), qfalse );
+	s_playerSounds.death[1] = trap_S_RegisterSound( va( "sound/player/%s/death2.wav", modelName ), qfalse );
+	if ( !s_playerSounds.death[1] )
+		s_playerSounds.death[1] = trap_S_RegisterSound( va( "sound/player/%s/death2.wav", fallback ), qfalse );
+	s_playerSounds.death[2] = trap_S_RegisterSound( va( "sound/player/%s/death3.wav", modelName ), qfalse );
+	if ( !s_playerSounds.death[2] )
+		s_playerSounds.death[2] = trap_S_RegisterSound( va( "sound/player/%s/death3.wav", fallback ), qfalse );
 
-	s_landSound = trap_S_RegisterSound( "sound/player/land1.wav", qfalse );
-	s_weaponChangeSound = trap_S_RegisterSound( "sound/weapons/change.wav", qfalse );
+	s_playerSounds.jump = trap_S_RegisterSound( va( "sound/player/%s/jump1.wav", modelName ), qfalse );
+	if ( !s_playerSounds.jump )
+		s_playerSounds.jump = trap_S_RegisterSound( va( "sound/player/%s/jump1.wav", fallback ), qfalse );
+
+	s_playerSounds.land = trap_S_RegisterSound( "sound/player/land1.wav", qfalse );
+	s_playerSounds.weaponChange = trap_S_RegisterSound( "sound/weapons/change.wav", qfalse );
 
 	for ( i = 0; i < 4; i++ ) {
-		s_footstepSounds[i] = trap_S_RegisterSound( va( "sound/player/footsteps/%s%i.wav", footstep_names[s_footstepType], i + 1 ), qfalse );
+		s_playerSounds.footsteps[i] = trap_S_RegisterSound( va( "sound/player/footsteps/%s%i.wav", footstep_names[s_playerSounds.footstepType], i + 1 ), qfalse );
 	}
 
-	UIE_PlayerInfo_SetAnim( m, ANIM_IDLE );
-	m->cursorx = -1;
-	m->cursory = -1;
+	UIE_PlayerInfo_ChangeAnimation( m, ANIM_IDLE );
+	m->cursorx = m->cursory = -1;
 	m->nextIdleTime = 0;
 }
 
 
 /*
 ===============
-UIE_PlayerInfo_SetAnim / UIE_PlayerInfo_ChangeAnimation
+UIE_PlayerInfo_ChangeAnimation
 ===============
 */
-static void UIE_PlayerInfo_SetAnim( model_t *m, int anim ) {
+void UIE_PlayerInfo_ChangeAnimation( model_t *m, int anim ) {
 	if ( s_crashDetected ) {
 		return;
 	}
@@ -2503,10 +2488,6 @@ static void UIE_PlayerInfo_SetAnim( model_t *m, int anim ) {
 	UIE_PlayerInfo_ApplyAnim( m );
 	UIE_PlayerInfo_ModelAngles( m );
 	UI_PlayerInfo_SetInfo( &m->playerinfo, m->playerLegs, m->playerTorso, m->viewangles, m->moveangles, m->playerWeapon, m->playerChat );
-}
-
-void UIE_PlayerInfo_ChangeAnimation( model_t *m, int anim ) {
-	UIE_PlayerInfo_SetAnim( m, anim );
 }
 
 
@@ -2590,16 +2571,16 @@ static void UIE_PlayerInfo_UpdateTimers( model_t *m ) {
 
 	if ( m->shotsRemaining && uis.realtime > m->nextShotTime ) {
 		m->shotsRemaining--;
-		UIE_PlayerInfo_SetAnim( m, ANIM_ATTACK );
+		UIE_PlayerInfo_ChangeAnimation( m, ANIM_ATTACK );
 		if ( m->shotsRemaining ) {
-			m->nextShotTime = uis.realtime + UIE_PlayerInfo_FireDelay( pi );
+			m->nextShotTime = uis.realtime + UIE_PlayerInfo_FireDelay( &m->playerinfo );
 		}
 	}
 
 	if ( ( weapon == WP_LIGHTNING || weapon == WP_GAUNTLET ) && pi->humTimer > 0 ) {
 		pi->humTimer -= uis.frametime;
 		if ( pi->humTimer <= 0 && m->shotsRemaining ) {
-			trap_S_StartLocalSound( s_weaponHumSounds[weapon], CHAN_ITEM );
+			trap_S_StartLocalSound( s_weaponSounds.hum[weapon], CHAN_ITEM );
 			pi->humTimer = 965;
 		}
 	}
@@ -2677,24 +2658,7 @@ const char *UIE_ModelName( const char *modelname ) {
 }
 
 
-/*
-===============
-UIE_ApplyPromodeSkin
-===============
-*/
-static void UIE_ApplyPromodeSkin( char *buf ) {
-	char *p;
-
-	p = strstr( buf, "/" );
-	if ( !p ) {
-		p = buf + strlen( buf );
-	}
-	*p++ = '/';
-	*p++ = 'p';
-	*p++ = 'm';
-	*p = '\0';
-}
-
+static int			s_usePromodeSkins = 0;
 
 /*
 ===============
@@ -2706,8 +2670,9 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 	char buf[MAX_QPATH];
 	qboolean dmChanged;
 	qboolean teamChanged;
-	qboolean enemyChanged;
+	qboolean enemyChanged = qfalse;
 	int teamModel;
+	float unused;
 
 	b = &m->bitmap;
 
@@ -2730,7 +2695,6 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 
 	dmChanged = qfalse;
 	teamChanged = qfalse;
-	enemyChanged = qfalse;
 	teamModel = UIE_PlayerInfo_GetTeamModel();
 
 	if ( !m->bNoAutoUpdate ) {
@@ -2743,10 +2707,17 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 			promodeChanged = qtrue;
 		}
 
-		trap_Cvar_VariableStringBuffer( "model", buf, sizeof( buf ) );
+		trap_Cvar_VariableStringBuffer( "model", buf, MAX_QPATH );
 		if ( ( Q_stricmp( buf, m->modelskin ) != 0 && s_usePromodeSkins != m->bPromode ) || promodeChanged ) {
 			if ( s_usePromodeSkins ) {
-				UIE_ApplyPromodeSkin( buf );
+				char *p = strstr( buf, "/" );
+				if ( !p ) {
+					p = buf + strlen( buf );
+				}
+				*p = '/'; p++;
+				*p = 'p'; p++;
+				*p = 'm'; p++;
+				*p = '\0';
 				m->bPromode = qtrue;
 			} else {
 				m->bPromode = qfalse;
@@ -2755,10 +2726,17 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 			dmChanged = qtrue;
 		}
 
-		trap_Cvar_VariableStringBuffer( "headmodel", buf, sizeof( buf ) );
+		trap_Cvar_VariableStringBuffer( "headmodel", buf, MAX_QPATH );
 		if ( ( Q_stricmp( buf, m->headskin ) != 0 && s_usePromodeSkins != m->bPromode ) || promodeChanged ) {
 			if ( s_usePromodeSkins ) {
-				UIE_ApplyPromodeSkin( buf );
+				char *p = strstr( buf, "/" );
+				if ( !p ) {
+					p = buf + strlen( buf );
+				}
+				*p = '/'; p++;
+				*p = 'p'; p++;
+				*p = 'm'; p++;
+				*p = '\0';
 				m->bPromode = qtrue;
 			} else {
 				m->bPromode = qfalse;
@@ -2767,22 +2745,29 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 			dmChanged = qtrue;
 		}
 
-		trap_Cvar_VariableStringBuffer( "team_model", buf, sizeof( buf ) );
+		trap_Cvar_VariableStringBuffer( "team_model", buf, MAX_QPATH );
 		if ( Q_stricmp( buf, m->team_modelskin ) != 0 ) {
 			strcpy( m->team_modelskin, buf );
 			teamChanged = qtrue;
 		}
 
-		trap_Cvar_VariableStringBuffer( "team_headmodel", buf, sizeof( buf ) );
+		trap_Cvar_VariableStringBuffer( "team_headmodel", buf, MAX_QPATH );
 		if ( Q_stricmp( buf, m->team_headskin ) != 0 ) {
 			strcpy( m->team_headskin, buf );
 			teamChanged = qtrue;
 		}
 
-		trap_Cvar_VariableStringBuffer( "cg_enemymodel", buf, sizeof( buf ) );
+		trap_Cvar_VariableStringBuffer( "cg_enemymodel", buf, MAX_QPATH );
 		if ( ( Q_stricmp( buf, m->enemy_modelskin ) != 0 && s_usePromodeSkins != m->bPromode ) || promodeChanged ) {
 			if ( s_usePromodeSkins ) {
-				UIE_ApplyPromodeSkin( buf );
+				char *p = strstr( buf, "/" );
+				if ( !p ) {
+					p = buf + strlen( buf );
+				}
+				*p = '/'; p++;
+				*p = 'p'; p++;
+				*p = 'm'; p++;
+				*p = '\0';
 				m->bPromode = qtrue;
 			} else {
 				m->bPromode = qfalse;
@@ -2791,10 +2776,17 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 			enemyChanged = qtrue;
 		}
 
-		trap_Cvar_VariableStringBuffer( "cg_enemyheadmodel", buf, sizeof( buf ) );
+		trap_Cvar_VariableStringBuffer( "cg_enemyheadmodel", buf, MAX_QPATH );
 		if ( ( Q_stricmp( buf, m->enemy_headskin ) != 0 && s_usePromodeSkins != m->bPromode ) || promodeChanged ) {
 			if ( s_usePromodeSkins ) {
-				UIE_ApplyPromodeSkin( buf );
+				char *p = strstr( buf, "/" );
+				if ( !p ) {
+					p = buf + strlen( buf );
+				}
+				*p = '/'; p++;
+				*p = 'p'; p++;
+				*p = 'm'; p++;
+				*p = '\0';
 				m->bPromode = qtrue;
 			} else {
 				m->bPromode = qfalse;
@@ -2833,10 +2825,7 @@ void UIE_PlayerInfo_DrawModel( model_t *m ) {
 		m->nextIdleTime = uis.realtime + 8000;
 	}
 	m->bForceUpdate = qfalse;
-	{
-		float unused = random();
-		(void)unused;
-	}
+	unused = random();
 
 	UIE_PlayerInfo_UpdateTimers( m );
 	UI_DrawPlayerModel( b->generic.x, b->generic.y, b->width, b->height, m, (int)( (float)uis.realtime / 1.7f ) );
@@ -2854,22 +2843,20 @@ void UIE_ModelRotate_Event( modelRotate_t *spin, int id ) {
 	spin->pause.generic.flags |= QMF_PULSEIFFOCUS;
 
 	switch ( id ) {
+	case MODELSPIN_LEFT:
+		spin->paused = qfalse;
+		if ( spin->speed > -6 )
+			spin->speed--;
+		break;
+	case MODELSPIN_RIGHT:
+		spin->paused = qfalse;
+		if ( spin->speed < 6 )
+			spin->speed++;
+		break;
 	case MODELSPIN_STOP:
 		spin->paused = qfalse;
 		spin->speed = 0;
 		spin->angle = 0;
-		break;
-	case MODELSPIN_LEFT:
-		spin->paused = qfalse;
-		if ( spin->speed > -6 ) {
-			spin->speed--;
-		}
-		break;
-	case MODELSPIN_RIGHT:
-		spin->paused = qfalse;
-		if ( spin->speed < 6 ) {
-			spin->speed++;
-		}
 		break;
 	case MODELSPIN_PAUSE:
 		if ( spin->paused ) {

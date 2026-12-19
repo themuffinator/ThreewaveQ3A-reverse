@@ -190,6 +190,9 @@ StartServer_ServerPage_SetControlFlag
 */
 static void StartServer_ServerPage_SetControlFlag( menucommon_s *ctrl, int flag ) {
 	switch ( flag ) {
+	default:
+		ctrl->flags &= ~( QMF_HIDDEN | QMF_GRAYED | QMF_INACTIVE );
+		break;
 	case QMF_HIDDEN:
 		ctrl->flags &= ~QMF_GRAYED;
 		ctrl->flags |= ( QMF_HIDDEN | QMF_INACTIVE );
@@ -197,9 +200,6 @@ static void StartServer_ServerPage_SetControlFlag( menucommon_s *ctrl, int flag 
 	case QMF_GRAYED:
 		ctrl->flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
 		ctrl->flags |= QMF_GRAYED;
-		break;
-	default:
-		ctrl->flags &= ~( QMF_HIDDEN | QMF_GRAYED | QMF_INACTIVE );
 		break;
 	}
 }
@@ -210,28 +210,34 @@ StartServer_ServerPage_SetControlState
 =================
 */
 static void StartServer_ServerPage_SetControlState( int id, int flag ) {
+	menucommon_s *ctrl;
 	int i;
 
+	ctrl = NULL;
 	for ( i = 0; i < s_serveroptions.num_radio; i++ ) {
 		if ( s_serveroptions.radio[i].item->id == id ) {
-			StartServer_ServerPage_SetControlFlag( &s_serveroptions.radio[i].control.generic, flag );
-			return;
+			ctrl = &s_serveroptions.radio[i].control.generic;
+			break;
 		}
 	}
 
-	for ( i = s_serveroptions.num_field - 1; i >= 0; i-- ) {
+	for ( i = s_serveroptions.num_field - 1; i >= 0 && !ctrl; i-- ) {
 		if ( s_serveroptions.field[i].item->id == id ) {
-			StartServer_ServerPage_SetControlFlag( &s_serveroptions.field[i].control.generic, flag );
-			return;
+			ctrl = &s_serveroptions.field[i].control.generic;
 		}
 	}
 
-	for ( i = s_serveroptions.num_spin - 1; i >= 0; i-- ) {
+	for ( i = s_serveroptions.num_spin - 1; i >= 0 && !ctrl; i-- ) {
 		if ( s_serveroptions.spin[i].item->id == id ) {
-			StartServer_ServerPage_SetControlFlag( &s_serveroptions.spin[i].control.generic, flag );
-			return;
+			ctrl = &s_serveroptions.spin[i].control.generic;
 		}
 	}
+
+	if ( !ctrl ) {
+		return;
+	}
+
+	StartServer_ServerPage_SetControlFlag( ctrl, flag );
 }
 
 /*
@@ -242,19 +248,51 @@ StartServer_ServerPage_UpdateInterface
 static void StartServer_ServerPage_UpdateInterface( void ) {
 	int flag;
 
-	flag = ( s_scriptdata.gametype < GT_TEAM ) ? QMF_HIDDEN : 0;
+	flag = 0;
+	if ( s_scriptdata.gametype < GT_TEAM ) {
+		flag = QMF_HIDDEN;
+	}
 	StartServer_ServerPage_SetControlState( ID_SERVER_FRIENDLY, flag );
 	StartServer_ServerPage_SetControlState( ID_SERVER_AUTOJOIN, flag );
 	StartServer_ServerPage_SetControlState( ID_SERVER_TEAMBALANCE, flag );
 
 	StartServer_SetIconFromGameType( &s_serveroptions.gameTypeIcon, s_scriptdata.gametype, qfalse );
 
-	StartServer_ServerPage_SetControlState( ID_SERVER_PMOVEMSEC, s_scriptdata.server.pmove_fixed ? 0 : QMF_HIDDEN );
-	StartServer_ServerPage_SetControlState( ID_SERVER_MAXRATE, s_scriptdata.server.allowmaxrate ? 0 : QMF_HIDDEN );
-	StartServer_ServerPage_SetControlState( ID_SERVER_PASSWORD, s_scriptdata.server.allowpass ? 0 : QMF_HIDDEN );
-	StartServer_ServerPage_SetControlState( ID_SERVER_WARMUP, s_scriptdata.server.allowWarmup ? 0 : QMF_HIDDEN );
-	StartServer_ServerPage_SetControlState( ID_SERVER_MINPING, s_scriptdata.server.allowMinPing ? 0 : QMF_HIDDEN );
-	StartServer_ServerPage_SetControlState( ID_SERVER_MAXPING, s_scriptdata.server.allowMaxPing ? 0 : QMF_HIDDEN );
+	if ( s_scriptdata.server.pmove_fixed ) {
+		StartServer_ServerPage_SetControlState( ID_SERVER_PMOVEMSEC, 0 );
+	} else {
+		StartServer_ServerPage_SetControlState( ID_SERVER_PMOVEMSEC, QMF_HIDDEN );
+	}
+
+	if ( s_scriptdata.server.allowmaxrate ) {
+		StartServer_ServerPage_SetControlState( ID_SERVER_MAXRATE, 0 );
+	} else {
+		StartServer_ServerPage_SetControlState( ID_SERVER_MAXRATE, QMF_HIDDEN );
+	}
+
+	if ( s_scriptdata.server.allowpass ) {
+		StartServer_ServerPage_SetControlState( ID_SERVER_PASSWORD, 0 );
+	} else {
+		StartServer_ServerPage_SetControlState( ID_SERVER_PASSWORD, QMF_HIDDEN );
+	}
+
+	if ( s_scriptdata.server.allowWarmup ) {
+		StartServer_ServerPage_SetControlState( ID_SERVER_WARMUP, 0 );
+	} else {
+		StartServer_ServerPage_SetControlState( ID_SERVER_WARMUP, QMF_HIDDEN );
+	}
+
+	if ( s_scriptdata.server.allowMinPing ) {
+		StartServer_ServerPage_SetControlState( ID_SERVER_MINPING, 0 );
+	} else {
+		StartServer_ServerPage_SetControlState( ID_SERVER_MINPING, QMF_HIDDEN );
+	}
+
+	if ( s_scriptdata.server.allowMaxPing ) {
+		StartServer_ServerPage_SetControlState( ID_SERVER_MAXPING, 0 );
+	} else {
+		StartServer_ServerPage_SetControlState( ID_SERVER_MAXPING, QMF_HIDDEN );
+	}
 
 	StartServer_CheckFightReady( &s_serveroptions.common );
 }
@@ -285,22 +323,23 @@ StartServer_ServerPage_LoadControls
 */
 static void StartServer_ServerPage_LoadControls( void ) {
 	int i;
-	servercontrol_t *item;
+	radiocontrol_t *r;
+	fieldcontrol_t *f;
 
 	for ( i = 0; i < s_serveroptions.num_radio; i++ ) {
-		item = s_serveroptions.radio[i].item;
-		s_serveroptions.radio[i].control.curvalue = *item->number;
+		r = &s_serveroptions.radio[i];
+		r->control.curvalue = *r->item->number;
 	}
 
 	for ( i = 0; i < s_serveroptions.num_field; i++ ) {
-		item = s_serveroptions.field[i].item;
-		if ( item->type == SRVC_NUM ) {
-			Q_strncpyz( s_serveroptions.field[i].control.field.buffer, va( "%i", *item->number ), item->maxchars );
-		} else if ( item->type == SRVC_TEXT ) {
-			Q_strncpyz( s_serveroptions.field[i].control.field.buffer, item->string, item->maxchars );
+		f = &s_serveroptions.field[i];
+		if ( f->item->type == SRVC_NUM ) {
+			Q_strncpyz( f->control.field.buffer, va( "%i", *f->item->number ), f->item->maxchars );
+		} else if ( f->item->type == SRVC_TEXT ) {
+			Q_strncpyz( f->control.field.buffer, f->item->string, f->item->maxchars );
 		}
-		s_serveroptions.field[i].control.field.cursor = 0;
-		s_serveroptions.field[i].control.field.scroll = 0;
+		f->control.field.cursor = 0;
+		f->control.field.scroll = 0;
 	}
 }
 
@@ -327,15 +366,6 @@ static void StartServer_ServerPage_CommonEvent( void *ptr, int event ) {
 	StartServer_ServerPage_Save();
 
 	switch ( ( (menucommon_s *)ptr )->id ) {
-	case ID_SERVERCOMMON_BACK:
-		UI_PopMenu();
-		UI_PopMenu();
-		UI_PopMenu();
-		UI_PopMenu();
-		break;
-	case ID_SERVERCOMMON_FIGHT:
-		StartServer_CreateServer( NULL );
-		break;
 	case ID_SERVERCOMMON_SERVER:
 		break;
 	case ID_SERVERCOMMON_ITEMS:
@@ -350,6 +380,15 @@ static void StartServer_ServerPage_CommonEvent( void *ptr, int event ) {
 		UI_PopMenu();
 		UI_PopMenu();
 		break;
+	case ID_SERVERCOMMON_BACK:
+		UI_PopMenu();
+		UI_PopMenu();
+		UI_PopMenu();
+		UI_PopMenu();
+		break;
+	case ID_SERVERCOMMON_FIGHT:
+		StartServer_CreateServer( NULL );
+		break;
 	}
 }
 
@@ -360,15 +399,23 @@ StartServer_ServerPage_DrawStatusBar
 */
 static void StartServer_ServerPage_DrawStatusBar( void ) {
 	vec4_t color;
+	int diff;
+	float alpha;
 
-	if ( uis.realtime > s_serveroptions.savetime || !s_serveroptions.statusbar_message[0] ) {
+	if ( uis.realtime > s_serveroptions.savetime ) {
 		return;
 	}
+	if ( !s_serveroptions.statusbar_message[0] ) {
+		return;
+	}
+
+	diff = s_serveroptions.savetime - uis.realtime;
+	alpha = (float)diff / 1500.0f;
 
 	color[0] = 1.0f;
 	color[1] = 1.0f;
 	color[2] = 1.0f;
-	color[3] = (float)( s_serveroptions.savetime - uis.realtime ) / 1500.0f;
+	color[3] = alpha;
 
 	UI_DrawString( 320, s_serveroptions.statusbar_height, s_serveroptions.statusbar_message, UI_CENTER | UI_SMALLFONT, color );
 }
@@ -379,11 +426,14 @@ StartServer_ServerPage_MenuKey
 =================
 */
 static sfxHandle_t StartServer_ServerPage_MenuKey( int key ) {
-	if ( key == K_ESCAPE || key == K_MOUSE2 ) {
+	switch ( key ) {
+	case K_MOUSE2:
+	case K_ESCAPE:
 		StartServer_ServerPage_Save();
 		UI_PopMenu();
 		UI_PopMenu();
 		UI_PopMenu();
+		break;
 	}
 	return Menu_DefaultKey( &s_serveroptions.menu, key );
 }
@@ -436,21 +486,26 @@ StartServer_ServerPage_Event
 =================
 */
 static void StartServer_ServerPage_Event( void *ptr, int event ) {
-	if ( event != QM_ACTIVATED ) {
-		return;
-	}
-
 	switch ( ( (menucommon_s *)ptr )->id ) {
 	case ID_SERVER_GAMETYPE:
+		if ( event != QM_ACTIVATED ) {
+			break;
+		}
 		StartServer_SaveScriptData();
 		StartServer_LoadScriptDataFromType( gametype_remap[s_serveroptions.gameType.curvalue] );
 		StartServer_ServerPage_LoadControls();
 		StartServer_ServerPage_UpdateInterface();
 		break;
 	case ID_SERVER_SAVE:
+		if ( event != QM_ACTIVATED ) {
+			break;
+		}
 		StartServer_ServerPage_Save();
 		break;
 	case ID_SERVER_LOAD:
+		if ( event != QM_ACTIVATED ) {
+			break;
+		}
 		StartServer_ServerPage_Save();
 		break;
 	}
@@ -486,16 +541,16 @@ StartServer_ServerPage_SpinEvent
 =================
 */
 static void StartServer_ServerPage_SpinEvent( void *ptr, int event ) {
-	menulist_s *l;
-	servercontrol_t *item;
+	int id;
+	spincontrol_t *s;
 
 	if ( event != QM_ACTIVATED ) {
 		return;
 	}
 
-	l = (menulist_s *)ptr;
-	item = s_serveroptions.spin[l->generic.id].item;
-	*item->number = l->curvalue;
+	id = ( (menucommon_s *)ptr )->id;
+	s = &s_serveroptions.spin[id];
+	*s->item->number = s_serveroptions.spin[id].control.curvalue;
 	StartServer_ServerPage_UpdateInterface();
 }
 
@@ -505,16 +560,16 @@ StartServer_ServerPage_RadioEvent
 =================
 */
 static void StartServer_ServerPage_RadioEvent( void *ptr, int event ) {
-	menuradiobutton_s *rb;
-	servercontrol_t *item;
+	int id;
+	radiocontrol_t *r;
 
 	if ( event != QM_ACTIVATED ) {
 		return;
 	}
 
-	rb = (menuradiobutton_s *)ptr;
-	item = s_serveroptions.radio[rb->generic.id].item;
-	*item->number = rb->curvalue;
+	id = ( (menucommon_s *)ptr )->id;
+	r = &s_serveroptions.radio[id];
+	*r->item->number = s_serveroptions.radio[id].control.curvalue;
 	StartServer_ServerPage_UpdateInterface();
 }
 
@@ -524,23 +579,25 @@ StartServer_ServerPage_FieldEvent
 =================
 */
 static void StartServer_ServerPage_FieldEvent( void *ptr, int event ) {
-	menufield_s *f;
+	int id;
+	fieldcontrol_t *f;
 	servercontrol_t *item;
 
 	if ( event != QM_LOSTFOCUS ) {
 		return;
 	}
 
-	f = (menufield_s *)ptr;
-	item = s_serveroptions.field[f->generic.id].item;
+	id = ( (menucommon_s *)ptr )->id;
+	f = &s_serveroptions.field[id];
+	item = f->item;
 
 	if ( item->type == SRVC_NUM ) {
-		*item->number = atoi( f->field.buffer );
+		*item->number = atoi( f->control.field.buffer );
 		if ( StartServer_ServerPage_CheckFieldRange( item ) ) {
-			Q_strncpyz( f->field.buffer, va( "%i", *item->number ), item->maxchars );
+			Q_strncpyz( f->control.field.buffer, va( "%i", *item->number ), item->maxchars );
 		}
 	} else if ( item->type == SRVC_TEXT ) {
-		Q_strncpyz( item->string, f->field.buffer, item->maxchars );
+		Q_strncpyz( item->string, f->control.field.buffer, item->maxchars );
 	}
 
 	StartServer_ServerPage_UpdateInterface();
@@ -568,8 +625,10 @@ StartServer_ServerPage_SaveLoadStatusBar
 =================
 */
 static void StartServer_ServerPage_SaveLoadStatusBar( void *ptr ) {
-	if ( ( (menucommon_s *)ptr )->id == ID_SERVER_LOAD ) {
+	switch ( ( (menucommon_s *)ptr )->id ) {
+	case ID_SERVER_LOAD:
 		StartServer_ServerPage_SetStatusBar( "Load a previously saved UIE script" );
+		break;
 	}
 }
 
@@ -599,23 +658,26 @@ static void StartServer_ServerPage_StatusBar( void *ptr ) {
 	}
 
 	switch ( item->id ) {
-	case ID_SERVER_DEDICATED:
-		StartServer_ServerPage_SetStatusBar( "LAN = local game, Internet = announced to master server" );
-		break;
-	case ID_SERVER_PMOVEFIXED:
-		StartServer_ServerPage_SetStatusBar( "on = same movement physics for all players" );
+	case ID_SERVER_PREVENTCONFIGBUG:
+		StartServer_ServerPage_SetStatusBar( "prevents unexpected change of time and frag limits" );
 		break;
 	case ID_SERVER_PMOVEMSEC:
 		StartServer_ServerPage_SetStatusBar( "pmove step time, minimum 8 (recommended)" );
 		break;
-	case ID_SERVER_SMOOTHCLIENTS:
-		StartServer_ServerPage_SetStatusBar( "on = server allows a client to predict other player movement" );
+	case ID_SERVER_PMOVEFIXED:
+		StartServer_ServerPage_SetStatusBar( "on = same movement physics for all players" );
+		break;
+	case ID_SERVER_ALLOWMAXRATE:
+		StartServer_ServerPage_SetStatusBar( "max quantity of data sent to a single client" );
 		break;
 	case ID_SERVER_MAXRATE:
 		StartServer_ServerPage_SetStatusBar( "8000 or 10000 are typical, 0 = no limit" );
 		break;
-	case ID_SERVER_ALLOWMAXRATE:
-		StartServer_ServerPage_SetStatusBar( "max quantity of data sent to a single client" );
+	case ID_SERVER_DEDICATED:
+		StartServer_ServerPage_SetStatusBar( "LAN = local game, Internet = announced to master server" );
+		break;
+	case ID_SERVER_SMOOTHCLIENTS:
+		StartServer_ServerPage_SetStatusBar( "on = server allows a client to predict other player movement" );
 		break;
 	case ID_SERVER_SYNCCLIENTS:
 		StartServer_ServerPage_SetStatusBar( "on = allows client to record demos, may affect performance" );
@@ -625,9 +687,6 @@ static void StartServer_ServerPage_StatusBar( void *ptr ) {
 	case ID_SERVER_ALLOWMINPING:
 	case ID_SERVER_ALLOWMAXPING:
 		StartServer_ServerPage_SetStatusBar( "Client ping limit, tested on first connection" );
-		break;
-	case ID_SERVER_PREVENTCONFIGBUG:
-		StartServer_ServerPage_SetStatusBar( "prevents unexpected change of time and frag limits" );
 		break;
 	}
 }
@@ -640,12 +699,12 @@ StartServer_ServerPage_GetColumnX
 static int StartServer_ServerPage_GetColumnX( int col ) {
 	switch ( col ) {
 	case COL_LEFT:		return 160;
-	case COL_MID:		return 320;
+	case COL_MID:
+	default:			return 320;
 	case COL_RIGHT:		return 520;
 	case COL_LEFT_SUB:	return 296;
 	case COL_MID_SUB:	return 456;
 	case COL_RIGHT_SUB:	return 656;
-	default:			return 320;
 	}
 }
 
@@ -655,21 +714,41 @@ StartServer_ServerPage_GetColumnY
 =================
 */
 static int StartServer_ServerPage_GetColumnY( int col ) {
+	int *col_y;
 	int y;
 
-	if ( col >= COL_LEFT && col <= COL_RIGHT ) {
-		if ( s_serveroptions.col_y[col + 3] > s_serveroptions.col_y[col] ) {
-			s_serveroptions.col_y[col] = s_serveroptions.col_y[col + 3];
-		}
+	col_y = s_serveroptions.col_y;
+
+	switch ( col ) {
+	case COL_LEFT:
+		if ( col_y[COL_LEFT_SUB] > col_y[COL_LEFT] )
+			col_y[COL_LEFT] = col_y[COL_LEFT_SUB];
+		break;
+	case COL_MID:
+		if ( col_y[COL_MID_SUB] > col_y[COL_MID] )
+			col_y[COL_MID] = col_y[COL_MID_SUB];
+		break;
+	case COL_RIGHT:
+		if ( col_y[COL_RIGHT_SUB] > col_y[COL_RIGHT] )
+			col_y[COL_RIGHT] = col_y[COL_RIGHT_SUB];
+		break;
 	}
 
-	y = s_serveroptions.col_y[col];
+	y = col_y[col];
 
-	if ( col >= COL_LEFT && col <= COL_RIGHT ) {
-		s_serveroptions.col_y[col + 3] = s_serveroptions.col_y[col];
+	switch ( col ) {
+	case COL_LEFT:
+		col_y[COL_LEFT_SUB] = col_y[COL_LEFT];
+		break;
+	case COL_MID:
+		col_y[COL_MID_SUB] = col_y[COL_MID];
+		break;
+	case COL_RIGHT:
+		col_y[COL_RIGHT_SUB] = col_y[COL_RIGHT];
+		break;
 	}
 
-	s_serveroptions.col_y[col] += LINE_HEIGHT;
+	col_y[col] += LINE_HEIGHT;
 	return y;
 }
 
@@ -679,10 +758,10 @@ StartServer_ServerPage_InitSpin
 =================
 */
 static void StartServer_ServerPage_InitSpin( servercontrol_t *item ) {
-	int idx;
+	spincontrol_t *s;
 
 	if ( s_serveroptions.num_spin == MAX_SERVER_SPIN ) {
-		Com_Printf( "ServerPage: Max spin controls (%i) reached\n", MAX_SERVER_SPIN );
+		Com_Printf( "ServerPage: Max spin controls (%i) reached\n", s_serveroptions.num_spin );
 		return;
 	}
 	if ( !item->number ) {
@@ -694,18 +773,18 @@ static void StartServer_ServerPage_InitSpin( servercontrol_t *item ) {
 		return;
 	}
 
-	idx = s_serveroptions.num_spin;
-	s_serveroptions.spin[idx].control.generic.type		= MTYPE_SPINCONTROL;
-	s_serveroptions.spin[idx].control.generic.name		= item->title;
-	s_serveroptions.spin[idx].control.generic.id		= idx;
-	s_serveroptions.spin[idx].control.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	s_serveroptions.spin[idx].control.generic.callback	= StartServer_ServerPage_SpinEvent;
-	s_serveroptions.spin[idx].control.generic.statusbar	= StartServer_ServerPage_StatusBar;
-	s_serveroptions.spin[idx].control.generic.x			= StartServer_ServerPage_GetColumnX( item->column );
-	s_serveroptions.spin[idx].control.generic.y			= StartServer_ServerPage_GetColumnY( item->column );
-	s_serveroptions.spin[idx].control.itemnames			= item->itemnames;
-	s_serveroptions.spin[idx].control.curvalue			= *item->number;
-	s_serveroptions.spin[idx].item						= item;
+	s = &s_serveroptions.spin[s_serveroptions.num_spin];
+	s->item							= item;
+	s->control.generic.type			= MTYPE_SPINCONTROL;
+	s->control.generic.name			= item->title;
+	s->control.generic.id			= s_serveroptions.num_spin;
+	s->control.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
+	s->control.generic.callback		= StartServer_ServerPage_SpinEvent;
+	s->control.generic.statusbar	= StartServer_ServerPage_StatusBar;
+	s->control.generic.x			= StartServer_ServerPage_GetColumnX( item->column );
+	s->control.generic.y			= StartServer_ServerPage_GetColumnY( item->column );
+	s->control.itemnames			= item->itemnames;
+	s->control.curvalue				= *item->number;
 
 	s_serveroptions.num_spin++;
 }
@@ -716,10 +795,10 @@ StartServer_ServerPage_InitRadio
 =================
 */
 static void StartServer_ServerPage_InitRadio( servercontrol_t *item ) {
-	int idx;
+	radiocontrol_t *r;
 
 	if ( s_serveroptions.num_radio == MAX_SERVER_RADIO ) {
-		Com_Printf( "ServerPage: Max radio controls (%i) reached\n", MAX_SERVER_RADIO );
+		Com_Printf( "ServerPage: Max radio controls (%i) reached\n", s_serveroptions.num_radio );
 		return;
 	}
 	if ( !item->number ) {
@@ -727,17 +806,17 @@ static void StartServer_ServerPage_InitRadio( servercontrol_t *item ) {
 		return;
 	}
 
-	idx = s_serveroptions.num_radio;
-	s_serveroptions.radio[idx].control.generic.type			= MTYPE_RADIOBUTTON;
-	s_serveroptions.radio[idx].control.generic.name			= item->title;
-	s_serveroptions.radio[idx].control.generic.id			= idx;
-	s_serveroptions.radio[idx].control.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	s_serveroptions.radio[idx].control.generic.callback		= StartServer_ServerPage_RadioEvent;
-	s_serveroptions.radio[idx].control.generic.statusbar	= StartServer_ServerPage_StatusBar;
-	s_serveroptions.radio[idx].control.generic.x			= StartServer_ServerPage_GetColumnX( item->column );
-	s_serveroptions.radio[idx].control.generic.y			= StartServer_ServerPage_GetColumnY( item->column );
-	s_serveroptions.radio[idx].control.curvalue				= *item->number;
-	s_serveroptions.radio[idx].item							= item;
+	r = &s_serveroptions.radio[s_serveroptions.num_radio];
+	r->item							= item;
+	r->control.generic.type			= MTYPE_RADIOBUTTON;
+	r->control.generic.name			= item->title;
+	r->control.generic.id			= s_serveroptions.num_radio;
+	r->control.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
+	r->control.generic.callback		= StartServer_ServerPage_RadioEvent;
+	r->control.generic.statusbar	= StartServer_ServerPage_StatusBar;
+	r->control.generic.x			= StartServer_ServerPage_GetColumnX( item->column );
+	r->control.generic.y			= StartServer_ServerPage_GetColumnY( item->column );
+	r->control.curvalue				= *item->number;
 
 	s_serveroptions.num_radio++;
 }
@@ -748,10 +827,11 @@ StartServer_ServerPage_InitField
 =================
 */
 static void StartServer_ServerPage_InitField( servercontrol_t *item ) {
-	int idx;
+	fieldcontrol_t *f;
+	int flags;
 
 	if ( s_serveroptions.num_field == MAX_SERVER_FIELD ) {
-		Com_Printf( "ServerPage: Max field controls (%i) reached\n", MAX_SERVER_FIELD );
+		Com_Printf( "ServerPage: Max field controls (%i) reached\n", s_serveroptions.num_field );
 		return;
 	}
 
@@ -764,28 +844,31 @@ static void StartServer_ServerPage_InitField( servercontrol_t *item ) {
 		return;
 	}
 
-	idx = s_serveroptions.num_field;
-	s_serveroptions.field[idx].control.generic.type			= MTYPE_FIELD;
-	s_serveroptions.field[idx].control.generic.name			= item->title;
-	s_serveroptions.field[idx].control.generic.id			= idx;
-	s_serveroptions.field[idx].control.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
-	if ( item->type == SRVC_NUM ) {
-		s_serveroptions.field[idx].control.generic.flags	|= QMF_NUMBERSONLY;
-	}
-	s_serveroptions.field[idx].control.generic.callback		= StartServer_ServerPage_FieldEvent;
-	s_serveroptions.field[idx].control.generic.statusbar	= StartServer_ServerPage_StatusBar;
-	s_serveroptions.field[idx].control.generic.x			= StartServer_ServerPage_GetColumnX( item->column );
-	s_serveroptions.field[idx].control.generic.y			= StartServer_ServerPage_GetColumnY( item->column );
-	s_serveroptions.field[idx].control.field.widthInChars	= item->width;
-	s_serveroptions.field[idx].control.field.maxchars		= item->maxchars;
+	f = &s_serveroptions.field[s_serveroptions.num_field];
+	f->item = item;
 
+	flags = QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 	if ( item->type == SRVC_NUM ) {
-		Q_strncpyz( s_serveroptions.field[idx].control.field.buffer, va( "%i", *item->number ), item->maxchars );
-	} else {
-		Q_strncpyz( s_serveroptions.field[idx].control.field.buffer, item->string, item->maxchars );
+		flags |= QMF_NUMBERSONLY;
 	}
 
-	s_serveroptions.field[idx].item = item;
+	f->control.generic.type			= MTYPE_FIELD;
+	f->control.generic.name			= item->title;
+	f->control.generic.id			= s_serveroptions.num_field;
+	f->control.generic.callback		= StartServer_ServerPage_FieldEvent;
+	f->control.generic.statusbar	= StartServer_ServerPage_StatusBar;
+	f->control.generic.flags		= flags;
+	f->control.generic.x			= StartServer_ServerPage_GetColumnX( item->column );
+	f->control.generic.y			= StartServer_ServerPage_GetColumnY( item->column );
+	f->control.field.widthInChars	= item->width;
+	f->control.field.maxchars		= item->maxchars;
+
+	if ( item->type == SRVC_NUM ) {
+		Q_strncpyz( f->control.field.buffer, va( "%i", *item->number ), item->maxchars );
+	} else if ( item->type == SRVC_TEXT ) {
+		Q_strncpyz( f->control.field.buffer, item->string, item->maxchars );
+	}
+
 	s_serveroptions.num_field++;
 }
 
@@ -822,18 +905,20 @@ StartServer_ServerPage_MenuInit
 =================
 */
 void StartServer_ServerPage_MenuInit( void ) {
+	menuframework_s *menu;
 	int y, i, maxy;
 
 	memset( &s_serveroptions, 0, sizeof( servercontrols_t ) );
 
 	StartServer_ServerPage_Cache();
 
-	s_serveroptions.menu.key = StartServer_ServerPage_MenuKey;
-	s_serveroptions.menu.wrapAround = qtrue;
-	s_serveroptions.menu.fullscreen = qtrue;
-	s_serveroptions.menu.draw = StartServer_ServerPage_MenuDraw;
+	menu = &s_serveroptions.menu;
+	menu->key = StartServer_ServerPage_MenuKey;
+	menu->wrapAround = qtrue;
+	menu->fullscreen = qtrue;
+	menu->draw = StartServer_ServerPage_MenuDraw;
 
-	StartServer_CommonControls_Init( &s_serveroptions.menu, &s_serveroptions.common, StartServer_ServerPage_CommonEvent, SERVERPAGE_SERVER );
+	StartServer_CommonControls_Init( menu, &s_serveroptions.common, StartServer_ServerPage_CommonEvent, SERVERPAGE_SERVER );
 
 	y = GAMETYPECOLUMN_Y;
 
@@ -865,8 +950,8 @@ void StartServer_ServerPage_MenuInit( void ) {
 	StartServer_ServerPage_InitControlsFromList( server_controls, server_controls_count );
 
 	if ( s_scriptdata.multiplayer ) {
-		maxy = s_serveroptions.col_y[0];
-		for ( i = 1; i < 6; i++ ) {
+		maxy = 0;
+		for ( i = 0; i < 6; i++ ) {
 			if ( s_serveroptions.col_y[i] > maxy ) {
 				maxy = s_serveroptions.col_y[i];
 			}
@@ -880,11 +965,11 @@ void StartServer_ServerPage_MenuInit( void ) {
 	s_serveroptions.saveScript.generic.type			= MTYPE_BITMAP;
 	s_serveroptions.saveScript.generic.name			= SERVER_SAVE0;
 	s_serveroptions.saveScript.generic.flags		= QMF_PULSEIFFOCUS;
-	s_serveroptions.saveScript.generic.callback		= StartServer_ServerPage_Event;
-	s_serveroptions.saveScript.generic.statusbar	= StartServer_ServerPage_SaveLoadStatusBar;
-	s_serveroptions.saveScript.generic.id			= ID_SERVER_SAVE;
 	s_serveroptions.saveScript.generic.x			= 192;
 	s_serveroptions.saveScript.generic.y			= 416;
+	s_serveroptions.saveScript.generic.id			= ID_SERVER_SAVE;
+	s_serveroptions.saveScript.generic.callback		= StartServer_ServerPage_Event;
+	s_serveroptions.saveScript.generic.statusbar	= StartServer_ServerPage_SaveLoadStatusBar;
 	s_serveroptions.saveScript.width				= 128;
 	s_serveroptions.saveScript.height				= 64;
 	s_serveroptions.saveScript.focuspic				= SERVER_SAVE1;
@@ -892,32 +977,32 @@ void StartServer_ServerPage_MenuInit( void ) {
 	s_serveroptions.loadScript.generic.type			= MTYPE_BITMAP;
 	s_serveroptions.loadScript.generic.name			= SERVER_LOAD0;
 	s_serveroptions.loadScript.generic.flags		= QMF_PULSEIFFOCUS;
-	s_serveroptions.loadScript.generic.callback		= StartServer_ServerPage_Event;
-	s_serveroptions.loadScript.generic.statusbar	= StartServer_ServerPage_SaveLoadStatusBar;
-	s_serveroptions.loadScript.generic.id			= ID_SERVER_LOAD;
 	s_serveroptions.loadScript.generic.x			= 320;
 	s_serveroptions.loadScript.generic.y			= 416;
+	s_serveroptions.loadScript.generic.id			= ID_SERVER_LOAD;
+	s_serveroptions.loadScript.generic.callback		= StartServer_ServerPage_Event;
+	s_serveroptions.loadScript.generic.statusbar	= StartServer_ServerPage_SaveLoadStatusBar;
 	s_serveroptions.loadScript.width				= 128;
 	s_serveroptions.loadScript.height				= 64;
 	s_serveroptions.loadScript.focuspic				= SERVER_LOAD1;
 
 	s_serveroptions.statusbar_height = 398;
 
-	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.gameType );
-	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.gameTypeIcon );
+	Menu_AddItem( menu, &s_serveroptions.gameType );
+	Menu_AddItem( menu, &s_serveroptions.gameTypeIcon );
 
 	for ( i = 0; i < s_serveroptions.num_radio; i++ ) {
-		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.radio[i].control );
+		Menu_AddItem( menu, &s_serveroptions.radio[i].control );
 	}
 	for ( i = 0; i < s_serveroptions.num_field; i++ ) {
-		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.field[i].control );
+		Menu_AddItem( menu, &s_serveroptions.field[i].control );
 	}
 	for ( i = 0; i < s_serveroptions.num_spin; i++ ) {
-		Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.spin[i].control );
+		Menu_AddItem( menu, &s_serveroptions.spin[i].control );
 	}
 
-	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.saveScript );
-	Menu_AddItem( &s_serveroptions.menu, &s_serveroptions.loadScript );
+	Menu_AddItem( menu, &s_serveroptions.saveScript );
+	Menu_AddItem( menu, &s_serveroptions.loadScript );
 
 	UI_PushMenu( &s_serveroptions.menu );
 }

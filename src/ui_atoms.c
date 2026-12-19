@@ -350,7 +350,7 @@ UI_DrawBannerString
 static void UI_DrawBannerString2( int x, int y, const char* str, vec4_t color )
 {
 	const char* s;
-	unsigned char	ch; // bk001204 - unsigned
+	char	ch;
 	float	ax;
 	float	ay;
 	float	aw;
@@ -460,7 +460,7 @@ int UI_ProportionalStringWidth( const char* str ) {
 static void UI_DrawProportionalString2( int x, int y, const char* str, vec4_t color, float sizeScale, qhandle_t charset )
 {
 	const char* s;
-	unsigned char	ch; // bk001204 - unsigned
+	char	ch;
 	float	ax;
 	float	ay;
 	float	aw = 0; // bk001204 - init
@@ -927,6 +927,9 @@ void UI_Cache_f( void ) {
 	Demos_Cache();
 	UI_CinematicsMenu_Cache();
 	Preferences_Cache();
+	Render_Cache();
+	Objects_Cache();
+	Misc_Cache();
 	ServerInfo_Cache();
 	SpecifyServer_Cache();
 	ArenaServers_Cache();
@@ -944,12 +947,9 @@ void UI_Cache_f( void ) {
 	UI_AddBots_Cache();
 	UI_RemoveBots_Cache();
 	UI_SetupMenu_Cache();
-	UI_LoadConfig_Cache();
-	UI_SaveConfigMenu_Cache();
 	UI_BotSelectMenu_Cache();
 	UI_CDKeyMenu_Cache();
 	UI_ModsMenu_Cache();
-	UIE_PlayerInfo_Cache();
 
 }
 

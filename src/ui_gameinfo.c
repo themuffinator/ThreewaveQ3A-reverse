@@ -42,6 +42,8 @@ static char		*ui_arenaInfos[MAX_ARENAS];
 static int		ui_numSinglePlayerArenas;
 static int		ui_numSpecialSinglePlayerArenas;
 
+static char		ui_dirlist[16384];
+
 static char		memoryPool[POOLSIZE];
 static int		allocPoint, outOfMemory;
 
@@ -178,8 +180,6 @@ static void UI_LoadArenasFromFile( char *filename ) {
 	ui_numArenas += UI_ParseInfos( buf, MAX_ARENAS - ui_numArenas, &ui_arenaInfos[ui_numArenas] );
 }
 
-static char	ui_dirlist[16384];
-
 /*
 ===============
 UI_LoadUnscriptedMaps
@@ -268,6 +268,7 @@ static void UI_LoadArenas( void ) {
 	char		bestMap[32];
 	int			bestIdx;
 	char		*tmp;
+	char		*m;
 
 	ui_numArenas = 0;
 
@@ -296,16 +297,13 @@ static void UI_LoadArenas( void ) {
 
 	// sort custom arenas alphabetically by map name
 	for ( i = baseArenas - 1; i < ui_numArenas - 1; i++ ) {
-		if ( i < 0 ) {
-			continue;
-		}
 		bestIdx = 0;
 		Q_strncpyz( bestMap, Info_ValueForKey( ui_arenaInfos[i], "map" ), sizeof( bestMap ) );
 		if ( !bestMap[0] ) {
 			continue;
 		}
 		for ( j = i + 1; j < ui_numArenas; j++ ) {
-			char *m = Info_ValueForKey( ui_arenaInfos[j], "map" );
+			m = Info_ValueForKey( ui_arenaInfos[j], "map" );
 			if ( !m[0] ) {
 				continue;
 			}

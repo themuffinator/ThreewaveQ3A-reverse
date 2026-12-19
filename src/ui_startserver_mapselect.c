@@ -116,9 +116,6 @@ static int last_allmaps = 0;
 static int last_mapfilter = 0;
 
 static vec4_t mapsel_color_nomaps = { 0.75f, 0.0f, 0.0f, 1.0f };
-static vec4_t mapsel_uie_name_color = { 1.0f, 1.0f, 1.0f, 0.2f };
-static vec4_t mapsel_fade_white = { 1.0f, 1.0f, 1.0f, 0.0f };
-static vec4_t mapsel_fade_red = { 1.0f, 0.0f, 0.0f, 0.0f };
 
 /*
 =================
@@ -170,7 +167,8 @@ static void MapSelect_ToggleMultiSel( int mapIdx ) {
 	if ( pos >= 0 ) {
 		MapSelect_RemoveMultiSel( pos );
 	} else {
-		s_mapselect.multisel_list[s_mapselect.multisel_count++] = mapIdx;
+		s_mapselect.multisel_list[s_mapselect.multisel_count] = mapIdx;
+		s_mapselect.multisel_count++;
 	}
 }
 
@@ -200,7 +198,11 @@ static void MapSelect_ToggleMultiMode( void ) {
 		}
 		s_mapselect.currentmap = -1;
 	} else {
-		s_mapselect.currentmap = ( s_mapselect.multisel_count != 0 ) ? s_mapselect.multisel_list[0] : -1;
+		if ( s_mapselect.multisel_count != 0 ) {
+			s_mapselect.currentmap = s_mapselect.multisel_list[0];
+		} else {
+			s_mapselect.currentmap = -1;
+		}
 	}
 }
 
@@ -220,9 +222,19 @@ MapSelect_CalcPages
 =================
 */
 static void MapSelect_CalcPages( void ) {
-	s_mapselect.mapsPerPage = s_mapselect.listview.curvalue ? MAX_MAPSEL_LIST : MAX_MAPSEL_PICS;
-	s_mapselect.maxpages = s_mapselect.nummaps / s_mapselect.mapsPerPage + ( ( s_mapselect.nummaps % s_mapselect.mapsPerPage ) ? 1 : 0 );
-	s_mapselect.page = ( s_mapselect.currentmap >= 0 ) ? ( s_mapselect.currentmap / s_mapselect.mapsPerPage ) : 0;
+	if ( s_mapselect.listview.curvalue ) {
+		s_mapselect.mapsPerPage = MAX_MAPSEL_LIST;
+	} else {
+		s_mapselect.mapsPerPage = MAX_MAPSEL_PICS;
+	}
+	s_mapselect.maxpages = s_mapselect.nummaps / s_mapselect.mapsPerPage;
+	if ( s_mapselect.nummaps % s_mapselect.mapsPerPage ) {
+		s_mapselect.maxpages++;
+	}
+	s_mapselect.page = 0;
+	if ( s_mapselect.currentmap >= 0 ) {
+		s_mapselect.page = s_mapselect.currentmap / s_mapselect.mapsPerPage;
+	}
 }
 
 /*
@@ -240,7 +252,7 @@ static int MapSelect_FindMapByName( const char *mapname ) {
 
 	for ( i = 0; i < s_mapselect.nummaps; i++ ) {
 		info = UI_GetArenaInfoByNumber( s_mapselect.map_arenas[i] );
-		if ( !Q_stricmp( Info_ValueForKey( info, "map" ), mapname ) ) {
+		if ( !Q_stricmp( mapname, Info_ValueForKey( info, "map" ) ) ) {
 			return i;
 		}
 	}
@@ -254,11 +266,17 @@ MapSelect_MapInGametype
 =================
 */
 static qboolean MapSelect_MapInGametype( const char *mapname ) {
-	int matchbits, count, i;
 	const char *info;
+	const char *name;
+	int i, bits, count, matchbits;
 
 	if ( !mapname || !mapname[0] ) {
 		return qtrue;
+	}
+
+	count = UI_GetNumArenas();
+	if ( count > MAX_MAPSEL_MAPS ) {
+		count = MAX_MAPSEL_MAPS;
 	}
 
 	matchbits = 1 << s_mapselect.gametype;
@@ -269,12 +287,7 @@ static qboolean MapSelect_MapInGametype( const char *mapname ) {
 		matchbits = ( 1 << GT_CTF );
 	}
 
-	count = UI_GetNumArenas();
-	if ( count > MAX_MAPSEL_MAPS ) {
-		count = MAX_MAPSEL_MAPS;
-	}
 	for ( i = 0; i < count; i++ ) {
-		const char *name;
 		info = UI_GetArenaInfoByNumber( i );
 		if ( !info ) {
 			continue;
@@ -283,8 +296,11 @@ static qboolean MapSelect_MapInGametype( const char *mapname ) {
 		if ( !name || !name[0] ) {
 			continue;
 		}
-		if ( ( UIE_GametypeBits( Info_ValueForKey( info, "type" ) ) & matchbits ) &&
-			!Q_stricmp( name, mapname ) ) {
+		bits = UIE_GametypeBits( Info_ValueForKey( info, "type" ) );
+		if ( !( bits & matchbits ) ) {
+			continue;
+		}
+		if ( !Q_stricmp( mapname, name ) ) {
 			return qtrue;
 		}
 	}
@@ -298,19 +314,24 @@ MapSelect_FilterCheck
 =================
 */
 static qboolean MapSelect_FilterCheck( const char *mapname ) {
-	int f;
+	int custom;
+	qboolean isId;
 
-	f = s_mapselect.mapfilter.curvalue;
-	if ( f == 0 ) {
+	if ( s_mapselect.mapfilter.curvalue == 0 ) {
 		return qtrue;
 	}
-	if ( f == 1 ) {
-		return StartServer_IsIdMap( mapname );
+	if ( s_mapselect.mapfilter.curvalue < 3 ) {
+		isId = StartServer_IsIdMap( mapname );
+		if ( s_mapselect.mapfilter.curvalue == 2 ) {
+			if ( isId ) {
+				return qfalse;
+			}
+			return qtrue;
+		}
+		return isId;
 	}
-	if ( f == 2 ) {
-		return StartServer_IsIdMap( mapname ) ? qfalse : qtrue;
-	}
-	return StartServer_IsCustomMapType( mapname, f - 3 );
+	custom = s_mapselect.mapfilter.curvalue - 3;
+	return StartServer_IsCustomMapType( mapname, custom );
 }
 
 /*
@@ -319,18 +340,26 @@ MapSelect_UpdateIcons
 =================
 */
 static void MapSelect_UpdateIcons( void ) {
-	int gt, custom;
+	int custom;
+	menubitmap_s *iconA;
+	int gt;
+	menubitmap_s *iconB;
 
-	gt = s_mapselect.allmaps.curvalue ? -1 : s_mapselect.gametype;
-	custom = s_mapselect.mapfilter.curvalue - 3;
+	iconA = &s_mapselect.icon1;
+	iconB = &s_mapselect.icon2;
 
-	if ( custom >= 0 ) {
-		StartServer_SetIconFromGameType( &s_mapselect.icon2, gt, qfalse );
-		StartServer_SetIconFromGameType( &s_mapselect.icon1, custom, qtrue );
-	} else {
-		StartServer_SetIconFromGameType( &s_mapselect.icon1, gt, qfalse );
-		StartServer_SetIconFromGameType( &s_mapselect.icon2, -1, qfalse );
+	gt = s_mapselect.gametype;
+	if ( s_mapselect.allmaps.curvalue ) {
+		gt = -1;
 	}
+	custom = s_mapselect.mapfilter.curvalue - 3;
+	if ( custom >= 0 ) {
+		iconB = iconA;
+		iconA = &s_mapselect.icon2;
+	}
+
+	StartServer_SetIconFromGameType( iconA, gt, qfalse );
+	StartServer_SetIconFromGameType( iconB, custom, qtrue );
 }
 
 /*
@@ -340,13 +369,15 @@ MapSelect_AcceptArena
 */
 static qboolean MapSelect_AcceptArena( const char *info, int matchbits, qboolean precache ) {
 	char *map;
+	int bits;
 
 	map = Info_ValueForKey( info, "map" );
-	if ( !map[0] ) {
+	if ( !map || !map[0] ) {
 		return qfalse;
 	}
 
-	if ( !( UIE_GametypeBits( Info_ValueForKey( info, "type" ) ) & matchbits ) && !s_mapselect.allmaps.curvalue ) {
+	bits = UIE_GametypeBits( Info_ValueForKey( info, "type" ) );
+	if ( !( bits & matchbits ) && !s_mapselect.allmaps.curvalue ) {
 		return qfalse;
 	}
 
@@ -368,7 +399,7 @@ MapSelect_BuildMapList
 */
 static void MapSelect_BuildMapList( const char *selectMap, qboolean precache ) {
 	int count, matchbits, i, j;
-	int maxLineLen, lastSpace, lineLen, wrapOffset;
+	int wrapOffset, maxLineLen, lastSpace, lineLen;
 	const char *info;
 	char *str;
 
@@ -421,13 +452,13 @@ static void MapSelect_BuildMapList( const char *selectMap, qboolean precache ) {
 						wrapOffset = lastSpace + 1;
 					}
 					lastSpace = 0;
-				} else {
-					memcpy( &str[j + 1], &str[j], 64 - j - 2 );
-					str[j] = '\0';
-					lineLen = 0;
-					if ( !wrapOffset ) {
-						wrapOffset = j + 1;
-					}
+					continue;
+				}
+				memcpy( &str[j + 1], &str[j], 64 - j - 2 );
+				str[j] = '\0';
+				lineLen = 0;
+				if ( !wrapOffset ) {
+					wrapOffset = j + 1;
 				}
 			}
 		}
@@ -460,14 +491,19 @@ MapSelect_IsOnCurrentPage
 =================
 */
 static qboolean MapSelect_IsOnCurrentPage( int mapIdx ) {
-	int base, end;
+	int base;
 
 	base = s_mapselect.page * s_mapselect.mapsPerPage;
-	end = base + s_mapselect.mapsPerPage;
-	if ( end > s_mapselect.nummaps ) {
-		end = s_mapselect.nummaps;
+	if ( mapIdx < base ) {
+		return qfalse;
 	}
-	return ( mapIdx >= base && mapIdx < end ) ? qtrue : qfalse;
+	if ( mapIdx >= base + s_mapselect.mapsPerPage ) {
+		return qfalse;
+	}
+	if ( mapIdx >= s_mapselect.nummaps ) {
+		return qfalse;
+	}
+	return qtrue;
 }
 
 /*
@@ -476,13 +512,17 @@ MapSelect_UpdateAccept
 =================
 */
 static void MapSelect_UpdateAccept( void ) {
-	qboolean disabled;
-
-	disabled = s_mapselect.multisel.curvalue ? ( s_mapselect.multisel_count == 0 ) : ( s_mapselect.currentmap == -1 );
-	if ( disabled ) {
-		s_mapselect.accept.generic.flags |= ( QMF_GRAYED | QMF_INACTIVE );
+	if ( s_mapselect.multisel.curvalue ) {
+		if ( s_mapselect.multisel_count == 0 )
+			s_mapselect.accept.generic.flags |= ( QMF_GRAYED | QMF_INACTIVE );
+		else
+			s_mapselect.accept.generic.flags &= ~( QMF_GRAYED | QMF_INACTIVE );
 	} else {
-		s_mapselect.accept.generic.flags &= ~( QMF_GRAYED | QMF_INACTIVE );
+		if ( s_mapselect.currentmap == -1 ) {
+			s_mapselect.accept.generic.flags |= ( QMF_GRAYED | QMF_INACTIVE );
+		} else {
+			s_mapselect.accept.generic.flags &= ~( QMF_GRAYED | QMF_INACTIVE );
+		}
 	}
 }
 
@@ -492,7 +532,7 @@ MapSelect_UpdatePageControls
 =================
 */
 static void MapSelect_UpdatePageControls( void ) {
-	int i, count;
+	int i, base;
 
 	if ( s_mapselect.listview.curvalue ) {
 		for ( i = 0; i < MAX_MAPSEL_PICS; i++ ) {
@@ -500,15 +540,11 @@ static void MapSelect_UpdatePageControls( void ) {
 		}
 		s_mapselect.maplist.generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
 	} else {
-		count = s_mapselect.nummaps - s_mapselect.page * MAX_MAPSEL_PICS;
-		if ( count > MAX_MAPSEL_PICS ) {
-			count = MAX_MAPSEL_PICS;
-		}
-		if ( count < 0 ) {
-			count = 0;
-		}
-
-		for ( i = 0; i < count; i++ ) {
+		base = MAX_MAPSEL_PICS * s_mapselect.page;
+		for ( i = 0; i < MAX_MAPSEL_PICS; i++ ) {
+			if ( base + i >= s_mapselect.nummaps ) {
+				break;
+			}
 			s_mapselect.mappics[i].generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE | QMF_HIGHLIGHT );
 			s_mapselect.mappics[i].generic.flags |= QMF_PULSEIFFOCUS;
 		}
@@ -537,46 +573,43 @@ MapSelect_LoadPageMaps
 =================
 */
 static void MapSelect_LoadPageMaps( void ) {
-	int base, count, i, j, arena;
+	int j, i;
 	const char *info;
-	char *mapname;
+	int base;
 
 	base = s_mapselect.page * s_mapselect.mapsPerPage;
-	count = s_mapselect.nummaps - base;
-	if ( count > s_mapselect.mapsPerPage ) {
-		count = s_mapselect.mapsPerPage;
-	}
-	if ( count < 0 ) {
-		count = 0;
-	}
 
-	for ( i = 0; i < count; i++ ) {
-		arena = s_mapselect.map_arenas[base + i];
-		StartServer_InitMapPictureFromIndex( &s_mapselect.mapinfo[i], arena );
+	for ( i = 0; i < s_mapselect.mapsPerPage; i++ ) {
+		if ( base + i >= s_mapselect.nummaps ) {
+			break;
+		}
+		StartServer_InitMapPictureFromIndex( &s_mapselect.mapinfo[i], s_mapselect.map_arenas[base + i] );
 		s_mapselect.map_color[i] = color_orange;
 
-		if ( s_mapselect.targetIndex >= 0 && s_mapselect.targetIndex < MAX_MAPS_LIST ) {
-			info = UI_GetArenaInfoByNumber( arena );
-			mapname = Info_ValueForKey( info, "map" );
-			for ( j = 0; j < s_scriptdata.map.num_maps; j++ ) {
-				if ( !Q_stricmp( mapname, s_scriptdata.map.data[j].shortName ) ) {
-					s_mapselect.map_color[i] = color_red;
-					break;
-				}
+		if ( s_mapselect.targetIndex < 0 || s_mapselect.targetIndex >= MAX_MAPS_LIST ) {
+			continue;
+		}
+		for ( j = 0; j < s_scriptdata.map.num_maps; j++ ) {
+			info = UI_GetArenaInfoByNumber( s_mapselect.map_arenas[base + i] );
+			if ( !Q_stricmp( Info_ValueForKey( info, "map" ), s_scriptdata.map.data[j].shortName ) ) {
+				s_mapselect.map_color[i] = color_red;
+				break;
 			}
 		}
 	}
 
 	if ( !s_mapselect.listview.curvalue ) {
-		for ( i = count; i < MAX_MAPSEL_PICS; i++ ) {
+		for ( ; i < MAX_MAPSEL_PICS; i++ ) {
 			s_mapselect.mappics[i].generic.name = NULL;
 			s_mapselect.mappics[i].shader = 0;
 		}
 	}
 
-	s_mapselect.nomaps = ( s_mapselect.nummaps == 0 ) ? qtrue : qfalse;
-	if ( s_mapselect.nomaps ) {
+	if ( s_mapselect.nummaps == 0 ) {
+		s_mapselect.nomaps = qtrue;
 		s_mapselect.accept.generic.flags |= QMF_INACTIVE;
+	} else {
+		s_mapselect.nomaps = qfalse;
 	}
 }
 
@@ -586,22 +619,24 @@ MapSelect_PopulateList
 =================
 */
 static void MapSelect_PopulateList( void ) {
-	int count, i;
+	int i, base;
 
-	count = s_mapselect.nummaps - s_mapselect.page * s_mapselect.mapsPerPage;
-	if ( count > s_mapselect.mapsPerPage ) {
-		count = s_mapselect.mapsPerPage;
-	}
-	if ( count < 0 ) {
-		count = 0;
-	}
+	base = s_mapselect.page * s_mapselect.mapsPerPage;
+	s_mapselect.maplist.numitems = 0;
 
-	for ( i = 0; i < count; i++ ) {
+	for ( i = 0; i < s_mapselect.mapsPerPage; i++ ) {
+		if ( base + i == s_mapselect.nummaps ) {
+			break;
+		}
 		s_mapselect.maplist_ptrs[i] = s_mapselect.mapinfo[i].mapname;
+		s_mapselect.maplist.numitems++;
 	}
 
-	s_mapselect.maplist.numitems = count;
-	s_mapselect.maplist.curvalue = MapSelect_IsOnCurrentPage( s_mapselect.currentmap ) ? ( s_mapselect.currentmap % s_mapselect.mapsPerPage ) : -1;
+	if ( MapSelect_IsOnCurrentPage( s_mapselect.currentmap ) ) {
+		s_mapselect.maplist.curvalue = s_mapselect.currentmap % s_mapselect.mapsPerPage;
+	} else {
+		s_mapselect.maplist.curvalue = -1;
+	}
 	s_mapselect.maplist.oldvalue = s_mapselect.maplist.curvalue;
 }
 
@@ -624,20 +659,22 @@ MapSelect_FilterChanged
 =================
 */
 static void MapSelect_FilterChanged( void ) {
+	int j, i;
+	qboolean found;
+	int idx;
 	char savedName[MAX_MAPNAME_LENGTH];
 	const char *info;
-	int i, j;
-	qboolean found;
 
 	if ( s_mapselect.currentmap >= 0 ) {
 		info = UI_GetArenaInfoByNumber( s_mapselect.map_arenas[s_mapselect.currentmap] );
-		Q_strncpyz( savedName, Info_ValueForKey( info, "map" ), sizeof( savedName ) );
+		Q_strncpyz( savedName, Info_ValueForKey( info, "map" ), MAX_MAPNAME_LENGTH );
 	} else {
 		savedName[0] = '\0';
 	}
 
 	for ( i = 0; i < s_mapselect.multisel_count; i++ ) {
-		s_mapselect.multisel_list[i] = s_mapselect.map_arenas[s_mapselect.multisel_list[i]];
+		idx = s_mapselect.multisel_list[i];
+		s_mapselect.multisel_list[i] = s_mapselect.map_arenas[idx];
 	}
 
 	MapSelect_BuildMapList( savedName, qfalse );
@@ -696,11 +733,11 @@ static void MapSelect_MenuEvent( void *ptr, int event ) {
 	case ID_MAPSEL_BACK:
 		UI_PopMenu();
 		break;
-	case ID_MAPSEL_NEXT:
-		if ( s_mapselect.page < s_mapselect.maxpages - 1 ) {
-			s_mapselect.page++;
-			MapSelect_RefreshPage();
-		}
+	case ID_MAPSEL_ACCEPT:
+		last_allmaps = s_mapselect.allmaps.curvalue;
+		last_mapfilter = s_mapselect.mapfilter.curvalue;
+		MapSelect_CommitSelection();
+		UI_PopMenu();
 		break;
 	case ID_MAPSEL_PREV:
 		if ( s_mapselect.page > 0 ) {
@@ -708,18 +745,15 @@ static void MapSelect_MenuEvent( void *ptr, int event ) {
 			MapSelect_RefreshPage();
 		}
 		break;
-	case ID_MAPSEL_ACCEPT:
-		last_allmaps = s_mapselect.allmaps.curvalue;
-		last_mapfilter = s_mapselect.mapfilter.curvalue;
-		MapSelect_CommitSelection();
-		UI_PopMenu();
+	case ID_MAPSEL_NEXT:
+		if ( s_mapselect.page < s_mapselect.maxpages - 1 ) {
+			s_mapselect.page++;
+			MapSelect_RefreshPage();
+		}
 		break;
 	case ID_MAPSEL_ALLMAPS:
 	case ID_MAPSEL_FILTER:
 		MapSelect_FilterChanged();
-		break;
-	case ID_MAPSEL_ICONS:
-		trap_Cvar_SetValue( "uie_mapicons", s_mapselect.icons.curvalue );
 		break;
 	case ID_MAPSEL_MULTISEL:
 		MapSelect_ToggleMultiMode();
@@ -730,6 +764,9 @@ static void MapSelect_MenuEvent( void *ptr, int event ) {
 		MapSelect_CalcPages();
 		MapSelect_RefreshPage();
 		MapSelect_UpdatePageControls();
+		break;
+	case ID_MAPSEL_ICONS:
+		trap_Cvar_SetValue( "uie_mapicons", s_mapselect.icons.curvalue );
 		break;
 	}
 }
@@ -762,23 +799,25 @@ MapSelect_MapPicDraw
 */
 static void MapSelect_MapPicDraw( void *self ) {
 	menubitmap_s *b;
-	qboolean pulse;
-	vec4_t col, nameCol, numCol;
+	int k, x, y;
+	vec4_t col;
 	float *colPtr;
-	int id, mapIdx, order, k, cx, cy, baseY, wrapOff, lineOff;
+	int mapIdx, id, order, w, h;
+	qboolean pulse;
+	int wrapOff, lineOff;
 
 	b = (menubitmap_s *)self;
-	id = b->generic.id;
 
 	if ( b->focuspic && !b->focusshader ) {
 		b->focusshader = trap_R_RegisterShaderNoMip( b->focuspic );
 	}
 
-	pulse = qfalse;
-	order = -1;
-	mapIdx = s_mapselect.page * s_mapselect.mapsPerPage + id;
-
 	if ( !( b->generic.flags & QMF_INACTIVE ) ) {
+		x = b->generic.left;
+		y = b->generic.top;
+		w = b->generic.right - b->generic.left;
+		h = b->generic.bottom - b->generic.top;
+
 		pulse = ( ( b->generic.flags & QMF_PULSE ) ||
 			( ( b->generic.flags & QMF_PULSEIFFOCUS ) && Menu_ItemAtCursor( b->generic.parent ) == b ) ) ? qtrue : qfalse;
 
@@ -787,20 +826,19 @@ static void MapSelect_MapPicDraw( void *self ) {
 				col[0] = b->focuscolor[0];
 				col[1] = b->focuscolor[1];
 				col[2] = b->focuscolor[2];
+				colPtr = col;
 			} else {
-				col[0] = mapsel_fade_white[0];
-				col[1] = mapsel_fade_white[1];
-				col[2] = mapsel_fade_white[2];
+				colPtr = color_fade_white;
 			}
-			col[3] = 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) );
+			colPtr[3] = 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) );
 
-			trap_R_SetColor( col );
-			UI_DrawHandlePic( (float)b->generic.left, (float)b->generic.top,
-				(float)( b->generic.right - b->generic.left ),
-				(float)( b->generic.bottom - b->generic.top ), b->focusshader );
+			trap_R_SetColor( colPtr );
+			UI_DrawHandlePic( (float)x, (float)y, (float)w, (float)h, b->focusshader );
 			trap_R_SetColor( NULL );
 		}
 
+		order = -1;
+		mapIdx = s_mapselect.page * s_mapselect.mapsPerPage + b->generic.id;
 		if ( s_mapselect.multisel.curvalue ) {
 			for ( k = 0; k < s_mapselect.multisel_count; k++ ) {
 				if ( s_mapselect.multisel_list[k] == mapIdx ) {
@@ -811,21 +849,27 @@ static void MapSelect_MapPicDraw( void *self ) {
 		}
 	}
 
-	StartServer_DrawMapPicture( b->generic.x, b->generic.y, b->width, b->height, &s_mapselect.mapinfo[id], NULL );
+	x = b->generic.x;
+	y = b->generic.y;
+	w = b->width;
+	h = b->height;
+	id = b->generic.id;
+
+	StartServer_DrawMapPicture( x, y, w, h, &s_mapselect.mapinfo[id], NULL );
 
 	if ( b->generic.flags & QMF_HIGHLIGHT ) {
-		UI_DrawNamedPic( (float)b->generic.x, (float)b->generic.y, (float)b->width, (float)b->height, MAPSEL_MAPS_SELECTED );
+		UI_DrawNamedPic( (float)x, (float)y, (float)w, (float)h, MAPSEL_MAPS_SELECTED );
 	}
 
-	cx = b->generic.x + b->width / 2;
-	baseY = b->generic.y + b->height + 2;
+	x = b->generic.x + b->width / 2;
+	y = b->generic.y + b->height + 2;
 
 	if ( pulse ) {
-		nameCol[0] = s_mapselect.map_color[id][0];
-		nameCol[1] = s_mapselect.map_color[id][1];
-		nameCol[2] = s_mapselect.map_color[id][2];
-		nameCol[3] = 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) );
-		colPtr = nameCol;
+		col[0] = s_mapselect.map_color[id][0];
+		col[1] = s_mapselect.map_color[id][1];
+		col[2] = s_mapselect.map_color[id][2];
+		colPtr = col;
+		colPtr[3] = 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) );
 	} else {
 		colPtr = s_mapselect.map_color[id];
 	}
@@ -834,20 +878,25 @@ static void MapSelect_MapPicDraw( void *self ) {
 	lineOff = LINE_HEIGHT;
 	if ( wrapOff != 0 ) {
 		lineOff += LINE_HEIGHT;
-		UI_DrawString( cx, baseY - LINE_HEIGHT, &s_mapselect.map_wrappedname[mapIdx][wrapOff], UI_CENTER | UI_SMALLFONT, colPtr );
+		UI_DrawString( x, y - LINE_HEIGHT, &s_mapselect.map_wrappedname[mapIdx][wrapOff], UI_CENTER | UI_SMALLFONT, colPtr );
 	}
-	UI_DrawString( cx, baseY - lineOff, s_mapselect.map_wrappedname[mapIdx], UI_CENTER | UI_SMALLFONT, colPtr );
-	UI_DrawString( cx, baseY, s_mapselect.mapinfo[id].mapname, UI_CENTER | UI_SMALLFONT, colPtr );
+	UI_DrawString( x, y - lineOff, s_mapselect.map_wrappedname[mapIdx], UI_CENTER | UI_SMALLFONT, colPtr );
+	UI_DrawString( x, y, s_mapselect.mapinfo[id].mapname, UI_CENTER | UI_SMALLFONT, colPtr );
 
-	if ( order >= 0 ) {
-		cx = b->generic.x + b->width / 2;
-		cy = b->generic.y + b->height / 2 - 24;
-		numCol[0] = 1.0f;
-		numCol[1] = 1.0f;
-		numCol[2] = 1.0f;
-		numCol[3] = pulse ? ( 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) ) ) : 0.8f;
-		UI_DrawString( cx, cy, va( "%i", order ), UI_CENTER | UI_GIANTFONT | UI_DROPSHADOW, numCol );
+	if ( order < 0 ) {
+		return;
 	}
+
+	x = b->generic.x + b->width / 2;
+	y = b->generic.y + b->height / 2 - 24;
+	col[0] = 1.0f;
+	col[1] = 1.0f;
+	col[2] = 1.0f;
+	col[3] = 0.8f;
+	colPtr = col;
+	if ( pulse )
+		colPtr[3] = 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) );
+	UI_DrawString( x, y, va( "%i", order ), UI_CENTER | UI_GIANTFONT | UI_DROPSHADOW, colPtr );
 }
 
 /*
@@ -885,10 +934,13 @@ MapSelect_ListDraw
 =================
 */
 static void MapSelect_ListDraw( void *self ) {
+	int item;
 	menulist_s *l;
-	qboolean hasfocus;
-	int ch, cw, lh, x, y, col, base, item, style, u, order, indent;
+	int style, order, y, lh;
 	float *colPtr;
+	int x, cw, ch, mapIdx, u, indent, base;
+	qboolean hasfocus;
+	int col;
 
 	l = (menulist_s *)self;
 	hasfocus = ( l->generic.parent->cursor == l->generic.menuPosition ) ? qtrue : qfalse;
@@ -917,6 +969,8 @@ static void MapSelect_ListDraw( void *self ) {
 				}
 				if ( hasfocus ) {
 					style |= UI_PULSE;
+				} else {
+					style |= UI_LEFT;
 				}
 			} else {
 				style |= UI_INVERSE;
@@ -927,11 +981,15 @@ static void MapSelect_ListDraw( void *self ) {
 			}
 
 			order = 0;
+			mapIdx = item + s_mapselect.page * s_mapselect.mapsPerPage;
 			if ( s_mapselect.multisel.curvalue ) {
-				order = MapSelect_FindMultiSel( item + s_mapselect.page * s_mapselect.mapsPerPage ) + 1;
+				order = MapSelect_FindMultiSel( mapIdx ) + 1;
 			}
 			if ( order > 0 ) {
-				indent = ( order < 10 ) ? cw : 0;
+				indent = 0;
+				if ( order < 10 ) {
+					indent += cw;
+				}
 				UI_DrawString( x + indent, y + ( lh - ch ) / 2, va( "%i", order ), style, color_white );
 			}
 
@@ -949,10 +1007,11 @@ MapSelect_ListHitTest
 */
 static qboolean MapSelect_ListHitTest( int *outIndex ) {
 	menulist_s *l;
-	int ch, cw, lh, x, y, w, col, row;
+	int x, y, cw, lh, w, cx, row, col, ch;
 
 	l = &s_mapselect.maplist;
 	MapSelect_GetListMetrics( &ch, &cw, &lh );
+	*outIndex = -1;
 
 	x = l->generic.x;
 	y = l->generic.y;
@@ -961,15 +1020,15 @@ static qboolean MapSelect_ListHitTest( int *outIndex ) {
 		x -= w / 2;
 	}
 
-	if ( UI_CursorInRect( x, y, w, l->height * lh - 1 ) ) {
-		col = ( ( uis.cursorx - x ) / cw ) / ( l->width + l->seperation );
-		row = ( uis.cursory - y ) / lh;
-		*outIndex = col * l->height + row;
-		return qtrue;
+	if ( !UI_CursorInRect( x, y, w, l->height * lh - 1 ) ) {
+		return qfalse;
 	}
 
-	*outIndex = -1;
-	return qfalse;
+	cx = ( uis.cursorx - x ) / cw;
+	col = cx / ( l->width + l->seperation );
+	row = ( uis.cursory - y ) / lh;
+	*outIndex = col * l->height + row;
+	return qtrue;
 }
 
 /*
@@ -980,8 +1039,13 @@ MapSelect_DrawListPreview
 static void MapSelect_DrawListPreview( void ) {
 	static int lastmap = 0;
 	static int fadetime = 0;
-	vec4_t col = { 1.0f, 1.0f, 1.0f, 1.0f };
-	int base, idx, dt, px, py, cellH, cellW;
+	vec4_t col;
+	int idx, py, px, cellW, base, cellH, dt;
+
+	col[0] = 1.0f;
+	col[1] = 1.0f;
+	col[2] = 1.0f;
+	col[3] = 1.0f;
 
 	base = s_mapselect.page * s_mapselect.mapsPerPage;
 	if ( MapSelect_ListHitTest( &idx ) && MapSelect_IsOnCurrentPage( base + idx ) ) {
@@ -996,12 +1060,12 @@ static void MapSelect_DrawListPreview( void ) {
 		col[3] = 1.0f - (float)dt / 1000.0f;
 	}
 
-	mapsel_fade_red[3] = col[3];
+	color_fade_red[3] = col[3];
 	px = 251;
 	py = s_mapselect.previewY;
 	MapSelect_GetCellSize( &cellH, &cellW );
 
-	trap_R_SetColor( mapsel_fade_red );
+	trap_R_SetColor( color_fade_red );
 	UI_DrawNamedPic( (float)( px - ( cellW - 138 ) / 2 ), (float)( py - 8 ), (float)cellW, (float)cellH, MAPSEL_MAPFOCUS );
 	trap_R_SetColor( NULL );
 
@@ -1048,7 +1112,8 @@ static qboolean MapSelect_ListKey( int key, sfxHandle_t *sound ) {
 				if ( l->oldvalue != l->curvalue && l->generic.callback ) {
 					l->generic.callback( l, QM_GOTFOCUS );
 				}
-				mapIdx = s_mapselect.page * s_mapselect.mapsPerPage + l->curvalue;
+				mapIdx = s_mapselect.page * s_mapselect.mapsPerPage;
+				mapIdx += l->curvalue;
 				s_mapselect.currentmap = mapIdx;
 				if ( s_mapselect.multisel.curvalue ) {
 					MapSelect_ToggleMultiSel( mapIdx );
@@ -1073,10 +1138,10 @@ MapSelect_MenuKey
 =================
 */
 static sfxHandle_t MapSelect_MenuKey( int key ) {
-	void *item;
+	menulist_s *item;
 	sfxHandle_t sound;
 
-	item = Menu_ItemAtCursor( &s_mapselect.menu );
+	item = (menulist_s *)Menu_ItemAtCursor( &s_mapselect.menu );
 	sound = menu_null_sound;
 	if ( item == &s_mapselect.maplist ) {
 		if ( !MapSelect_ListKey( key, &sound ) ) {
@@ -1096,10 +1161,10 @@ MapSelect_ScrollListInit
 static void MapSelect_ScrollListInit( menulist_s *l ) {
 	int ch, cw, lh, w;
 
-	MapSelect_GetListMetrics( &ch, &cw, &lh );
 	l->oldvalue = 0;
 	l->curvalue = 0;
 	l->top = 0;
+	MapSelect_GetListMetrics( &ch, &cw, &lh );
 
 	if ( !l->columns ) {
 		l->columns = 1;
@@ -1127,7 +1192,7 @@ StartServer_MapSelect_MenuInit
 =================
 */
 static void StartServer_MapSelect_MenuInit( int gametype, int targetIndex, const char *mapname ) {
-	int savedPage, cellH, cellW, i, x, y;
+	int i, cellW, x, y, cellH, savedPage, total;
 
 	savedPage = -1;
 	if ( last_gametype == gametype ) {
@@ -1204,7 +1269,6 @@ static void StartServer_MapSelect_MenuInit( int gametype, int targetIndex, const
 	s_mapselect.icon2.height			= 32;
 
 	s_mapselect.mapfilter.generic.type		= MTYPE_SPINCONTROL;
-	s_mapselect.mapfilter.generic.flags		= 0;
 	s_mapselect.mapfilter.generic.x			= 484;
 	s_mapselect.mapfilter.generic.y			= 8;
 	s_mapselect.mapfilter.generic.name		= "Filter:";
@@ -1213,7 +1277,6 @@ static void StartServer_MapSelect_MenuInit( int gametype, int targetIndex, const
 	s_mapselect.mapfilter.itemnames			= mapfilter_items;
 
 	s_mapselect.allmaps.generic.type		= MTYPE_RADIOBUTTON;
-	s_mapselect.allmaps.generic.flags		= 0;
 	s_mapselect.allmaps.generic.x			= 416;
 	s_mapselect.allmaps.generic.y			= 34;
 	s_mapselect.allmaps.generic.name		= "All maps:";
@@ -1221,7 +1284,6 @@ static void StartServer_MapSelect_MenuInit( int gametype, int targetIndex, const
 	s_mapselect.allmaps.generic.callback	= MapSelect_MenuEvent;
 
 	s_mapselect.icons.generic.type		= MTYPE_SPINCONTROL;
-	s_mapselect.icons.generic.flags		= 0;
 	s_mapselect.icons.generic.x			= 544;
 	s_mapselect.icons.generic.y			= 34;
 	s_mapselect.icons.generic.name		= "Icons:";
@@ -1291,12 +1353,13 @@ static void StartServer_MapSelect_MenuInit( int gametype, int targetIndex, const
 	s_mapselect.maplist.width				= 22;
 	s_mapselect.maplist.itemnames			= s_mapselect.maplist_ptrs;
 	MapSelect_ScrollListInit( &s_mapselect.maplist );
+	total = s_mapselect.page * s_mapselect.mapsPerPage;
 
 	MapSelect_GetCellSize( &cellH, &cellW );
 	s_mapselect.previewY = cellH * 2 + 64;
 
 	for ( i = 0; i < MAX_MAPSEL_PICS; i++ ) {
-		x = ( i % 4 ) * cellW + ( cellW - 138 ) / 2;
+		x = cellW * ( i % 4 ) + ( cellW - 138 ) / 2;
 		y = ( i / 4 ) * cellH + 64;
 
 		s_mapselect.mappics[i].generic.type			= MTYPE_BITMAP;
@@ -1307,32 +1370,32 @@ static void StartServer_MapSelect_MenuInit( int gametype, int targetIndex, const
 		s_mapselect.mappics[i].generic.id			= i;
 		s_mapselect.mappics[i].generic.x			= x;
 		s_mapselect.mappics[i].generic.y			= y;
+		s_mapselect.mappics[i].width				= 138;
+		s_mapselect.mappics[i].height				= 92;
+		s_mapselect.mappics[i].focuspic				= MAPSEL_MAPS_SELECTED;
+		s_mapselect.mappics[i].errorpic				= MAPSEL_UNKNOWNMAP;
 		s_mapselect.mappics[i].generic.left			= x - ( cellW - 138 ) / 2;
 		s_mapselect.mappics[i].generic.top			= y - 8;
 		s_mapselect.mappics[i].generic.right		= x + ( cellW + 138 ) / 2;
 		s_mapselect.mappics[i].generic.bottom		= y + cellH - 8;
-		s_mapselect.mappics[i].width				= 138;
-		s_mapselect.mappics[i].height				= 92;
-		s_mapselect.mappics[i].errorpic				= MAPSEL_UNKNOWNMAP;
 		s_mapselect.mappics[i].focuspic				= MAPSEL_MAPFOCUS;
 	}
 
 	s_mapselect.multisel.generic.type		= MTYPE_RADIOBUTTON;
-	s_mapselect.multisel.generic.flags		= 0;
 	s_mapselect.multisel.generic.x			= 248;
 	s_mapselect.multisel.generic.y			= 432;
 	s_mapselect.multisel.generic.name		= "Multi Select:";
 	s_mapselect.multisel.generic.id			= ID_MAPSEL_MULTISEL;
 	s_mapselect.multisel.generic.callback	= MapSelect_MenuEvent;
-	s_mapselect.multisel.curvalue			= (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( "uie_map_multisel" ) );
 
 	s_mapselect.listview.generic.type		= MTYPE_RADIOBUTTON;
-	s_mapselect.listview.generic.flags		= 0;
 	s_mapselect.listview.generic.x			= 248;
 	s_mapselect.listview.generic.y			= 448;
 	s_mapselect.listview.generic.name		= "List view:";
 	s_mapselect.listview.generic.id			= ID_MAPSEL_LISTVIEW;
 	s_mapselect.listview.generic.callback	= MapSelect_MenuEvent;
+
+	s_mapselect.multisel.curvalue			= (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( "uie_map_multisel" ) );
 	s_mapselect.listview.curvalue			= (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( "uie_map_list" ) );
 
 	s_mapselect.uie_logo.generic.type		= MTYPE_BITMAP;
@@ -1342,7 +1405,7 @@ static void StartServer_MapSelect_MenuInit( int gametype, int targetIndex, const
 	s_mapselect.uie_logo.width				= 64;
 	s_mapselect.uie_logo.height				= 16;
 	s_mapselect.uie_logo.focuspic			= MAPSEL_UIE_NAME;
-	s_mapselect.uie_logo.focuscolor			= mapsel_uie_name_color;
+	s_mapselect.uie_logo.focuscolor			= uie_name_color;
 
 	Menu_AddItem( &s_mapselect.menu, &s_mapselect.banner );
 	Menu_AddItem( &s_mapselect.menu, &s_mapselect.arrows );

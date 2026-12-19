@@ -124,9 +124,10 @@ typedef struct {
 	menutext_s		quit;
 	menutext_s		resume;
 	menutext_s		nextmap;
+	menutext_s		disableitems;
 
 	int				numSeparators;
-	int				separatorY[3];
+	int				separatorY[6];
 } ingamemenu_t;
 
 typedef struct {
@@ -134,55 +135,10 @@ typedef struct {
 	const char	*name;
 } callvoteGametype_t;
 
-static callvoteGametype_t cvGametypeList[] = {
-	{ GT_FFA,			"DeathMatch" },
-	{ GT_TOURNAMENT,	"Tournament" },
-	{ GT_TEAM,			"Team DM" },
-	{ GT_CTF,			"Capture The Flag" },
-	{ GT_CTFS,			"CaptureStrike" },
-	{ GT_CCTF,			"Classic CTF" }
-};
-
-static int numCvGametypes = sizeof( cvGametypeList ) / sizeof( cvGametypeList[0] );
-
-static const char *startTeamCmds[] = {
-	"spectator",
-	"free",
-	"red",
-	"blue",
-	"auto",
-	0
-};
-
-static int s_botmenu_gametype;
-
-static const char *commandText[] = {
-	"Who is the leader",
-	"I am the leader",
-	"I quit being the leader",
-	"What is my job",
-	0
-};
-
-static char *botCommandText[] = {
-	"",
-	"%s follow %s",
-	"%s help %s",
-	"%s get %s",
-	"%s patrol from %s to %s",
-	"%s camp %s",
-	"%s kill %s",
-	"%s dismissed",
-	"%s report",
-	"%s lead the way",
-	"%s get the flag",
-	"%s defend the base",
-	0
-};
-
-static uiClientState_t	s_teamClientState;
-static char				s_teamInfo[MAX_INFO_STRING];
 static ingamemenu_t		s_ingame;
+static int				s_ingame_unused[2];
+static char				s_teamInfo[MAX_INFO_STRING];
+static uiClientState_t	s_teamClientState;
 
 static void UI_PortalSubMenu( void );
 static void IG_Start_SubMenu( void );
@@ -258,9 +214,10 @@ static void InGame_NextMapAction( qboolean result ) {
 
 		for ( i = 0; i < maxclients; i++ ) {
 			trap_GetConfigString( CS_PLAYERS + i, info, sizeof( info ) );
-			if ( atoi( Info_ValueForKey( info, "skill" ) ) ) {
-				trap_Cmd_ExecuteText( EXEC_INSERT, va( "forceteam %i spectator;", i ) );
+			if ( !atoi( Info_ValueForKey( info, "skill" ) ) ) {
+				continue;
 			}
+			trap_Cmd_ExecuteText( EXEC_INSERT, va( "forceteam %i spectator;", i ) );
 		}
 
 		trap_Cmd_ExecuteText( EXEC_INSERT, "\"\n" );
@@ -455,10 +412,8 @@ static void InGame_MenuInit( void ) {
 	s_ingame.teamorders.style				= UI_CENTER | UI_SMALLFONT;
 	if ( trap_Cvar_VariableValue( "g_gametype" ) < GT_TEAM ) {
 		s_ingame.teamorders.generic.flags |= QMF_GRAYED;
-	} else {
-		if ( UI_CurrentPlayerTeam() == TEAM_SPECTATOR ) {
-			s_ingame.teamorders.generic.flags |= QMF_GRAYED;
-		}
+	} else if ( UI_CurrentPlayerTeam() == TEAM_SPECTATOR ) {
+		s_ingame.teamorders.generic.flags |= QMF_GRAYED;
 	}
 
 	y += INGAME_MENU_VERTICAL_SPACING;
@@ -596,6 +551,26 @@ UIE DYNAMIC IN-GAME MENU
 =======================================================================
 */
 
+static callvoteGametype_t cvGametypeList[] = {
+	{ GT_FFA,			"DeathMatch" },
+	{ GT_TOURNAMENT,	"Tournament" },
+	{ GT_TEAM,			"Team DM" },
+	{ GT_CTF,			"Capture The Flag" },
+	{ GT_CTFS,			"CaptureStrike" },
+	{ GT_CCTF,			"Classic CTF" }
+};
+
+static int numCvGametypes = sizeof( cvGametypeList ) / sizeof( cvGametypeList[0] );
+
+static const char *startTeamCmds[] = {
+	"spectator",
+	"free",
+	"red",
+	"blue",
+	"auto",
+	0
+};
+
 /*
 =================
 IG_Close
@@ -668,6 +643,10 @@ static void IG_UseOldInGame_Event( int index ) {
 	IG_Close();
 
 	switch ( id ) {
+	default:
+		Com_Printf( "IG_UseOldInGame_Event: unknown id (%i)", id );
+		return;
+
 	case ID_ADDBOTS:
 	case ID_REMOVEBOTS:
 	case ID_LEAVEARENA:
@@ -675,13 +654,10 @@ static void IG_UseOldInGame_Event( int index ) {
 	case ID_QUIT:
 	case ID_NEXTMAP:
 	case ID_DISABLEITEMS:
-		InGame_HandleId( id );
-		break;
-
-	default:
-		Com_Printf( "IG_UseOldInGame_Event: unknown id (%i)", id );
 		break;
 	}
+
+	InGame_HandleId( id );
 }
 
 /*
@@ -738,19 +714,20 @@ static void IG_CallVoteGameType_Event( int index ) {
 	UI_ForceMenuOff();
 
 	switch ( id ) {
+	default:
+		Com_Printf( "IG_CallVoteGameType_Event: unknown game-id (%i)", id );
+		return;
+
 	case GT_FFA:
 	case GT_TOURNAMENT:
 	case GT_TEAM:
 	case GT_CTF:
 	case GT_CTFS:
 	case GT_CCTF:
-		trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote g_gametype %i\n", id ) );
-		break;
-
-	default:
-		Com_Printf( "IG_CallVoteGameType_Event: unknown game-id (%i)", id );
 		break;
 	}
+
+	trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote g_gametype %i\n", id ) );
 }
 
 /*
@@ -1005,9 +982,10 @@ static void IG_CallVoteMisc_SubMenu( void ) {
 	DynamicMenu_AddItem( "Timelimit", 0, IG_CallVoteTimelimit_SubMenu, 0 );
 	DynamicMenu_AddItem( "PointLimit", 2, IG_CallVotePointlimit_SubMenu, 0 );
 
-	if ( trap_Cvar_VariableValue( "g_gametype" ) != GT_CTF &&
-		 trap_Cvar_VariableValue( "g_gametype" ) != GT_CTFS &&
-		 trap_Cvar_VariableValue( "g_gametype" ) != GT_CCTF ) {
+	if ( trap_Cvar_VariableValue( "g_gametype" ) == GT_CTF ) {
+	} else if ( trap_Cvar_VariableValue( "g_gametype" ) == GT_CTFS ||
+		 trap_Cvar_VariableValue( "g_gametype" ) == GT_CCTF ) {
+	} else {
 		DynamicMenu_AddItem( "FragLimit", 0, IG_CallVoteFraglimit_SubMenu, 0 );
 	}
 
@@ -1048,12 +1026,12 @@ IG_CallVote_SubMenu
 */
 static void IG_CallVote_SubMenu( void ) {
 	char	info[MAX_INFO_STRING];
-	int		enablePortal;
 	int		gametype;
+	int		enablePortal;
 	int		team;
 	int		depth;
 
-	trap_GetConfigString( CS_SERVERINFO, info, sizeof( info ) );
+	trap_GetConfigString( CS_SERVERINFO, info, MAX_INFO_STRING );
 	enablePortal = atoi( Info_ValueForKey( info, "p_enablePortal" ) );
 	gametype = atoi( Info_ValueForKey( info, "g_gametype" ) );
 	team = UI_CurrentPlayerTeam();
@@ -1284,6 +1262,32 @@ UIE DYNAMIC BOT COMMAND MENU
 =======================================================================
 */
 
+static int s_botmenu_gametype = 0;
+
+static const char *commandText[] = {
+	"Who is the leader",
+	"I am the leader",
+	"I quit being the leader",
+	"What is my job",
+	0
+};
+
+static char *botCommandText[] = {
+	"",
+	"%s follow %s",
+	"%s help %s",
+	"%s get %s",
+	"%s patrol from %s to %s",
+	"%s camp %s",
+	"%s kill %s",
+	"%s dismissed",
+	"%s report",
+	"%s lead the way",
+	"%s get the flag",
+	"%s defend the base",
+	0
+};
+
 /*
 =================
 BotCommand_Close
@@ -1314,7 +1318,13 @@ static void BotPlayerTarget_Event( int index ) {
 	}
 
 	cmd = DynamicMenu_IdAtDepth( depth - 1 );
-	if ( cmd != BCMD_FOLLOW && cmd != BCMD_HELP && cmd != BCMD_HUNT ) {
+	switch ( cmd ) {
+	case BCMD_FOLLOW:
+	case BCMD_HELP:
+	case BCMD_HUNT:
+		break;
+
+	default:
 		Com_Printf( "BotPlayerTarget_Event: unknown command id %i\n", cmd );
 		BotCommand_Close();
 		return;
@@ -1348,7 +1358,11 @@ static void BotItemItemTarget_Event( int index ) {
 	}
 
 	cmd = DynamicMenu_IdAtDepth( depth - 2 );
-	if ( cmd != BCMD_PATROL ) {
+	switch ( cmd ) {
+	case BCMD_PATROL:
+		break;
+
+	default:
 		Com_Printf( "BotItemItemTarget_Event: unknown command id %i\n", cmd );
 		BotCommand_Close();
 		return;
@@ -1373,8 +1387,8 @@ static void BotItemTarget_Event( int index ) {
 	int			cmd;
 	int			botIndex;
 	int			itemId;
-	const char	*item;
 	const char	*s;
+	const char	*item;
 
 	depth = DynamicMenu_DepthOfIndex( index );
 	if ( depth != DynamicMenu_Depth() || depth < 3 ) {
@@ -1384,7 +1398,12 @@ static void BotItemTarget_Event( int index ) {
 	}
 
 	cmd = DynamicMenu_IdAtDepth( depth - 1 );
-	if ( cmd != BCMD_GET && cmd != BCMD_CAMP ) {
+	switch ( cmd ) {
+	case BCMD_GET:
+	case BCMD_CAMP:
+		break;
+
+	default:
 		Com_Printf( "BotItemTarget_Event: unknown command id %i\n", cmd );
 		BotCommand_Close();
 		return;
@@ -1392,11 +1411,10 @@ static void BotItemTarget_Event( int index ) {
 
 	botIndex = DynamicMenu_ActiveIndexAtDepth( depth - 2 );
 	itemId = DynamicMenu_IdAtIndex( index );
-	if ( itemId < 0 ) {
+	if ( itemId < 0 )
 		item = DynamicMenu_StringAtIndex( index );
-	} else {
+	else
 		item = DynamicMenu_ItemShortname( itemId );
-	}
 
 	s = va( botCommandText[cmd], DynamicMenu_StringAtIndex( botIndex ), item );
 
@@ -1507,8 +1525,8 @@ BotPatrolTo_SubMenu
 =================
 */
 static void BotPatrolTo_SubMenu( void ) {
-	int depth;
 	int exclude;
+	int depth;
 
 	DynamicMenu_SubMenuInit();
 
@@ -1622,6 +1640,14 @@ static void BotMain_SubMenu( void ) {
 	DynamicMenu_AddItem( "Resign", CMD_RESIGN, 0, Command_Event );
 
 	DynamicMenu_FinishSubMenuInit();
+}
+
+/*
+=================
+UI_BotCommandMenu_Cache
+=================
+*/
+static void UI_BotCommandMenu_Cache( void ) {
 }
 
 /*

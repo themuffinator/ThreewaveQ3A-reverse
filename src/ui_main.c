@@ -155,13 +155,18 @@ vmCvar_t	ui_server15;
 vmCvar_t	ui_server16;
 
 vmCvar_t	ui_cdkeychecked;
+vmCvar_t	uie_s_animsfx;
+vmCvar_t	uie_mapicons;
+vmCvar_t	uie_autoclosebotmenu;
+vmCvar_t	uie_ingame_dynamicmenu;
+vmCvar_t	ui_lastServer1;
+vmCvar_t	ui_lastServer2;
+vmCvar_t	ui_lastServer3;
+vmCvar_t	ui_lastServer4;
 vmCvar_t	uie_gametype;
 vmCvar_t	uie_pure;
 vmCvar_t	uie_dedicated;
 vmCvar_t	uie_inactivity;
-vmCvar_t	uie_s_animsfx;
-vmCvar_t	uie_mapicons;
-vmCvar_t	uie_autoclosebotmenu;
 vmCvar_t	uie_config_showid;
 vmCvar_t	uie_pmove_fixed;
 vmCvar_t	uie_pmove_msec;
@@ -182,7 +187,6 @@ vmCvar_t	uie_map_multisel;
 vmCvar_t	uie_map_list;
 vmCvar_t	uie_bot_multisel;
 vmCvar_t	uie_bot_list;
-vmCvar_t	uie_ingame_dynamicmenu;
 vmCvar_t	uie_ffa_fragtype;
 vmCvar_t	uie_ffa_timetype;
 vmCvar_t	uie_ffa_customfraglimits;
@@ -209,8 +213,8 @@ vmCvar_t	uie_ffa_hostname;
 vmCvar_t	uie_ffa_ForceRespawn;
 vmCvar_t	uie_ffa_itemGroups;
 vmCvar_t	uie_ffa_itemsHidden;
-vmCvar_t	uie_ffa_WarmUp;
 vmCvar_t	uie_ffa_doWarmUp;
+vmCvar_t	uie_ffa_WarmUp;
 vmCvar_t	uie_tourney_fragtype;
 vmCvar_t	uie_tourney_timetype;
 vmCvar_t	uie_tourney_customfraglimits;
@@ -237,8 +241,8 @@ vmCvar_t	uie_tourney_hostname;
 vmCvar_t	uie_tourney_ForceRespawn;
 vmCvar_t	uie_tourney_itemGroups;
 vmCvar_t	uie_tourney_itemsHidden;
-vmCvar_t	uie_tourney_WarmUp;
 vmCvar_t	uie_tourney_doWarmUp;
+vmCvar_t	uie_tourney_WarmUp;
 vmCvar_t	uie_team_fragtype;
 vmCvar_t	uie_team_timetype;
 vmCvar_t	uie_team_customfraglimits;
@@ -268,8 +272,8 @@ vmCvar_t	uie_team_AutoJoin;
 vmCvar_t	uie_team_TeamBalance;
 vmCvar_t	uie_team_itemGroups;
 vmCvar_t	uie_team_itemsHidden;
-vmCvar_t	uie_team_WarmUp;
 vmCvar_t	uie_team_doWarmUp;
+vmCvar_t	uie_team_WarmUp;
 vmCvar_t	uie_ctf_capturetype;
 vmCvar_t	uie_ctf_timetype;
 vmCvar_t	uie_ctf_customcapturelimits;
@@ -282,6 +286,7 @@ vmCvar_t	uie_ctf_RandomMapCount;
 vmCvar_t	uie_ctf_RandomMapType;
 vmCvar_t	uie_ctf_slottype;
 vmCvar_t	uie_ctf_botname;
+vmCvar_t	uie_ctf_botexclude;
 vmCvar_t	uie_ctf_botskill;
 vmCvar_t	uie_ctf_BotSelection;
 vmCvar_t	uie_ctf_BotCount;
@@ -298,8 +303,8 @@ vmCvar_t	uie_ctf_AutoJoin;
 vmCvar_t	uie_ctf_TeamBalance;
 vmCvar_t	uie_ctf_itemGroups;
 vmCvar_t	uie_ctf_itemsHidden;
-vmCvar_t	uie_ctf_WarmUp;
 vmCvar_t	uie_ctf_doWarmUp;
+vmCvar_t	uie_ctf_WarmUp;
 vmCvar_t	uie_ctfs_capturetype;
 vmCvar_t	uie_ctfs_timetype;
 vmCvar_t	uie_ctfs_customcapturelimits;
@@ -312,6 +317,7 @@ vmCvar_t	uie_ctfs_RandomMapCount;
 vmCvar_t	uie_ctfs_RandomMapType;
 vmCvar_t	uie_ctfs_slottype;
 vmCvar_t	uie_ctfs_botname;
+vmCvar_t	uie_ctfs_botexclude;
 vmCvar_t	uie_ctfs_botskill;
 vmCvar_t	uie_ctfs_BotSelection;
 vmCvar_t	uie_ctfs_BotCount;
@@ -328,13 +334,9 @@ vmCvar_t	uie_ctfs_AutoJoin;
 vmCvar_t	uie_ctfs_TeamBalance;
 vmCvar_t	uie_ctfs_itemGroups;
 vmCvar_t	uie_ctfs_itemsHidden;
-vmCvar_t	uie_ctfs_WarmUp;
 vmCvar_t	uie_ctfs_doWarmUp;
+vmCvar_t	uie_ctfs_WarmUp;
 vmCvar_t	uie_ctfs_pointLimit;
-vmCvar_t	ui_lastServer1;
-vmCvar_t	ui_lastServer2;
-vmCvar_t	ui_lastServer3;
-vmCvar_t	ui_lastServer4;
 
 // bk001129 - made static to avoid aliasing.
 static cvarTable_t		cvarTable[] = {
@@ -582,7 +584,7 @@ void UI_RegisterCvars( void ) {
 	cvarTable_t	*cv;
 
 	for ( i = 0, cv = cvarTable ; i < cvarTableSize ; i++, cv++ ) {
-		if ( !Q_stricmpn( cv->cvarName, "uie_", 4 ) && strcmp( cv->cvarName, "uie_ingame_dynamicmenu" ) != 0 ) {
+		if ( !Q_strncmp( cv->cvarName, "uie_", 4 ) && strcmp( cv->cvarName, "uie_ingame_dynamicmenu" ) != 0 ) {
 			if ( strlen( cv->defaultString ) > 0 ) {
 				trap_Cmd_ExecuteText( EXEC_APPEND, va( "set %s %s\n", cv->cvarName, cv->defaultString ) );
 			}
@@ -602,38 +604,38 @@ void UI_UpdateCvars( void ) {
 	cvarTable_t	*cv;
 	char		buf[MAX_STRING_CHARS];
 
-	memset( buf, 0, sizeof( buf ) );
-	trap_Cvar_VariableStringBuffer( "model", buf, sizeof( buf ) );
+	memset( buf, 0, MAX_STRING_CHARS );
+	trap_Cvar_VariableStringBuffer( "model", buf, MAX_STRING_CHARS );
 	if ( strstr( buf, "james" ) ) {
 		trap_Cvar_Set( "model", "sarge" );
 	}
 
-	memset( buf, 0, sizeof( buf ) );
-	trap_Cvar_VariableStringBuffer( "headmodel", buf, sizeof( buf ) );
+	memset( buf, 0, MAX_STRING_CHARS );
+	trap_Cvar_VariableStringBuffer( "headmodel", buf, MAX_STRING_CHARS );
 	if ( strstr( buf, "james" ) ) {
 		trap_Cvar_Set( "headmodel", "sarge" );
 	}
 
-	memset( buf, 0, sizeof( buf ) );
-	trap_Cvar_VariableStringBuffer( "team_model", buf, sizeof( buf ) );
+	memset( buf, 0, MAX_STRING_CHARS );
+	trap_Cvar_VariableStringBuffer( "team_model", buf, MAX_STRING_CHARS );
 	if ( strstr( buf, "james" ) ) {
 		trap_Cvar_Set( "team_model", "sarge" );
 	}
 
-	memset( buf, 0, sizeof( buf ) );
-	trap_Cvar_VariableStringBuffer( "team_headmodel", buf, sizeof( buf ) );
+	memset( buf, 0, MAX_STRING_CHARS );
+	trap_Cvar_VariableStringBuffer( "team_headmodel", buf, MAX_STRING_CHARS );
 	if ( strstr( buf, "james" ) ) {
 		trap_Cvar_Set( "team_headmodel", "sarge" );
 	}
 
-	memset( buf, 0, sizeof( buf ) );
-	trap_Cvar_VariableStringBuffer( "cg_enemymodel", buf, sizeof( buf ) );
+	memset( buf, 0, MAX_STRING_CHARS );
+	trap_Cvar_VariableStringBuffer( "cg_enemymodel", buf, MAX_STRING_CHARS );
 	if ( strstr( buf, "james" ) ) {
 		trap_Cvar_Set( "cg_enemymodel", "sarge" );
 	}
 
-	memset( buf, 0, sizeof( buf ) );
-	trap_Cvar_VariableStringBuffer( "cg_enemyheadmodel", buf, sizeof( buf ) );
+	memset( buf, 0, MAX_STRING_CHARS );
+	trap_Cvar_VariableStringBuffer( "cg_enemyheadmodel", buf, MAX_STRING_CHARS );
 	if ( strstr( buf, "james" ) ) {
 		trap_Cvar_Set( "cg_enemyheadmodel", "sarge" );
 	}

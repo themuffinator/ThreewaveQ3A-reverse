@@ -139,13 +139,18 @@ extern vmCvar_t	ui_server14;
 extern vmCvar_t	ui_server15;
 extern vmCvar_t	ui_server16;
 extern vmCvar_t	ui_cdkeychecked;
+extern vmCvar_t	uie_s_animsfx;
+extern vmCvar_t	uie_mapicons;
+extern vmCvar_t	uie_autoclosebotmenu;
+extern vmCvar_t	uie_ingame_dynamicmenu;
+extern vmCvar_t	ui_lastServer1;
+extern vmCvar_t	ui_lastServer2;
+extern vmCvar_t	ui_lastServer3;
+extern vmCvar_t	ui_lastServer4;
 extern vmCvar_t	uie_gametype;
 extern vmCvar_t	uie_pure;
 extern vmCvar_t	uie_dedicated;
 extern vmCvar_t	uie_inactivity;
-extern vmCvar_t	uie_s_animsfx;
-extern vmCvar_t	uie_mapicons;
-extern vmCvar_t	uie_autoclosebotmenu;
 extern vmCvar_t	uie_config_showid;
 extern vmCvar_t	uie_pmove_fixed;
 extern vmCvar_t	uie_pmove_msec;
@@ -166,7 +171,6 @@ extern vmCvar_t	uie_map_multisel;
 extern vmCvar_t	uie_map_list;
 extern vmCvar_t	uie_bot_multisel;
 extern vmCvar_t	uie_bot_list;
-extern vmCvar_t	uie_ingame_dynamicmenu;
 extern vmCvar_t	uie_ffa_fragtype;
 extern vmCvar_t	uie_ffa_timetype;
 extern vmCvar_t	uie_ffa_customfraglimits;
@@ -193,8 +197,8 @@ extern vmCvar_t	uie_ffa_hostname;
 extern vmCvar_t	uie_ffa_ForceRespawn;
 extern vmCvar_t	uie_ffa_itemGroups;
 extern vmCvar_t	uie_ffa_itemsHidden;
-extern vmCvar_t	uie_ffa_WarmUp;
 extern vmCvar_t	uie_ffa_doWarmUp;
+extern vmCvar_t	uie_ffa_WarmUp;
 extern vmCvar_t	uie_tourney_fragtype;
 extern vmCvar_t	uie_tourney_timetype;
 extern vmCvar_t	uie_tourney_customfraglimits;
@@ -221,8 +225,8 @@ extern vmCvar_t	uie_tourney_hostname;
 extern vmCvar_t	uie_tourney_ForceRespawn;
 extern vmCvar_t	uie_tourney_itemGroups;
 extern vmCvar_t	uie_tourney_itemsHidden;
-extern vmCvar_t	uie_tourney_WarmUp;
 extern vmCvar_t	uie_tourney_doWarmUp;
+extern vmCvar_t	uie_tourney_WarmUp;
 extern vmCvar_t	uie_team_fragtype;
 extern vmCvar_t	uie_team_timetype;
 extern vmCvar_t	uie_team_customfraglimits;
@@ -252,8 +256,8 @@ extern vmCvar_t	uie_team_AutoJoin;
 extern vmCvar_t	uie_team_TeamBalance;
 extern vmCvar_t	uie_team_itemGroups;
 extern vmCvar_t	uie_team_itemsHidden;
-extern vmCvar_t	uie_team_WarmUp;
 extern vmCvar_t	uie_team_doWarmUp;
+extern vmCvar_t	uie_team_WarmUp;
 extern vmCvar_t	uie_ctf_capturetype;
 extern vmCvar_t	uie_ctf_timetype;
 extern vmCvar_t	uie_ctf_customcapturelimits;
@@ -266,6 +270,7 @@ extern vmCvar_t	uie_ctf_RandomMapCount;
 extern vmCvar_t	uie_ctf_RandomMapType;
 extern vmCvar_t	uie_ctf_slottype;
 extern vmCvar_t	uie_ctf_botname;
+extern vmCvar_t	uie_ctf_botexclude;
 extern vmCvar_t	uie_ctf_botskill;
 extern vmCvar_t	uie_ctf_BotSelection;
 extern vmCvar_t	uie_ctf_BotCount;
@@ -282,8 +287,8 @@ extern vmCvar_t	uie_ctf_AutoJoin;
 extern vmCvar_t	uie_ctf_TeamBalance;
 extern vmCvar_t	uie_ctf_itemGroups;
 extern vmCvar_t	uie_ctf_itemsHidden;
-extern vmCvar_t	uie_ctf_WarmUp;
 extern vmCvar_t	uie_ctf_doWarmUp;
+extern vmCvar_t	uie_ctf_WarmUp;
 extern vmCvar_t	uie_ctfs_capturetype;
 extern vmCvar_t	uie_ctfs_timetype;
 extern vmCvar_t	uie_ctfs_customcapturelimits;
@@ -296,6 +301,7 @@ extern vmCvar_t	uie_ctfs_RandomMapCount;
 extern vmCvar_t	uie_ctfs_RandomMapType;
 extern vmCvar_t	uie_ctfs_slottype;
 extern vmCvar_t	uie_ctfs_botname;
+extern vmCvar_t	uie_ctfs_botexclude;
 extern vmCvar_t	uie_ctfs_botskill;
 extern vmCvar_t	uie_ctfs_BotSelection;
 extern vmCvar_t	uie_ctfs_BotCount;
@@ -312,13 +318,9 @@ extern vmCvar_t	uie_ctfs_AutoJoin;
 extern vmCvar_t	uie_ctfs_TeamBalance;
 extern vmCvar_t	uie_ctfs_itemGroups;
 extern vmCvar_t	uie_ctfs_itemsHidden;
-extern vmCvar_t	uie_ctfs_WarmUp;
 extern vmCvar_t	uie_ctfs_doWarmUp;
+extern vmCvar_t	uie_ctfs_WarmUp;
 extern vmCvar_t	uie_ctfs_pointLimit;
-extern vmCvar_t	ui_lastServer1;
-extern vmCvar_t	ui_lastServer2;
-extern vmCvar_t	ui_lastServer3;
-extern vmCvar_t	ui_lastServer4;
 
 
 //
@@ -607,7 +609,6 @@ extern void UI_MapCallVote( void );
 //
 extern void ConfirmMenu_Cache( void );
 extern void UI_ConfirmMenu( const char *question, void (*draw)( void ), void (*action)( qboolean result ) );
-extern void UI_ConfirmMenu_Style( const char *question, int style, void (*draw)( void ), void (*action)( qboolean result ) );
 
 //
 // ui_setup.c
@@ -675,6 +676,9 @@ extern void PlayerSettings_Cache( void );
 //
 extern void UI_PreferencesMenu( void );
 extern void Preferences_Cache( void );
+extern void Render_Cache( void );
+extern void Objects_Cache( void );
+extern void Misc_Cache( void );
 
 //
 // ui_specifyleague.c

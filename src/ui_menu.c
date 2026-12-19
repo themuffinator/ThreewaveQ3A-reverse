@@ -67,6 +67,7 @@ typedef struct {
 	menubitmap_s	uie_name;
 
 	model_t			model;
+	int				unused[8];
 	qhandle_t		bannerModel;
 } mainmenu_t;
 
@@ -314,9 +315,10 @@ and that local cinematics are killed
 ===============
 */
 void UI_MainMenu( void ) {
-	int		y;
-	int		style;
-	float	smallScale;
+	int			y;
+	int			style;
+	float		smallScale;
+	qboolean	teamArena = qfalse;
 
 	trap_Cvar_Set( "sv_killserver", "1" );
 

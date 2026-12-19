@@ -140,10 +140,8 @@ static void UI_DisplayDownloadInfo( const char *downloadName ) {
 			int n = downloadSize / xferRate; // estimated time for entire d/l in secs
 
 			// We do it in K (/1024) because we'd overflow around 4MB
-			n = (n - (((downloadCount/1024) * n) / (downloadSize/1024))) * 1000;
-			
-			UI_PrintTime ( dlTimeBuf, sizeof dlTimeBuf, n ); // bk010104
-				//(n - (((downloadCount/1024) * n) / (downloadSize/1024))) * 1000);
+			UI_PrintTime ( dlTimeBuf, sizeof dlTimeBuf, 
+				(n - (((downloadCount/1024) * n) / (downloadSize/1024))) * 1000);
 
 			UI_DrawProportionalString( leftWidth, 160, 
 				dlTimeBuf, style, color_white );
@@ -185,7 +183,12 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 	int				barW;
 	int				labelX;
 	int				barH;
-	vec4_t			barColor = { 0.5f, 0.0f, 0.0f, 1.0f };
+	vec4_t			barColor;
+
+	barColor[0] = 0.5f;
+	barColor[1] = 0.0f;
+	barColor[2] = 0.0f;
+	barColor[3] = 1.0f;
 
 	Menu_Cache();
 
@@ -201,62 +204,56 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 	trap_GetClientState( &cstate );
 
 	info[0] = '\0';
-	UI_DrawProportionalString( 120, 10, va( "%s", cstate.servername ), UI_LEFT|UI_BIGFONT|UI_DROPSHADOW, color_white );
+	UI_DrawProportionalString( 120, 10, va( "%s", cstate.servername ), UI_LEFT|UI_BIGFONT|UI_DROPSHADOW, menu_text_color );
 
 	if ( trap_GetConfigString( CS_SERVERINFO, info, sizeof(info) ) ) {
 		char		buf[MAX_INFO_VALUE];
-		char		hostname[64];
 		char		mapname[64];
+		char		hostname[64];
 		const char	*arenaInfo;
-		const char	*val;
 		int			my;
 
 		my = 355;
 
-		Q_strncpyz( hostname, Info_ValueForKey( info, "sv_hostname" ), sizeof(hostname) );
+		Q_strncpyz( hostname, Info_ValueForKey( info, "sv_hostname" ), 64 );
 		Q_CleanStr( hostname );
 		UI_DrawProportionalString( 120, 45, hostname, UI_TINYFONT|UI_DROPSHADOW, colorYellow );
 
-		trap_GetConfigString( CS_MOTD, buf, sizeof(buf) );
+		trap_GetConfigString( CS_MOTD, buf, MAX_INFO_VALUE );
 		if ( buf[0] ) {
 			UI_DrawProportionalString( 120, 60, va( "%s", buf ), UI_TINYFONT|UI_DROPSHADOW, colorYellow );
 		}
 
 		Q_strncpyz( mapname, Info_ValueForKey( info, "mapname" ), sizeof(mapname) );
 		arenaInfo = UI_GetArenaInfoByMap( mapname );
-		val = Info_ValueForKey( arenaInfo, "longname" );
-		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-			UI_DrawProportionalString( 5, my, va( "%s", val ), UI_TINYFONT|UI_DROPSHADOW, color_white );
+		if ( strcmp( Info_ValueForKey( arenaInfo, "longname" ), "" ) != 0 && strcmp( Info_ValueForKey( arenaInfo, "longname" ), "<NULL>" ) != 0 ) {
+			UI_DrawProportionalString( 5, my, va( "%s", Info_ValueForKey( arenaInfo, "longname" ) ), UI_TINYFONT|UI_DROPSHADOW, color_white );
 			my += 15;
 		}
 		else {
-			trap_GetConfigString( CS_MESSAGE, buf, sizeof(buf) );
+			trap_GetConfigString( CS_MESSAGE, buf, MAX_INFO_VALUE );
 			if ( buf[0] ) {
 				UI_DrawProportionalString( 5, my, va( "%s", Info_ValueForKey( arenaInfo, "longname" ) ), UI_TINYFONT|UI_DROPSHADOW, color_white );
 				my += 15;
 			}
 		}
 
-		val = Info_ValueForKey( arenaInfo, "map" );
-		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-			UI_DrawProportionalString( 15, my, va( "[%s]", val ), UI_MICROFONT|UI_DROPSHADOW, colorYellow );
+		if ( strcmp( Info_ValueForKey( arenaInfo, "map" ), "" ) != 0 && strcmp( Info_ValueForKey( arenaInfo, "map" ), "<NULL>" ) != 0 ) {
+			UI_DrawProportionalString( 15, my, va( "[%s]", Info_ValueForKey( arenaInfo, "map" ) ), UI_MICROFONT|UI_DROPSHADOW, colorYellow );
 			my += 10;
 		}
 
-		val = Info_ValueForKey( arenaInfo, "author" );
-		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-			UI_DrawProportionalString( 5, my, va( "%s", val ), UI_TINYFONT|UI_DROPSHADOW, color_white );
+		if ( strcmp( Info_ValueForKey( arenaInfo, "author" ), "" ) != 0 && strcmp( Info_ValueForKey( arenaInfo, "author" ), "<NULL>" ) != 0 ) {
+			UI_DrawProportionalString( 5, my, va( "%s", Info_ValueForKey( arenaInfo, "author" ) ), UI_TINYFONT|UI_DROPSHADOW, color_white );
 			my += 15;
 		}
 
-		val = Info_ValueForKey( arenaInfo, "quote" );
-		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-			UI_DrawProportionalString( 15, my, va( "\"%s\"", val ), UI_MICROFONT|UI_DROPSHADOW, colorYellow );
+		if ( strcmp( Info_ValueForKey( arenaInfo, "quote" ), "" ) != 0 && strcmp( Info_ValueForKey( arenaInfo, "quote" ), "<NULL>" ) != 0 ) {
+			UI_DrawProportionalString( 15, my, va( "\"%s\"", Info_ValueForKey( arenaInfo, "quote" ) ), UI_MICROFONT|UI_DROPSHADOW, colorYellow );
 		}
 
-		val = Info_ValueForKey( arenaInfo, "mod" );
-		if ( strcmp( val, "" ) != 0 && strcmp( val, "<NULL>" ) != 0 ) {
-			if ( !strcmp( val, "threewave" ) || !strcmp( val, "cctf" ) ) {
+		if ( strcmp( Info_ValueForKey( arenaInfo, "mod" ), "" ) != 0 && strcmp( Info_ValueForKey( arenaInfo, "mod" ), "<NULL>" ) != 0 ) {
+			if ( !strcmp( Info_ValueForKey( arenaInfo, "mod" ), "threewave" ) || !strcmp( Info_ValueForKey( arenaInfo, "mod" ), "cctf" ) ) {
 				UI_DrawHandlePic( 5, 95, 48, 48, uis.loadingLogo );
 			}
 		}
@@ -275,15 +272,17 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 
 	if ( cstate.connState <= CA_CHALLENGING ) {
 		UI_DrawProportionalString( labelX, y, "SERVER", UI_TINYFONT, colorYellow );
-		UI_FillRect( barX, y, barW, barH, colorDkGrey );
-		UI_FillRect( barX + 2, y + 2, barW - 4, barH - 4, barColor );
 
 		if ( !cstate.messageString[0] ) {
+			UI_FillRect( barX, y, barW, barH, colorDkGrey );
+			UI_FillRect( barX + 2, y + 2, barW - 4, barH - 4, barColor );
 			UI_DrawProportionalString( barX + barW / 2, y + 2,
 				va( "CONNECTING...%i", cstate.connectPacketCount ),
 				UI_EXSMALLFONT|UI_DROPSHADOW|UI_CENTER, colorWhite );
 		}
 		else {
+			UI_FillRect( barX, y, barW, barH, colorDkGrey );
+			UI_FillRect( barX + 2, y + 2, barW - 4, barH - 4, barColor );
 			if ( strstr( cstate.messageString, "protocol" ) ) {
 				UI_DrawProportionalString( barX + barW / 2, y + 2, "BAD PROTOCOL",
 					UI_EXSMALLFONT|UI_DROPSHADOW|UI_CENTER, colorWhite );

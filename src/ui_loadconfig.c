@@ -159,8 +159,8 @@ typedef struct {
 	char				statusMsg[64];
 } configs_t;
 
-static char			s_configBanner[20];
 static configs_t	s_configs;
+static char			s_configBanner[20];
 
 /*
 ===============
@@ -262,7 +262,6 @@ static void LoadConfig_InitConfigList( void ) {
 
 	if ( count == 0 ) {
 		strcpy( s_configs.names, "No Files Found." );
-		s_configs.list.itemnames[0] = s_configs.names;
 		count = 1;
 		s_configs.no_files = qtrue;
 		if ( s_configs.load ) {
@@ -340,8 +339,6 @@ LoadConfig_MenuEvent
 ===============
 */
 static void LoadConfig_MenuEvent( void *ptr, int event ) {
-	const char *name;
-
 	if ( event != QM_ACTIVATED ) {
 		return;
 	}
@@ -383,6 +380,8 @@ static void LoadConfig_MenuEvent( void *ptr, int event ) {
 		if ( s_configs.load ) {
 			LoadConfig_Execute();
 		} else {
+			const char *name;
+
 			name = s_configs.list.itemnames[s_configs.list.curvalue];
 			strcpy( s_configs.savename.field.buffer, name );
 			s_configs.savename.field.scroll = 0;
@@ -438,7 +437,8 @@ static void LoadConfig_MenuDraw( void ) {
 	vec4_t	color;
 
 	if ( uis.realtime < s_configs.statusTime ) {
-		alpha = (float)( s_configs.statusTime - uis.realtime ) / 1500.0f;
+		alpha = (float)( s_configs.statusTime - uis.realtime );
+		alpha /= 1500.0f;
 		color[0] = alpha;
 		color[1] = alpha;
 		color[2] = alpha;

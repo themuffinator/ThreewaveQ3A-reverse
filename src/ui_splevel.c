@@ -634,8 +634,6 @@ UI_SPLevelMenu_Cache
 =================
 */
 void UI_SPLevelMenu_Cache( void ) {
-	int				n;
-
 	trap_R_RegisterShaderNoMip( ART_LEVELFRAME_FOCUS );
 	trap_R_RegisterShaderNoMip( ART_LEVELFRAME_SELECTED );
 	trap_R_RegisterShaderNoMip( ART_ARROW );
@@ -950,7 +948,8 @@ static int UIE_AwardXPos( award_t *a, int index ) {
 	if ( index & 1 ) {
 		x = 224 - ((index - 1) / 2) * 64;
 	} else {
-		x = (index / 2) * 64 + 288 + a->spacing;
+		x = (index / 2) * 64 + 288;
+		x += a->spacing;
 	}
 	x += a->xoffset;
 	return x;

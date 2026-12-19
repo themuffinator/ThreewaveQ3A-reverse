@@ -47,14 +47,13 @@ typedef struct
 
 static teammain_t	s_teammain;
 
-// bk001204 - unused
-//static menuframework_s	s_teammain_menu;
-//static menuaction_s		s_teammain_orders;
-//static menuaction_s		s_teammain_voice;
-//static menuaction_s		s_teammain_joinred;
-//static menuaction_s		s_teammain_joinblue;
-//static menuaction_s		s_teammain_joingame;
-//static menuaction_s		s_teammain_spectate;
+static menuframework_s	s_teammain_menu;
+static menuaction_s		s_teammain_orders;
+static menuaction_s		s_teammain_voice;
+static menuaction_s		s_teammain_joinred;
+static menuaction_s		s_teammain_joinblue;
+static menuaction_s		s_teammain_joingame;
+static menuaction_s		s_teammain_spectate;
 
 
 /*
@@ -177,6 +176,8 @@ void TeamMain_MenuInit( void ) {
 	default:
 	case GT_TEAM:
 	case GT_CTF:
+	case GT_CTFS:
+	case GT_CCTF:
 		s_teammain.joingame.generic.flags |= QMF_GRAYED;
 		break;
 	}

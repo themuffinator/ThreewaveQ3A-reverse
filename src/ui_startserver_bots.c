@@ -161,20 +161,16 @@ static const char *botaction_items[] = {
 	NULL
 };
 
-static vec4_t bot_fadecolor_white = { 1.0f, 1.0f, 1.0f, 0.0f };
-static vec4_t bot_fadecolor_red = { 1.0f, 0.0f, 0.0f, 0.0f };
-
 /*
 =================
 StartServer_BotPage_UpdateSlotButtons
 =================
 */
 static void StartServer_BotPage_UpdateSlotButtons( void ) {
-	if ( s_scriptdata.gametype >= GT_TEAM ) {
+	if ( s_scriptdata.gametype >= GT_TEAM )
 		s_botpage.swapArrows.generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
-	} else {
+	else
 		s_botpage.swapArrows.generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-	}
 
 	if ( s_botpage.selectedNode != -1 ) {
 		s_botpage.swapArrows.generic.flags &= ~QMF_GRAYED;
@@ -225,19 +221,26 @@ StartServer_BotPage_UpdateInterface
 =================
 */
 static void StartServer_BotPage_UpdateInterface( void ) {
-	qboolean hideTeams, hideSlotType, grayCounts, grayChange, grayGrid;
-	int i, sk, st, last;
+	int i, st, sk;
+	qboolean hideSlotType;
+	int last;
+	qboolean hideTeams, grayCounts, grayChange, grayGrid, hideBotSkill;
 
 	StartServer_SetIconFromGameType( &s_botpage.gameTypeIcon, s_scriptdata.gametype, qfalse );
 
-	hideTeams = ( s_scriptdata.gametype < GT_TEAM ) ? qtrue : qfalse;
+	if ( s_scriptdata.gametype >= GT_TEAM ) {
+		hideTeams = qfalse;
+	} else {
+		hideTeams = qtrue;
+	}
 	hideSlotType = qfalse;
+	hideBotSkill = qfalse;
 	grayCounts = qtrue;
 	grayChange = qfalse;
-	grayGrid = qfalse;
 
 	switch ( s_botpage.botTypeSelect.curvalue ) {
 	case BOTTYPE_SELECT:
+	default:
 		grayGrid = qfalse;
 		break;
 	case BOTTYPE_RANDOM:
@@ -245,6 +248,11 @@ static void StartServer_BotPage_UpdateInterface( void ) {
 		grayGrid = qtrue;
 		break;
 	case BOTTYPE_RANDOMEXCLUDE:
+		hideSlotType = qtrue;
+		hideTeams = qtrue;
+		grayCounts = qfalse;
+		grayGrid = qfalse;
+		break;
 	case BOTTYPE_RANDOMARENASCRIPT:
 		hideSlotType = qtrue;
 		hideTeams = qtrue;
@@ -255,9 +263,6 @@ static void StartServer_BotPage_UpdateInterface( void ) {
 		grayCounts = qfalse;
 		grayGrid = qtrue;
 		grayChange = qtrue;
-		break;
-	default:
-		grayGrid = qfalse;
 		break;
 	}
 
@@ -280,9 +285,9 @@ static void StartServer_BotPage_UpdateInterface( void ) {
 		}
 		s_botpage.teamRight.generic.flags |= QMF_GRAYED;
 		s_botpage.teamLeft.generic.flags |= QMF_GRAYED;
+		StartServer_BotPage_SelectSlot( -1 );
 		s_botpage.actionSelect.generic.flags |= QMF_GRAYED;
 		s_botpage.doAction.generic.flags |= QMF_GRAYED;
-		StartServer_BotPage_SelectSlot( -1 );
 	} else {
 		for ( i = 0; i < PLAYER_SLOTS; i++ ) {
 			s_botpage.slotType[i].generic.flags &= ~QMF_GRAYED;
@@ -327,11 +332,10 @@ static void StartServer_BotPage_UpdateInterface( void ) {
 
 	for ( i = 0; i < PLAYER_SLOTS; i++ ) {
 		st = s_scriptdata.bot.slotType[i];
-		if ( sk >= BOTSKILL_CUSTOMSINGLE && st == SLOTTYPE_BOT && s_scriptdata.bot.name[i][0] ) {
+		if ( sk >= BOTSKILL_CUSTOMSINGLE && st == SLOTTYPE_BOT && s_scriptdata.bot.name[i][0] )
 			s_botpage.slotSkill[i].generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
-		} else {
+		else
 			s_botpage.slotSkill[i].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-		}
 
 		if ( st == SLOTTYPE_BOT || StartServer_IsRandomBotExclude( s_scriptdata.bot.typeSelect ) ) {
 			s_botpage.slotName[i].generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
@@ -341,32 +345,36 @@ static void StartServer_BotPage_UpdateInterface( void ) {
 			StartServer_SetBotDrawName( i, qfalse );
 		}
 
-		if ( hideSlotType ) {
+		if ( hideSlotType )
 			s_botpage.slotType[i].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-		} else {
+		else
 			s_botpage.slotType[i].generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
-		}
 
 		s_botpage.slotSelect[i].generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
 	}
 
 	StartServer_CheckFightReady( &s_botpage.common );
 
-	if ( !StartServer_IsRandomBotExclude( s_scriptdata.bot.typeSelect ) ) {
-		last = hideTeams ? ( PLAYER_SLOTS - 1 ) : ( PLAYER_SLOTS_PERCOL - 1 );
-		if ( s_botpage.joinAs.curvalue ) {
-			s_botpage.slotType[last].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-			s_botpage.slotName[last].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-			s_botpage.slotSkill[last].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-			s_botpage.slotSelect[last].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-		} else {
-			s_botpage.slotType[0].generic.flags &= ~QMF_HIDDEN;
-			s_botpage.slotType[0].generic.flags |= QMF_INACTIVE;
-			s_botpage.slotName[0].generic.flags &= ~QMF_HIDDEN;
-			s_botpage.slotName[0].generic.flags |= QMF_INACTIVE;
-			s_botpage.slotSkill[0].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-			s_botpage.slotSelect[0].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-		}
+	if ( StartServer_IsRandomBotExclude( s_scriptdata.bot.typeSelect ) ) {
+		return;
+	}
+
+	last = PLAYER_SLOTS - 1;
+	if ( !hideTeams ) {
+		last = PLAYER_SLOTS_PERCOL - 1;
+	}
+	if ( s_botpage.joinAs.curvalue ) {
+		s_botpage.slotType[last].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
+		s_botpage.slotName[last].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
+		s_botpage.slotSkill[last].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
+		s_botpage.slotSelect[last].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
+	} else {
+		s_botpage.slotType[0].generic.flags &= ~QMF_HIDDEN;
+		s_botpage.slotName[0].generic.flags &= ~QMF_HIDDEN;
+		s_botpage.slotType[0].generic.flags |= QMF_INACTIVE;
+		s_botpage.slotName[0].generic.flags |= QMF_INACTIVE;
+		s_botpage.slotSkill[0].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
+		s_botpage.slotSelect[0].generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
 	}
 }
 
@@ -399,11 +407,12 @@ StartServer_BotPage_DeleteSlot
 =================
 */
 static void StartServer_BotPage_DeleteSlot( int slot ) {
-	if ( StartServer_DeleteBotSlot( slot ) ) {
-		StartServer_BotPage_SyncSlotTypes();
-		if ( s_botpage.selectedNode > slot ) {
-			StartServer_BotPage_SelectSlot( s_botpage.selectedNode - 1 );
-		}
+	if ( !StartServer_DeleteBotSlot( slot ) ) {
+		return;
+	}
+	StartServer_BotPage_SyncSlotTypes();
+	if ( s_botpage.selectedNode > slot ) {
+		StartServer_BotPage_SelectSlot( s_botpage.selectedNode - 1 );
 	}
 }
 
@@ -413,11 +422,12 @@ StartServer_BotPage_InsertSlot
 =================
 */
 static void StartServer_BotPage_InsertSlot( int slot ) {
-	if ( StartServer_InsertBotSlot( slot ) ) {
-		StartServer_BotPage_SyncSlotTypes();
-		if ( slot <= s_botpage.selectedNode ) {
-			StartServer_BotPage_SelectSlot( s_botpage.selectedNode + 1 );
-		}
+	if ( !StartServer_InsertBotSlot( slot ) ) {
+		return;
+	}
+	StartServer_BotPage_SyncSlotTypes();
+	if ( slot <= s_botpage.selectedNode ) {
+		StartServer_BotPage_SelectSlot( s_botpage.selectedNode + 1 );
 	}
 }
 
@@ -431,18 +441,14 @@ static void StartServer_BotPage_UpdateJoinAs( void ) {
 		return;
 	}
 
-	if ( s_scriptdata.bot.joinAs ) {
-		if ( s_scriptdata.bot.slotType[0] == SLOTTYPE_HUMAN ) {
-			StartServer_BotPage_DeleteSlot( 0 );
-			StartServer_BotPage_UpdateInterface();
-		}
-	} else {
-		if ( s_scriptdata.bot.slotType[0] != SLOTTYPE_HUMAN ) {
-			StartServer_BotPage_InsertSlot( 0 );
-			s_scriptdata.bot.slotType[0] = SLOTTYPE_HUMAN;
-			s_botpage.slotType[0].curvalue = SLOTTYPE_HUMAN;
-			StartServer_BotPage_UpdateInterface();
-		}
+	if ( s_scriptdata.bot.joinAs && s_scriptdata.bot.slotType[0] == SLOTTYPE_HUMAN ) {
+		StartServer_BotPage_DeleteSlot( 0 );
+		StartServer_BotPage_UpdateInterface();
+	} else if ( s_scriptdata.bot.slotType[0] != SLOTTYPE_HUMAN ) {
+		StartServer_BotPage_InsertSlot( 0 );
+		s_scriptdata.bot.slotType[0] = SLOTTYPE_HUMAN;
+		s_botpage.slotType[0].curvalue = s_scriptdata.bot.slotType[0];
+		StartServer_BotPage_UpdateInterface();
 	}
 }
 
@@ -452,7 +458,11 @@ StartServer_BotPage_ValidateCounts
 =================
 */
 static void StartServer_BotPage_ValidateCounts( void ) {
-	StartServer_ValidateBotSlotCount( atoi( s_botpage.numberBots.field.buffer ), atoi( s_botpage.numberOpen.field.buffer ) );
+	int bots, open;
+
+	bots = atoi( s_botpage.numberBots.field.buffer );
+	open = atoi( s_botpage.numberOpen.field.buffer );
+	StartServer_ValidateBotSlotCount( bots, open );
 	Q_strncpyz( s_botpage.numberBots.field.buffer, va( "%i", s_scriptdata.bot.numberBots ), 3 );
 	Q_strncpyz( s_botpage.numberOpen.field.buffer, va( "%i", s_scriptdata.bot.numberOpen ), 3 );
 }
@@ -491,13 +501,18 @@ StartServer_BotPage_SetTeamTitle
 =================
 */
 static void StartServer_BotPage_SetTeamTitle( int swapped ) {
+	int x;
 	menutext_s *red;
 	menutext_s *blue;
 	float scale;
-	int w, x;
+	int w;
 
 	if ( swapped == -1 ) {
-		swapped = s_scriptdata.bot.teamSwapped ? 0 : 1;
+		if ( s_scriptdata.bot.teamSwapped ) {
+			swapped = 0;
+		} else {
+			swapped = 1;
+		}
 	}
 
 	if ( swapped == 0 ) {
@@ -516,16 +531,17 @@ static void StartServer_BotPage_SetTeamTitle( int swapped ) {
 	blue->color = color_blue;
 
 	scale = UI_ProportionalSizeScale( red->style );
-	w = (int)( UI_ProportionalStringWidth( red->string ) * scale );
-	x = red->generic.x - w / 2;
-	red->generic.left = x - (int)( 3.0f * scale );
-	red->generic.right = x + w + (int)( 3.0f * scale );
+	x = red->generic.x;
+	w = UI_ProportionalStringWidth( red->string ) * scale;
+	x -= w / 2;
+	red->generic.left = x - 3 * scale;
+	red->generic.right = x + w + 3 * scale;
 
-	scale = UI_ProportionalSizeScale( blue->style );
-	w = (int)( UI_ProportionalStringWidth( blue->string ) * scale );
-	x = blue->generic.x - w / 2;
-	blue->generic.left = x - (int)( 3.0f * scale );
-	blue->generic.right = x + w + (int)( 3.0f * scale );
+	x = blue->generic.x;
+	w = UI_ProportionalStringWidth( blue->string ) * scale;
+	x -= w / 2;
+	blue->generic.left = x - 3 * scale;
+	blue->generic.right = x + w + 3 * scale;
 }
 
 /*
@@ -557,10 +573,18 @@ StartServer_BotPage_InitSkill
 =================
 */
 static void StartServer_BotPage_InitSkill( menuskill_s *s ) {
-	s->generic.left = s->generic.x;
-	s->generic.top = s->generic.y;
-	s->generic.right = s->generic.x + 56;
-	s->generic.bottom = s->generic.y + 16;
+	int h, x, y;
+
+	x = s->generic.x;
+	y = s->generic.y;
+	h = SMALLCHAR_HEIGHT;
+	if ( h < 16 ) {
+		h = 16;
+	}
+	s->generic.left = x;
+	s->generic.top = y;
+	s->generic.right = x + 32 + 24;
+	s->generic.bottom = y + h;
 }
 
 /*
@@ -602,15 +626,23 @@ StartServer_BotPage_DrawStatusBarText
 */
 static void StartServer_BotPage_DrawStatusBarText( void ) {
 	vec4_t col;
+	int diff;
+	float alpha;
 
-	if ( uis.realtime > s_botpage.fadetime || !s_botpage.statusbar_message[0] ) {
+	if ( uis.realtime > s_botpage.fadetime ) {
 		return;
 	}
+	if ( !s_botpage.statusbar_message[0] ) {
+		return;
+	}
+
+	diff = s_botpage.fadetime - uis.realtime;
+	alpha = (float)diff / 1500.0f;
 
 	col[0] = 1.0f;
 	col[1] = 1.0f;
 	col[2] = 1.0f;
-	col[3] = (float)( s_botpage.fadetime - uis.realtime ) / 1500.0f;
+	col[3] = alpha;
 
 	UI_DrawString( 320, s_botpage.statusbar_height, s_botpage.statusbar_message, UI_CENTER | UI_SMALLFONT, col );
 }
@@ -633,10 +665,8 @@ StartServer_BotPage_StatusBar
 =================
 */
 static void StartServer_BotPage_StatusBar( void *ptr ) {
-	menucommon_s *m;
-
-	m = (menucommon_s *)ptr;
-	if ( m->id == ID_BOTS_TYPE ) {
+	switch ( ( (menucommon_s *)ptr )->id ) {
+	case ID_BOTS_TYPE:
 		switch ( s_scriptdata.bot.typeSelect ) {
 		case BOTTYPE_SELECT:
 			StartServer_BotPage_SetStatusBar( "Same bots for all maps" );
@@ -654,10 +684,12 @@ static void StartServer_BotPage_StatusBar( void *ptr ) {
 			StartServer_BotPage_SetStatusBar( "Use map recommended bots" );
 			break;
 		}
-	} else if ( m->id == ID_BOTS_NUMBER ) {
+		break;
+	case ID_BOTS_NUMBER:
 		if ( StartServer_IsBotArenaScript( s_scriptdata.bot.typeSelect ) ) {
 			StartServer_BotPage_SetStatusBar( "Number of bots if arena script has none" );
 		}
+		break;
 	}
 }
 
@@ -667,7 +699,10 @@ StartServer_BotPage_SkillRightOffset
 =================
 */
 static int StartServer_BotPage_SkillRightOffset( qboolean range ) {
-	return range ? 32 : 16;
+	if ( range ) {
+		return 32;
+	}
+	return 16;
 }
 
 /*
@@ -676,11 +711,12 @@ StartServer_BotPage_SkillHitTest
 =================
 */
 static int StartServer_BotPage_SkillHitTest( menuskill_s *s ) {
-	int x, y, h;
+	int x, y, h, w;
 
 	x = s->generic.left;
 	y = s->generic.top;
-	h = s->generic.bottom - s->generic.top;
+	w = s->generic.right - x;
+	h = s->generic.bottom - y;
 
 	if ( s->value->range && UI_CursorInRect( x, y, 24, h ) ) {
 		return 1;
@@ -710,7 +746,11 @@ static void StartServer_BotPage_SkillStatusBar( void *ptr ) {
 	}
 
 	if ( s->value->range ) {
-		val = ( hit == 1 ) ? s->value->low : s->value->high;
+		if ( hit == 1 ) {
+			val = s->value->low;
+		} else {
+			val = s->value->high;
+		}
 	} else {
 		val = s->value->value;
 	}
@@ -725,33 +765,35 @@ StartServer_BotPage_DrawSkill
 */
 static void StartServer_BotPage_DrawSkill( void *ptr ) {
 	menuskill_s *s;
-	vec4_t barCol, hiCol;
-	float *tcol;
-	float pulse;
-	int x, y, h, icon_y, hit, sk;
+	int x, y;
+	vec4_t hiCol;
+	int sk;
+	vec4_t barCol;
+	int hit;
 	qhandle_t sh;
+	float *tcol;
+	int icon_y, h, w;
 
 	s = (menuskill_s *)ptr;
 	x = s->generic.left;
 	y = s->generic.top;
-	h = s->generic.bottom - s->generic.top;
-	icon_y = y + ( h - 16 ) / 2;
-
-	pulse = (float)sin( (double)( uis.realtime / 75 ) );
+	w = s->generic.right - x;
+	h = s->generic.bottom - y;
 
 	barCol[0] = listbar_color[0];
 	barCol[1] = listbar_color[1];
 	barCol[2] = listbar_color[2];
-	barCol[3] = 0.3f + 0.3f * pulse;
+	barCol[3] = 0.3f * (float)sin( (double)( uis.realtime / 75 ) ) + 0.3f;
 
 	hiCol[0] = text_color_highlight[0];
 	hiCol[1] = text_color_highlight[1];
 	hiCol[2] = text_color_highlight[2];
-	hiCol[3] = 0.7f + 0.3f * pulse;
+	hiCol[3] = 0.3f * (float)sin( (double)( uis.realtime / 75 ) ) + 0.7f;
 
-	bot_fadecolor_white[3] = hiCol[3];
+	color_fade_white[3] = hiCol[3];
 
 	hit = StartServer_BotPage_SkillHitTest( s );
+	icon_y = y + ( h - 16 ) / 2;
 
 	if ( s->value->range ) {
 		sk = s->value->low + 1;
@@ -764,7 +806,7 @@ static void StartServer_BotPage_DrawSkill( void *ptr ) {
 		} else if ( hit == 1 ) {
 			UI_FillRect( (float)x, (float)y, 25.0f, (float)( h + 1 ), barCol );
 			tcol = hiCol;
-			trap_R_SetColor( bot_fadecolor_white );
+			trap_R_SetColor( color_fade_white );
 			UI_DrawHandlePic( (float)x, (float)icon_y, 16.0f, 16.0f, sh );
 			trap_R_SetColor( NULL );
 		} else {
@@ -772,7 +814,7 @@ static void StartServer_BotPage_DrawSkill( void *ptr ) {
 			UI_DrawHandlePic( (float)x, (float)icon_y, 16.0f, 16.0f, sh );
 		}
 		UI_DrawString( x + 16, y, va( "%i", sk ), UI_SMALLFONT, tcol );
-		UI_DrawString( x + 24, y, "-", UI_SMALLFONT, text_color_normal );
+		UI_DrawString( x + 16 + SMALLCHAR_WIDTH, y, "-", UI_SMALLFONT, text_color_normal );
 		sk = s->value->high + 1;
 	} else {
 		sk = s->value->value + 1;
@@ -793,7 +835,7 @@ static void StartServer_BotPage_DrawSkill( void *ptr ) {
 	} else if ( hit == 2 ) {
 		UI_FillRect( (float)x, (float)y, 25.0f, (float)( h + 1 ), barCol );
 		tcol = hiCol;
-		trap_R_SetColor( bot_fadecolor_white );
+		trap_R_SetColor( color_fade_white );
 		UI_DrawHandlePic( (float)( x + 8 ), (float)icon_y, 16.0f, 16.0f, sh );
 		trap_R_SetColor( NULL );
 	} else {
@@ -809,10 +851,9 @@ StartServer_BotPage_SkillEvent
 =================
 */
 static void StartServer_BotPage_SkillEvent( void *ptr, int event ) {
-	menuskill_s *s;
 	int hit;
-
-	s = (menuskill_s *)ptr;
+	menuskill_s *s;
+	botskill_t *bs;
 
 	if ( event == QM_GOTFOCUS ) {
 		trap_S_StartLocalSound( menu_move_sound, CHAN_LOCAL_SOUND );
@@ -824,22 +865,25 @@ static void StartServer_BotPage_SkillEvent( void *ptr, int event ) {
 		return;
 	}
 
+	s = (menuskill_s *)ptr;
+	bs = s->value;
+
 	hit = StartServer_BotPage_SkillHitTest( s );
 	if ( hit == 1 ) {
 		s->value->low++;
-		if ( s->value->low > s->value->high ) {
-			s->value->low = 0;
+		if ( bs->low > bs->high ) {
+			bs->low = 0;
 		}
 	} else if ( hit == 2 ) {
-		if ( s->value->range ) {
-			s->value->high++;
-			if ( s->value->high == 5 ) {
-				s->value->high = s->value->low;
+		if ( bs->range ) {
+			bs->high++;
+			if ( bs->high == 5 ) {
+				bs->high = bs->low;
 			}
 		} else {
-			s->value->value++;
-			if ( s->value->value == 5 ) {
-				s->value->value = 0;
+			bs->value++;
+			if ( bs->value == 5 ) {
+				bs->value = 0;
 			}
 		}
 	}
@@ -862,13 +906,6 @@ static void StartServer_BotPage_CommonEvent( void *ptr, int event ) {
 	StartServer_BotPage_Save();
 
 	switch ( ( (menucommon_s *)ptr )->id ) {
-	case ID_SERVERCOMMON_BACK:
-		UI_PopMenu();
-		UI_PopMenu();
-		break;
-	case ID_SERVERCOMMON_FIGHT:
-		StartServer_CreateServer( NULL );
-		break;
 	case ID_SERVERCOMMON_SERVER:
 		StartServer_ItemPage_MenuInit( qfalse );
 		StartServer_ServerPage_MenuInit();
@@ -881,6 +918,13 @@ static void StartServer_BotPage_CommonEvent( void *ptr, int event ) {
 	case ID_SERVERCOMMON_MAPS:
 		UI_PopMenu();
 		break;
+	case ID_SERVERCOMMON_BACK:
+		UI_PopMenu();
+		UI_PopMenu();
+		break;
+	case ID_SERVERCOMMON_FIGHT:
+		StartServer_CreateServer( NULL );
+		break;
 	}
 }
 
@@ -890,12 +934,10 @@ StartServer_BotPage_SelectEvent
 =================
 */
 static void StartServer_BotPage_SelectEvent( void *ptr, int event ) {
-	if ( event != QM_ACTIVATED ) {
-		return;
+	if ( event == QM_ACTIVATED ) {
+		StartServer_BotPage_SelectSlot( ( (menucommon_s *)ptr )->id );
+		StartServer_BotPage_UpdateInterface();
 	}
-
-	StartServer_BotPage_SelectSlot( ( (menucommon_s *)ptr )->id );
-	StartServer_BotPage_UpdateInterface();
 }
 
 /*
@@ -905,17 +947,16 @@ StartServer_BotPage_DrawBotName
 */
 static void StartServer_BotPage_DrawBotName( void *ptr ) {
 	menutext_s *t;
-	qboolean focus;
-	int x, y, style, id;
-	vec4_t pulseCol;
-	float *col;
 	const char *str;
+	int x, y, style;
+	float *col;
+	qboolean focus;
+	vec4_t pulseCol;
 	char buf[32];
 
 	t = (menutext_s *)ptr;
 	x = t->generic.x;
 	y = t->generic.y;
-	id = t->generic.id;
 	style = UI_SMALLFONT;
 	focus = ( ( t->generic.flags & QMF_PULSE ) || ( Menu_ItemAtCursor( t->generic.parent ) == t ) ) ? qtrue : qfalse;
 
@@ -925,7 +966,7 @@ static void StartServer_BotPage_DrawBotName( void *ptr ) {
 		pulseCol[0] = text_color_highlight[0];
 		pulseCol[1] = text_color_highlight[1];
 		pulseCol[2] = text_color_highlight[2];
-		pulseCol[3] = 0.7f + 0.3f * (float)sin( (double)( uis.realtime / 75 ) );
+		pulseCol[3] = 0.3f * (float)sin( (double)( uis.realtime / 75 ) ) + 0.7f;
 		col = pulseCol;
 		style |= UI_PULSE;
 		UI_FillRect( (float)x, (float)y, (float)( t->generic.right - x + 1 ), (float)( t->generic.bottom - y + 1 ), listbar_color );
@@ -935,16 +976,18 @@ static void StartServer_BotPage_DrawBotName( void *ptr ) {
 	}
 
 	str = NULL;
-	if ( s_botpage.slotType[id].curvalue == SLOTTYPE_HUMAN ) {
+	if ( s_botpage.slotType[t->generic.id].curvalue == SLOTTYPE_HUMAN ) {
+		str = s_botpage.playername;
 		if ( t->generic.flags & QMF_GRAYED ) {
-			Q_strncpyz( buf, s_botpage.playername, sizeof( buf ) );
+			Q_strncpyz( buf, str, sizeof( buf ) );
 			Q_CleanStr( buf );
 			str = buf;
-		} else {
-			str = s_botpage.playername;
 		}
-	} else if ( s_scriptdata.bot.drawName[id] ) {
-		str = t->string[0] ? t->string : "----";
+	} else if ( s_scriptdata.bot.drawName[t->generic.id] ) {
+		str = t->string;
+		if ( !str[0] ) {
+			str = "----";
+		}
 	}
 
 	if ( str ) {
@@ -958,26 +1001,34 @@ StartServer_BotPage_BotNameEvent
 =================
 */
 static void StartServer_BotPage_BotNameEvent( void *ptr, int event ) {
-	int slot, i, count;
-	const char *info;
+	int i;
 	char buf[32];
+	const char *info;
+	int slot;
+	int count;
 
 	slot = ( (menucommon_s *)ptr )->id;
 
-	if ( event == QM_ACTIVATED ) {
+	switch ( event ) {
+	case QM_ACTIVATED:
 		StartServer_BotSelect( s_scriptdata.bot.name[slot], slot );
-	} else if ( event == QM_GOTFOCUS ) {
-		s_botpage.boticon[0] = '\0';
+		break;
+	case QM_GOTFOCUS:
 		count = UI_GetNumBots();
+		s_botpage.boticon[0] = '\0';
 		for ( i = 0; i < count; i++ ) {
 			info = UI_GetBotInfoByNumber( i );
-			Q_strncpyz( buf, Info_ValueForKey( info, "name" ), sizeof( buf ) );
+			strncpy( buf, Info_ValueForKey( info, "name" ), 32 );
 			Q_CleanStr( buf );
-			if ( !Q_stricmp( buf, s_scriptdata.bot.name[slot] ) ) {
-				UI_ServerPlayerIcon( Info_ValueForKey( info, "model" ), s_botpage.boticon, sizeof( s_botpage.boticon ) );
-				break;
+			if ( Q_stricmp( buf, s_scriptdata.bot.name[slot] ) != 0 ) {
+				continue;
 			}
+			UI_ServerPlayerIcon( Info_ValueForKey( info, "model" ), s_botpage.boticon, sizeof( s_botpage.boticon ) );
+			break;
 		}
+		break;
+	case QM_LOSTFOCUS:
+		break;
 	}
 }
 
@@ -1018,9 +1069,12 @@ StartServer_BotPage_MenuKey
 =================
 */
 static sfxHandle_t StartServer_BotPage_MenuKey( int key ) {
-	if ( key == K_ESCAPE || key == K_MOUSE2 ) {
+	switch ( key ) {
+	case K_MOUSE2:
+	case K_ESCAPE:
 		StartServer_BotPage_Save();
 		UI_PopMenu();
+		break;
 	}
 	return Menu_DefaultKey( &s_botpage.menu, key );
 }
@@ -1032,6 +1086,17 @@ StartServer_BotPage_Event
 */
 static void StartServer_BotPage_Event( void *ptr, int event ) {
 	switch ( ( (menucommon_s *)ptr )->id ) {
+	case ID_BOTS_GAMETYPE:
+		if ( event != QM_ACTIVATED ) {
+			break;
+		}
+		StartServer_SaveScriptData();
+		StartServer_BotPage_SelectSlot( -1 );
+		StartServer_LoadScriptDataFromType( gametype_remap[s_botpage.gameType.curvalue] );
+		StartServer_BotPage_InitControlsFromScript();
+		StartServer_BotPage_UpdateInterface();
+		break;
+
 	case ID_BOTS_TYPE:
 		if ( event != QM_ACTIVATED ) {
 			break;
@@ -1043,36 +1108,27 @@ static void StartServer_BotPage_Event( void *ptr, int event ) {
 		StartServer_BotPage_UpdateInterface();
 		break;
 
-	case ID_BOTS_NUMBER:
-	case ID_BOTS_OPEN:
-		if ( event != QM_LOSTFOCUS ) {
-			break;
-		}
-		StartServer_BotPage_ValidateCounts();
-		break;
-
-	case ID_BOTS_CHANGE:
+	case ID_BOTS_TEAMRIGHT:
+	case ID_BOTS_TEAMLEFT:
 		if ( event != QM_ACTIVATED ) {
 			break;
 		}
-		s_scriptdata.bot.changeBots = s_botpage.changeBots.curvalue;
+		StartServer_BotPage_SetTeamTitle( -1 );
+		break;
+
+	case ID_BOTS_DEL:
+		if ( event != QM_ACTIVATED ) {
+			break;
+		}
+		StartServer_BotPage_DeleteSlot( s_botpage.selectedNode );
 		StartServer_BotPage_UpdateInterface();
 		break;
 
-	case ID_BOTS_SKILLTYPE:
+	case ID_BOTS_SWAPTEAM:
 		if ( event != QM_ACTIVATED ) {
 			break;
 		}
-		s_scriptdata.bot.skillType = s_botpage.skillType.curvalue;
-		StartServer_BotPage_UpdateSkillType();
-		StartServer_BotPage_UpdateInterface();
-		break;
-
-	case ID_BOTS_SKILLBIAS:
-		if ( event != QM_ACTIVATED ) {
-			break;
-		}
-		s_scriptdata.bot.skillBias = s_botpage.skillBias.curvalue;
+		StartServer_BotPage_SwapTeam();
 		StartServer_BotPage_UpdateInterface();
 		break;
 
@@ -1085,39 +1141,11 @@ static void StartServer_BotPage_Event( void *ptr, int event ) {
 		StartServer_BotPage_UpdateInterface();
 		break;
 
-	case ID_BOTS_DEL:
-		if ( event != QM_ACTIVATED ) {
-			break;
+	case ID_BOTS_NUMBER:
+	case ID_BOTS_OPEN:
+		if ( event == QM_LOSTFOCUS ) {
+			StartServer_BotPage_ValidateCounts();
 		}
-		StartServer_BotPage_DeleteSlot( s_botpage.selectedNode );
-		StartServer_BotPage_UpdateInterface();
-		break;
-
-	case ID_BOTS_TEAMRIGHT:
-	case ID_BOTS_TEAMLEFT:
-		if ( event != QM_ACTIVATED ) {
-			break;
-		}
-		StartServer_BotPage_SetTeamTitle( -1 );
-		break;
-
-	case ID_BOTS_GAMETYPE:
-		if ( event != QM_ACTIVATED ) {
-			break;
-		}
-		StartServer_SaveScriptData();
-		StartServer_BotPage_SelectSlot( -1 );
-		StartServer_LoadScriptDataFromType( gametype_remap[s_botpage.gameType.curvalue] );
-		StartServer_BotPage_InitControlsFromScript();
-		StartServer_BotPage_UpdateInterface();
-		break;
-
-	case ID_BOTS_SWAPTEAM:
-		if ( event != QM_ACTIVATED ) {
-			break;
-		}
-		StartServer_BotPage_SwapTeam();
-		StartServer_BotPage_UpdateInterface();
 		break;
 
 	case ID_BOTS_ACTION:
@@ -1125,6 +1153,31 @@ static void StartServer_BotPage_Event( void *ptr, int event ) {
 			break;
 		}
 		StartServer_BotPage_DoAction();
+		break;
+
+	case ID_BOTS_SKILLTYPE:
+		if ( event != QM_ACTIVATED ) {
+			break;
+		}
+		s_scriptdata.bot.skillType = s_botpage.skillType.curvalue;
+		StartServer_BotPage_UpdateSkillType();
+		StartServer_BotPage_UpdateInterface();
+		break;
+
+	case ID_BOTS_CHANGE:
+		if ( event != QM_ACTIVATED ) {
+			break;
+		}
+		s_scriptdata.bot.changeBots = s_botpage.changeBots.curvalue;
+		StartServer_BotPage_UpdateInterface();
+		break;
+
+	case ID_BOTS_SKILLBIAS:
+		if ( event != QM_ACTIVATED ) {
+			break;
+		}
+		s_scriptdata.bot.skillBias = s_botpage.skillBias.curvalue;
+		StartServer_BotPage_UpdateInterface();
 		break;
 	}
 }
@@ -1135,7 +1188,10 @@ StartServer_BotPage_MenuDraw
 =================
 */
 static void StartServer_BotPage_MenuDraw( void ) {
+	menutext_s *b;
 	int i;
+	menulist_s *st;
+	qboolean excluded;
 	float fade;
 	qhandle_t sh;
 
@@ -1144,14 +1200,22 @@ static void StartServer_BotPage_MenuDraw( void ) {
 		StartServer_BotPage_UpdateInterface();
 	}
 
-	StartServer_BackgroundDraw( StartServer_IsRandomBotExclude( s_scriptdata.bot.typeSelect ) );
+	excluded = qfalse;
+	if ( StartServer_IsRandomBotExclude( s_scriptdata.bot.typeSelect ) ) {
+		excluded = qtrue;
+	}
+	StartServer_BackgroundDraw( excluded );
 
 	for ( i = 0; i < PLAYER_SLOTS; i++ ) {
-		if ( s_botpage.slotType[i].curvalue == SLOTTYPE_BOT &&
-			!( s_botpage.slotName[i].generic.flags & ( QMF_HIDDEN | QMF_GRAYED | QMF_INACTIVE ) ) &&
-			UI_CursorInRect( s_botpage.slotName[i].generic.left, s_botpage.slotName[i].generic.top,
-				s_botpage.slotName[i].generic.right - s_botpage.slotName[i].generic.left,
-				s_botpage.slotName[i].generic.bottom - s_botpage.slotName[i].generic.top ) ) {
+		st = &s_botpage.slotType[i];
+		if ( st->curvalue != SLOTTYPE_BOT ) {
+			continue;
+		}
+		b = &s_botpage.slotName[i];
+		if ( b->generic.flags & ( QMF_HIDDEN | QMF_GRAYED | QMF_INACTIVE ) ) {
+			continue;
+		}
+		if ( UI_CursorInRect( b->generic.left, b->generic.top, b->generic.right - b->generic.left, b->generic.bottom - b->generic.top ) ) {
 			s_botpage.iconFadeTime = uis.realtime + 1000;
 			break;
 		}
@@ -1159,14 +1223,14 @@ static void StartServer_BotPage_MenuDraw( void ) {
 
 	if ( uis.realtime < s_botpage.iconFadeTime ) {
 		fade = (float)( s_botpage.iconFadeTime - uis.realtime ) / 1000.0f;
-		bot_fadecolor_white[3] = fade;
-		bot_fadecolor_red[3] = fade;
+		color_fade_white[3] = fade;
+		color_fade_red[3] = fade;
 
 		sh = trap_R_RegisterShaderNoMip( s_botpage.boticon );
 		if ( sh ) {
-			trap_R_SetColor( bot_fadecolor_white );
+			trap_R_SetColor( color_fade_white );
 			UI_DrawHandlePic( 512.0f, 48.0f, 64.0f, 64.0f, sh );
-			trap_R_SetColor( bot_fadecolor_red );
+			trap_R_SetColor( color_fade_red );
 			UI_DrawNamedPic( 497.0f, 32.0f, 128.0f, 128.0f, BOTS_SELECT );
 			trap_R_SetColor( NULL );
 		}
@@ -1182,18 +1246,21 @@ StartServer_BotPage_MenuInit
 =================
 */
 void StartServer_BotPage_MenuInit( void ) {
-	int y, i, x, selx, ry;
+	int i, ry;
+	menuframework_s *menu;
+	int x, y, selx;
 
 	memset( &s_botpage, 0, sizeof( botpage_t ) );
 
 	StartServer_BotPage_Cache();
 
-	s_botpage.menu.key = StartServer_BotPage_MenuKey;
-	s_botpage.menu.wrapAround = qtrue;
-	s_botpage.menu.fullscreen = qtrue;
-	s_botpage.menu.draw = StartServer_BotPage_MenuDraw;
+	menu = &s_botpage.menu;
+	menu->key = StartServer_BotPage_MenuKey;
+	menu->wrapAround = qtrue;
+	menu->fullscreen = qtrue;
+	menu->draw = StartServer_BotPage_MenuDraw;
 
-	StartServer_CommonControls_Init( &s_botpage.menu, &s_botpage.common, StartServer_BotPage_CommonEvent, SERVERPAGE_BOTS );
+	StartServer_CommonControls_Init( menu, &s_botpage.common, StartServer_BotPage_CommonEvent, SERVERPAGE_BOTS );
 
 	y = GAMETYPECOLUMN_Y;
 
@@ -1226,13 +1293,13 @@ void StartServer_BotPage_MenuInit( void ) {
 
 	y += 2 * LINE_HEIGHT;
 	s_botpage.numberBots.generic.type		= MTYPE_FIELD;
+	s_botpage.numberBots.generic.name		= "Number of bots:";
 	s_botpage.numberBots.generic.id			= ID_BOTS_NUMBER;
-	s_botpage.numberBots.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 	s_botpage.numberBots.generic.callback	= StartServer_BotPage_Event;
 	s_botpage.numberBots.generic.statusbar	= StartServer_BotPage_StatusBar;
+	s_botpage.numberBots.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 	s_botpage.numberBots.generic.x			= 480;
 	s_botpage.numberBots.generic.y			= y;
-	s_botpage.numberBots.generic.name		= "Number of bots:";
 	s_botpage.numberBots.field.widthInChars	= 2;
 	s_botpage.numberBots.field.maxchars		= 2;
 
@@ -1246,7 +1313,6 @@ void StartServer_BotPage_MenuInit( void ) {
 	s_botpage.skillType.itemnames			= botskill_items;
 
 	s_botpage.globalSkill.generic.type		= MTYPE_NULL;
-	s_botpage.globalSkill.generic.id		= 0;
 	s_botpage.globalSkill.generic.flags		= QMF_SILENT | QMF_NODEFAULTINIT | QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 	s_botpage.globalSkill.generic.ownerdraw	= StartServer_BotPage_DrawSkill;
 	s_botpage.globalSkill.generic.statusbar	= StartServer_BotPage_SkillStatusBar;
@@ -1277,12 +1343,12 @@ void StartServer_BotPage_MenuInit( void ) {
 
 	y += LINE_HEIGHT;
 	s_botpage.numberOpen.generic.type		= MTYPE_FIELD;
+	s_botpage.numberOpen.generic.name		= "Open slots:";
 	s_botpage.numberOpen.generic.id			= ID_BOTS_OPEN;
-	s_botpage.numberOpen.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 	s_botpage.numberOpen.generic.callback	= StartServer_BotPage_Event;
+	s_botpage.numberOpen.generic.flags		= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 	s_botpage.numberOpen.generic.x			= 480;
 	s_botpage.numberOpen.generic.y			= y;
-	s_botpage.numberOpen.generic.name		= "Open slots:";
 	s_botpage.numberOpen.field.widthInChars	= 2;
 	s_botpage.numberOpen.field.maxchars		= 2;
 
@@ -1315,39 +1381,38 @@ void StartServer_BotPage_MenuInit( void ) {
 	s_botpage.teamLeft.style				= UI_CENTER;
 	s_botpage.teamLeft.color				= NULL;
 
-	y += (int)( PROP_HEIGHT * UI_ProportionalSizeScale( s_botpage.teamRight.style ) + 2 );
+	y += PROP_HEIGHT * UI_ProportionalSizeScale( s_botpage.teamRight.style ) + 2;
 
 	s_botpage.swapArrows.generic.type		= MTYPE_BITMAP;
-	s_botpage.swapArrows.generic.id			= ID_BOTS_SWAPTEAM;
 	s_botpage.swapArrows.generic.name		= BOTS_SWAPARROWS0;
 	s_botpage.swapArrows.generic.flags		= QMF_PULSEIFFOCUS;
-	s_botpage.swapArrows.generic.callback	= StartServer_BotPage_Event;
 	s_botpage.swapArrows.generic.x			= 302;
 	s_botpage.swapArrows.generic.y			= y;
+	s_botpage.swapArrows.generic.id			= ID_BOTS_SWAPTEAM;
+	s_botpage.swapArrows.generic.callback	= StartServer_BotPage_Event;
 	s_botpage.swapArrows.width				= 36;
 	s_botpage.swapArrows.height				= 36;
 	s_botpage.swapArrows.focuspic			= BOTS_SWAPARROWS1;
 
 	s_botpage.delBot.generic.type			= MTYPE_BITMAP;
-	s_botpage.delBot.generic.id				= ID_BOTS_DEL;
 	s_botpage.delBot.generic.name			= BOTS_DEL0;
 	s_botpage.delBot.generic.flags			= QMF_PULSEIFFOCUS;
-	s_botpage.delBot.generic.callback		= StartServer_BotPage_Event;
 	s_botpage.delBot.generic.x				= 302;
 	s_botpage.delBot.generic.y				= y + 48;
+	s_botpage.delBot.generic.id				= ID_BOTS_DEL;
+	s_botpage.delBot.generic.callback		= StartServer_BotPage_Event;
 	s_botpage.delBot.width					= 36;
 	s_botpage.delBot.height					= 72;
 	s_botpage.delBot.focuspic				= BOTS_DEL1;
 
+	x = 16;
+	selx = 280;
 	for ( i = 0; i < PLAYER_SLOTS; i++ ) {
-		if ( i < PLAYER_SLOTS_PERCOL ) {
-			x = 16;
-			selx = 280;
-		} else {
+		ry = y + 22 * ( i % PLAYER_SLOTS_PERCOL );
+		if ( i == PLAYER_SLOTS_PERCOL ) {
 			x = 368;
 			selx = 344;
 		}
-		ry = y + 22 * ( i % PLAYER_SLOTS_PERCOL );
 
 		s_botpage.slotType[i].generic.type		= MTYPE_SPINCONTROL;
 		s_botpage.slotType[i].generic.id		= i;
@@ -1365,20 +1430,20 @@ void StartServer_BotPage_MenuInit( void ) {
 		s_botpage.slotName[i].generic.ownerdraw	= StartServer_BotPage_DrawBotName;
 		s_botpage.slotName[i].generic.x			= x + 64;
 		s_botpage.slotName[i].generic.y			= ry;
-		s_botpage.slotName[i].generic.left		= x + 64;
+		s_botpage.slotName[i].generic.left		= s_botpage.slotName[i].generic.x;
 		s_botpage.slotName[i].generic.top		= ry;
-		s_botpage.slotName[i].generic.right		= x + 192;
+		s_botpage.slotName[i].generic.right		= s_botpage.slotName[i].generic.x + 128;
 		s_botpage.slotName[i].generic.bottom	= ry + 16;
 		s_botpage.slotName[i].string			= s_scriptdata.bot.name[i];
 
 		s_botpage.slotSelect[i].generic.type		= MTYPE_BITMAP;
-		s_botpage.slotSelect[i].generic.id			= i;
 		s_botpage.slotSelect[i].generic.name		= BOTS_SWITCH_OFF;
 		s_botpage.slotSelect[i].generic.flags		= QMF_PULSEIFFOCUS;
-		s_botpage.slotSelect[i].generic.callback	= StartServer_BotPage_SelectEvent;
-		s_botpage.slotSelect[i].generic.ownerdraw	= StartServer_SelectionDraw;
 		s_botpage.slotSelect[i].generic.x			= selx;
 		s_botpage.slotSelect[i].generic.y			= ry;
+		s_botpage.slotSelect[i].generic.id			= i;
+		s_botpage.slotSelect[i].generic.callback	= StartServer_BotPage_SelectEvent;
+		s_botpage.slotSelect[i].generic.ownerdraw	= StartServer_SelectionDraw;
 		s_botpage.slotSelect[i].width				= 16;
 		s_botpage.slotSelect[i].height				= 16;
 		s_botpage.slotSelect[i].focuspic			= BOTS_SWITCH_ON;
@@ -1397,17 +1462,16 @@ void StartServer_BotPage_MenuInit( void ) {
 
 	y += 194;
 	s_botpage.actionSelect.generic.type		= MTYPE_SPINCONTROL;
-	s_botpage.actionSelect.generic.id		= 0;
 	s_botpage.actionSelect.generic.flags	= QMF_PULSEIFFOCUS | QMF_SMALLFONT;
 	s_botpage.actionSelect.generic.x		= 240;
 	s_botpage.actionSelect.generic.y		= y;
 	s_botpage.actionSelect.itemnames		= botaction_items;
 
 	s_botpage.doAction.generic.type			= MTYPE_BITMAP;
-	s_botpage.doAction.generic.id			= ID_BOTS_ACTION;
 	s_botpage.doAction.generic.name			= BOTS_ACTION0;
 	s_botpage.doAction.generic.flags		= QMF_PULSEIFFOCUS | QMF_LEFT_JUSTIFY;
 	s_botpage.doAction.generic.callback		= StartServer_BotPage_Event;
+	s_botpage.doAction.generic.id			= ID_BOTS_ACTION;
 	s_botpage.doAction.generic.x			= 168;
 	s_botpage.doAction.generic.y			= y - 8;
 	s_botpage.doAction.width				= 64;
@@ -1416,30 +1480,30 @@ void StartServer_BotPage_MenuInit( void ) {
 
 	s_botpage.statusbar_height = y + 16 + LINE_HEIGHT;
 
-	Menu_AddItem( &s_botpage.menu, &s_botpage.gameType );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.gameTypeIcon );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.botTypeSelect );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.numberBots );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.changeBots );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.numberOpen );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.skillType );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.globalSkill );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.skillBias );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.joinAs );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.teamRight );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.teamLeft );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.swapArrows );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.delBot );
+	Menu_AddItem( menu, &s_botpage.gameType );
+	Menu_AddItem( menu, &s_botpage.gameTypeIcon );
+	Menu_AddItem( menu, &s_botpage.botTypeSelect );
+	Menu_AddItem( menu, &s_botpage.numberBots );
+	Menu_AddItem( menu, &s_botpage.changeBots );
+	Menu_AddItem( menu, &s_botpage.numberOpen );
+	Menu_AddItem( menu, &s_botpage.skillType );
+	Menu_AddItem( menu, &s_botpage.globalSkill );
+	Menu_AddItem( menu, &s_botpage.skillBias );
+	Menu_AddItem( menu, &s_botpage.joinAs );
+	Menu_AddItem( menu, &s_botpage.teamRight );
+	Menu_AddItem( menu, &s_botpage.teamLeft );
+	Menu_AddItem( menu, &s_botpage.swapArrows );
+	Menu_AddItem( menu, &s_botpage.delBot );
 
 	for ( i = 0; i < PLAYER_SLOTS; i++ ) {
-		Menu_AddItem( &s_botpage.menu, &s_botpage.slotName[i] );
-		Menu_AddItem( &s_botpage.menu, &s_botpage.slotSelect[i] );
-		Menu_AddItem( &s_botpage.menu, &s_botpage.slotType[i] );
-		Menu_AddItem( &s_botpage.menu, &s_botpage.slotSkill[i] );
+		Menu_AddItem( menu, &s_botpage.slotName[i] );
+		Menu_AddItem( menu, &s_botpage.slotSelect[i] );
+		Menu_AddItem( menu, &s_botpage.slotType[i] );
+		Menu_AddItem( menu, &s_botpage.slotSkill[i] );
 	}
 
-	Menu_AddItem( &s_botpage.menu, &s_botpage.actionSelect );
-	Menu_AddItem( &s_botpage.menu, &s_botpage.doAction );
+	Menu_AddItem( menu, &s_botpage.actionSelect );
+	Menu_AddItem( menu, &s_botpage.doAction );
 
 	UI_PushMenu( &s_botpage.menu );
 }

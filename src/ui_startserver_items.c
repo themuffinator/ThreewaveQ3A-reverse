@@ -95,9 +95,9 @@ typedef struct {
 	int					*groupstate;
 } itemcontrols_t;
 
-static int s_ingame_groupstate[ITEMGROUP_COUNT];
-static qboolean s_ingame_enabled[ITEM_COUNT];
 static itemcontrols_t s_itemcontrols;
+static qboolean s_ingame_enabled[ITEM_COUNT];
+static int s_ingame_groupstate[ITEMGROUP_COUNT];
 
 static itemnode_t weapon_items[8] = {
 	{ "M/gun:",		0, 0, NULL },
@@ -226,8 +226,11 @@ static void StartServer_ItemPage_SetControlState( void ) {
 		if ( !g ) {
 			continue;
 		}
+		val = 1;
 		gs = s_itemcontrols.groupstate[g->group];
-		val = ( gs == ALLGROUPS_HIDDEN ) ? 0 : 1;
+		if ( gs == ALLGROUPS_HIDDEN ) {
+			val = 0;
+		}
 		for ( j = 0; j < g->size; j++ ) {
 			if ( gs == ALLGROUPS_CUSTOM ) {
 				val = s_itemcontrols.enabled[ g->list[j].ident ];
@@ -250,8 +253,11 @@ static int StartServer_ItemPage_GroupStatus( itemnode_t *list, int size ) {
 		return ALLGROUPS_ENABLED;
 	}
 
+	state = ALLGROUPS_ENABLED;
 	first = s_itemcontrols.enabled[ list[0].ident ];
-	state = first ? ALLGROUPS_ENABLED : ALLGROUPS_HIDDEN;
+	if ( !first ) {
+		state = ALLGROUPS_HIDDEN;
+	}
 
 	for ( i = 0; i < size; i++ ) {
 		if ( first != s_itemcontrols.enabled[ list[i].ident ] ) {
@@ -278,14 +284,17 @@ static void StartServer_ItemPage_InGameLoad( void ) {
 
 	for ( i = 0; i < ITEM_COUNT; i++ ) {
 		val = (int)Com_Clamp( 0, 1, trap_Cvar_VariableValue( va( "disable_%s", serveritemlist[i].mapitem ) ) );
-		s_itemcontrols.enabled[i] = ( val != 0 ) ? qfalse : qtrue;
+		if ( val ) {
+			s_itemcontrols.enabled[i] = qfalse;
+		} else {
+			s_itemcontrols.enabled[i] = qtrue;
+		}
 	}
 
 	for ( i = 0; i < ITEMGROUP_COUNT; i++ ) {
 		s_itemcontrols.groupstate[i] = ALLGROUPS_CUSTOM;
 	}
 
-	groupval = 0;
 	for ( i = 0; i < itemgroup_list_count; i++ ) {
 		if ( !itemgroup_list[i].control ) {
 			continue;
@@ -293,14 +302,15 @@ static void StartServer_ItemPage_InGameLoad( void ) {
 		first = qfalse;
 		for ( j = 0; j < item_layout_count; j++ ) {
 			g = item_layout[j].group;
-			if ( g && g->group == itemgroup_list[i].group ) {
-				status = StartServer_ItemPage_GroupStatus( g->list, g->size );
-				if ( first ) {
-					groupval = status;
-					first = qfalse;
-				} else if ( status != groupval ) {
-					groupval = ALLGROUPS_CUSTOM;
-				}
+			if ( g->group != itemgroup_list[i].group ) {
+				continue;
+			}
+			status = StartServer_ItemPage_GroupStatus( g->list, g->size );
+			if ( first ) {
+				groupval = status;
+				first = qfalse;
+			} else if ( status != groupval ) {
+				groupval = ALLGROUPS_CUSTOM;
 			}
 		}
 		s_itemcontrols.groupstate[ itemgroup_list[i].group ] = groupval;
@@ -323,12 +333,18 @@ static void StartServer_ItemPage_InGameSave( void ) {
 		if ( !g ) {
 			continue;
 		}
+		disable = 0;
 		gs = s_itemcontrols.groupstate[g->group];
-		disable = ( gs == ALLGROUPS_HIDDEN ) ? 1 : 0;
+		if ( gs == ALLGROUPS_HIDDEN ) {
+			disable = 1;
+		}
 		for ( j = 0; j < g->size; j++ ) {
 			ident = g->list[j].ident;
 			if ( gs == ALLGROUPS_CUSTOM ) {
-				disable = s_itemcontrols.enabled[ident] ? 0 : 1;
+				disable = 1;
+				if ( s_itemcontrols.enabled[ident] ) {
+					disable = 0;
+				}
 			}
 			trap_Cvar_Set( va( "disable_%s", serveritemlist[ident].mapitem ), va( "%i", disable ) );
 		}
@@ -391,12 +407,21 @@ static void StartServer_ItemPage_ResetAll( qboolean enabled ) {
 
 /*
 =================
+StartServer_ItemPage_UnusedStub
+=================
+*/
+static void StartServer_ItemPage_UnusedStub( void ) {
+}
+
+/*
+=================
 StartServer_ItemPage_UpdateInterface
 =================
 */
 static void StartServer_ItemPage_UpdateInterface( void ) {
-	int i, j, k, gs;
+	int i, j, count, gs;
 	itemgroup_t *g;
+	itemnode_t *item;
 	menuradiobutton_s *rb;
 
 	if ( !s_itemcontrols.ingame ) {
@@ -410,18 +435,26 @@ static void StartServer_ItemPage_UpdateInterface( void ) {
 			if ( !g || g->group != itemgroup_list[i].group ) {
 				continue;
 			}
-			for ( k = 0; k < g->size; k++ ) {
-				rb = g->list[k].control;
-				if ( gs == ALLGROUPS_ENABLED ) {
+			item = g->list;
+			count = g->size;
+			while ( count > 0 ) {
+				rb = item->control;
+				switch ( gs ) {
+				case ALLGROUPS_ENABLED:
 					rb->generic.flags |= ( QMF_GRAYED | QMF_INACTIVE );
 					rb->curvalue = 1;
-				} else if ( gs == ALLGROUPS_HIDDEN ) {
+					break;
+				case ALLGROUPS_HIDDEN:
 					rb->generic.flags |= ( QMF_GRAYED | QMF_INACTIVE );
 					rb->curvalue = 0;
-				} else {
+					break;
+				case ALLGROUPS_CUSTOM:
 					rb->generic.flags &= ~( QMF_GRAYED | QMF_INACTIVE );
-					rb->curvalue = s_itemcontrols.enabled[ g->list[k].ident ];
+					rb->curvalue = s_itemcontrols.enabled[item->ident];
+					break;
 				}
+				item++;
+				count--;
 			}
 		}
 	}
@@ -463,14 +496,6 @@ static void StartServer_ItemPage_CommonEvent( void *ptr, int event ) {
 	StartServer_ItemPage_Save();
 
 	switch ( ( (menucommon_s *)ptr )->id ) {
-	case ID_SERVERCOMMON_BACK:
-		UI_PopMenu();
-		UI_PopMenu();
-		UI_PopMenu();
-		break;
-	case ID_SERVERCOMMON_FIGHT:
-		StartServer_CreateServer( NULL );
-		break;
 	case ID_SERVERCOMMON_SERVER:
 		StartServer_ServerPage_MenuInit();
 		break;
@@ -482,6 +507,14 @@ static void StartServer_ItemPage_CommonEvent( void *ptr, int event ) {
 	case ID_SERVERCOMMON_MAPS:
 		UI_PopMenu();
 		UI_PopMenu();
+		break;
+	case ID_SERVERCOMMON_BACK:
+		UI_PopMenu();
+		UI_PopMenu();
+		UI_PopMenu();
+		break;
+	case ID_SERVERCOMMON_FIGHT:
+		StartServer_CreateServer( NULL );
 		break;
 	}
 }
@@ -495,7 +528,7 @@ static void StartServer_ItemPage_DrawItem( void *self ) {
 	menuradiobutton_s *rb;
 	int x, y, style;
 	qboolean focus;
-	vec4_t iconcolor = { 1.0f, 1.0f, 1.0f, 1.0f };
+	vec4_t iconcolor;
 	float *color;
 	const char *iconname;
 	qhandle_t icon;
@@ -504,11 +537,15 @@ static void StartServer_ItemPage_DrawItem( void *self ) {
 	x = rb->generic.x;
 	y = rb->generic.y;
 
+	iconcolor[0] = 1.0f;
+	iconcolor[1] = 1.0f;
+	iconcolor[2] = 1.0f;
+	iconcolor[3] = 1.0f;
+
 	iconname = bg_itemlist[ s_itemcontrols.itemCtrl[rb->generic.id].bg_index ].icon;
 	icon = trap_R_RegisterShaderNoMip( va( "uie_%s", iconname ) );
-	if ( !icon ) {
+	if ( !icon )
 		icon = trap_R_RegisterShaderNoMip( iconname );
-	}
 
 	focus = ( rb->generic.parent->cursor == rb->generic.menuPosition ) ? qtrue : qfalse;
 
@@ -561,9 +598,10 @@ static void StartServer_ItemPage_MenuDraw( void ) {
 
 	style = UI_LEFT | UI_SMALLFONT | UI_DROPSHADOW | UI_INVERSE;
 	for ( i = 0; i < item_layout_count; i++ ) {
-		if ( item_layout[i].title ) {
-			UI_DrawProportionalString( item_layout[i].titlex, item_layout[i].titley, item_layout[i].title, style, color_red );
+		if ( !item_layout[i].title ) {
+			continue;
 		}
+		UI_DrawProportionalString( item_layout[i].titlex, item_layout[i].titley, item_layout[i].title, style, color_red );
 	}
 
 	Menu_Draw( &s_itemcontrols.menu );
@@ -642,11 +680,13 @@ static void StartServer_ItemPage_Event( void *ptr, int event ) {
 		return;
 	}
 
-	if ( ( (menucommon_s *)ptr )->id == ID_ITEM_GAMETYPE ) {
+	switch ( ( (menucommon_s *)ptr )->id ) {
+	case ID_ITEM_GAMETYPE:
 		StartServer_SaveScriptData();
 		StartServer_LoadScriptDataFromType( gametype_remap[s_itemcontrols.gameType.curvalue] );
 		StartServer_ItemPage_SetControlState();
 		StartServer_ItemPage_UpdateInterface();
+		break;
 	}
 }
 
@@ -656,12 +696,15 @@ StartServer_ItemPage_MenuKey
 =================
 */
 static sfxHandle_t StartServer_ItemPage_MenuKey( int key ) {
-	if ( key == K_ESCAPE || key == K_MOUSE2 ) {
+	switch ( key ) {
+	case K_MOUSE2:
+	case K_ESCAPE:
 		if ( !s_itemcontrols.ingame ) {
 			StartServer_ItemPage_Save();
 			UI_PopMenu();
 			UI_PopMenu();
 		}
+		break;
 	}
 	return Menu_DefaultKey( &s_itemcontrols.menu, key );
 }
@@ -694,7 +737,7 @@ static void StartServer_ItemPage_InitGroupControls( int y ) {
 
 	s_itemcontrols.num_groupcontrols = 0;
 	for ( i = 0; i < itemgroup_list_count; i++ ) {
-		x = 320 - 176 + ( i / 2 ) * 176;
+		x = ( i / 2 ) * SMALLCHAR_WIDTH * 22 - 176 + 320;
 		dy = ( i % 2 ) * LINE_HEIGHT;
 
 		s_itemcontrols.grouptype[i].generic.type		= MTYPE_SPINCONTROL;
@@ -718,8 +761,8 @@ StartServer_ItemPage_InitGroup
 */
 static int StartServer_ItemPage_InitGroup( groupposition_t *pos, int y ) {
 	itemgroup_t *g;
-	iteminfo_t *sitem;
 	int x, dy, i, ident, idx;
+	iteminfo_t *sitem;
 
 	g = pos->group;
 	if ( !g ) {
@@ -733,7 +776,7 @@ static int StartServer_ItemPage_InitGroup( groupposition_t *pos, int y ) {
 	}
 
 	dy = 0;
-	for ( i = 0; i < g->size; i++ ) {
+	for ( i = 0; i < g->size; i++, dy += LINE_HEIGHT ) {
 		ident = g->list[i].ident;
 		sitem = &serveritemlist[ident];
 		if ( sitem->group != g->group ) {
@@ -751,14 +794,14 @@ static int StartServer_ItemPage_InitGroup( groupposition_t *pos, int y ) {
 		s_itemcontrols.itemCtrl[idx].control.generic.y			= y + dy;
 
 		s_itemcontrols.itemCtrl[idx].item = &g->list[i];
-		s_itemcontrols.itemCtrl[idx].bg_index = StartServer_ItemPage_FindBGItemIndex( sitem->mapitem );
+		s_itemcontrols.itemCtrl[idx].bg_index = StartServer_ItemPage_FindBGItemIndex( serveritemlist[ident].mapitem );
 		g->list[i].control = &s_itemcontrols.itemCtrl[idx].control;
 
 		s_itemcontrols.num_itemcontrols++;
-		dy += LINE_HEIGHT;
 	}
 
-	return dy + 3 * LINE_HEIGHT;
+	dy += 3 * LINE_HEIGHT;
+	return dy;
 }
 
 /*
@@ -768,32 +811,38 @@ StartServer_ItemPage_InitItemControls
 */
 static int StartServer_ItemPage_InitItemControls( int y ) {
 	int col_y[4];
-	int i, maxy;
+	int i, maxy, col;
 
 	for ( i = 0; i < 4; i++ ) {
 		col_y[i] = y;
 	}
 
 	for ( i = 0; i < item_layout_count; i++ ) {
-		if ( item_layout[i].sync == 1 ) {
+		switch ( item_layout[i].sync ) {
+		case 0:
+			break;
+		case 1:
 			if ( col_y[0] > col_y[1] ) {
 				col_y[1] = col_y[0];
-			} else {
+			} else if ( col_y[1] > col_y[0] ) {
 				col_y[0] = col_y[1];
 			}
-		} else if ( item_layout[i].sync == 2 ) {
-			if ( col_y[2] > col_y[3] ) {
-				col_y[3] = col_y[2];
-			} else {
+			break;
+		case 2:
+			if ( col_y[3] > col_y[2] ) {
 				col_y[2] = col_y[3];
+			} else if ( col_y[2] > col_y[3] ) {
+				col_y[3] = col_y[2];
 			}
+			break;
 		}
 
-		col_y[ item_layout[i].column ] += StartServer_ItemPage_InitGroup( &item_layout[i], col_y[ item_layout[i].column ] );
+		col = item_layout[i].column;
+		col_y[col] += StartServer_ItemPage_InitGroup( &item_layout[i], col_y[col] );
 	}
 
-	maxy = col_y[0];
-	for ( i = 1; i < 4; i++ ) {
+	maxy = 0;
+	for ( i = 0; i < 4; i++ ) {
 		if ( col_y[i] > maxy ) {
 			maxy = col_y[i];
 		}
@@ -807,16 +856,18 @@ StartServer_ItemPage_MenuInit
 =================
 */
 void StartServer_ItemPage_MenuInit( qboolean ingame ) {
+	menuframework_s *menu;
 	int y, i;
 
 	memset( &s_itemcontrols, 0, sizeof( itemcontrols_t ) );
 
 	StartServer_MapPage_Cache();
 
-	s_itemcontrols.menu.key = StartServer_ItemPage_MenuKey;
-	s_itemcontrols.menu.wrapAround = qtrue;
-	s_itemcontrols.menu.fullscreen = qtrue;
-	s_itemcontrols.menu.draw = StartServer_ItemPage_MenuDraw;
+	menu = &s_itemcontrols.menu;
+	menu->key = StartServer_ItemPage_MenuKey;
+	menu->wrapAround = qtrue;
+	menu->fullscreen = qtrue;
+	menu->draw = StartServer_ItemPage_MenuDraw;
 
 	y = GAMETYPECOLUMN_Y;
 	s_itemcontrols.ingame = ingame;
@@ -859,14 +910,14 @@ void StartServer_ItemPage_MenuInit( qboolean ingame ) {
 		s_itemcontrols.info.color			= color_red;
 		s_itemcontrols.info.style			= UI_CENTER | UI_SMALLFONT;
 
-		Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.banner );
-		Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.back );
-		Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.accept );
-		Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.info );
+		Menu_AddItem( menu, &s_itemcontrols.banner );
+		Menu_AddItem( menu, &s_itemcontrols.back );
+		Menu_AddItem( menu, &s_itemcontrols.accept );
+		Menu_AddItem( menu, &s_itemcontrols.info );
 
 		y -= LINE_HEIGHT;
 	} else {
-		StartServer_CommonControls_Init( &s_itemcontrols.menu, &s_itemcontrols.common, StartServer_ItemPage_CommonEvent, SERVERPAGE_ITEMS );
+		StartServer_CommonControls_Init( menu, &s_itemcontrols.common, StartServer_ItemPage_CommonEvent, SERVERPAGE_ITEMS );
 
 		s_itemcontrols.gameType.generic.type		= MTYPE_SPINCONTROL;
 		s_itemcontrols.gameType.generic.id			= ID_ITEM_GAMETYPE;
@@ -884,8 +935,8 @@ void StartServer_ItemPage_MenuInit( qboolean ingame ) {
 		s_itemcontrols.gameTypeIcon.width			= 32;
 		s_itemcontrols.gameTypeIcon.height			= 32;
 
-		Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.gameType );
-		Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.gameTypeIcon );
+		Menu_AddItem( menu, &s_itemcontrols.gameType );
+		Menu_AddItem( menu, &s_itemcontrols.gameTypeIcon );
 
 		y += 2 * LINE_HEIGHT;
 	}
@@ -908,13 +959,13 @@ void StartServer_ItemPage_MenuInit( qboolean ingame ) {
 	y += 4 * LINE_HEIGHT;
 	y = StartServer_ItemPage_InitItemControls( y );
 
-	Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.reset );
+	Menu_AddItem( menu, &s_itemcontrols.reset );
 
 	for ( i = 0; i < s_itemcontrols.num_groupcontrols; i++ ) {
-		Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.grouptype[i] );
+		Menu_AddItem( menu, &s_itemcontrols.grouptype[i] );
 	}
 	for ( i = 0; i < s_itemcontrols.num_itemcontrols; i++ ) {
-		Menu_AddItem( &s_itemcontrols.menu, &s_itemcontrols.itemCtrl[i].control );
+		Menu_AddItem( menu, &s_itemcontrols.itemCtrl[i].control );
 	}
 
 	UI_PushMenu( &s_itemcontrols.menu );

@@ -191,7 +191,7 @@ typedef struct
 	menuaction_s		attack;
 	menuaction_s		prevweapon;
 	menuaction_s		nextweapon;
-	menuaction_s		lastweapon;
+	menutext_s			lastweapon;
 	menuaction_s		lookup;
 	menuaction_s		lookdown;
 	menuaction_s		mouselook;
@@ -206,6 +206,7 @@ typedef struct
 	menuaction_s		showscores;
 	menuradiobutton_s	autoswitch;
 	menuaction_s		useitem;
+	playerInfo_t		playerinfo;
 	qboolean			changesmade;
 	menuaction_s		chat;
 	menuaction_s		chat2;
@@ -214,11 +215,11 @@ typedef struct
 	menuaction_s		botcommand;
 	menuaction_s		startrecord;
 	menuaction_s		stoprecord;
-	menuaction_s		droprune;
-	menuaction_s		dropflag;
-	menuaction_s		dropweapon;
-	menuaction_s		dropammo;
-	menuaction_s		droparmor;
+	menutext_s			droprune;
+	menutext_s			dropflag;
+	menutext_s			dropweapon;
+	menutext_s			dropammo;
+	menutext_s			droparmor;
 	menuaction_s		radiopanel;
 	menuaction_s		radioincoming;
 	menuaction_s		radiofchere;
@@ -1198,26 +1199,12 @@ static void Controls_InitWeapons( void ) {
 
 /*
 =================
-Controls_InitAction
-=================
-*/
-static void Controls_InitAction( menuaction_s *action, int id, unsigned flags ) {
-	action->generic.type      = MTYPE_ACTION;
-	action->generic.flags     = flags;
-	action->generic.callback  = Controls_ActionEvent;
-	action->generic.ownerdraw = Controls_DrawKeyBinding;
-	action->generic.id        = id;
-}
-
-/*
-=================
 Controls_MenuInit
 =================
 */
 static void Controls_MenuInit( void )
 {
 	static char playername[32];
-	unsigned	actFlags = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
 
 	// zero set all our globals
 	memset( &s_controls, 0 ,sizeof(controls_t) );
@@ -1331,64 +1318,179 @@ static void Controls_MenuInit( void )
 	s_controls.model.bitmap.width	          = 32*10;
 	s_controls.model.bitmap.height            = 56*10;
 
-	Controls_InitAction( &s_controls.walkforward,		ID_FORWARD,			actFlags );
-	Controls_InitAction( &s_controls.backpedal,			ID_BACKPEDAL,		actFlags );
-	Controls_InitAction( &s_controls.stepleft,			ID_MOVELEFT,		actFlags );
-	Controls_InitAction( &s_controls.stepright,			ID_MOVERIGHT,		actFlags );
-	Controls_InitAction( &s_controls.moveup,			ID_MOVEUP,			actFlags );
-	Controls_InitAction( &s_controls.movedown,			ID_MOVEDOWN,		actFlags );
-	Controls_InitAction( &s_controls.turnleft,			ID_LEFT,			actFlags );
-	Controls_InitAction( &s_controls.turnright,			ID_RIGHT,			actFlags );
-	Controls_InitAction( &s_controls.sidestep,			ID_STRAFE,			actFlags );
-	Controls_InitAction( &s_controls.run,				ID_SPEED,			actFlags );
+	s_controls.walkforward.generic.type      = MTYPE_ACTION;
+	s_controls.walkforward.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.walkforward.generic.callback  = Controls_ActionEvent;
+	s_controls.walkforward.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.walkforward.generic.id        = ID_FORWARD;
 
-	Controls_InitAction( &s_controls.chainsaw,			ID_WEAPON1,			actFlags );
-	Controls_InitAction( &s_controls.machinegun,		ID_WEAPON2,			actFlags );
-	Controls_InitAction( &s_controls.shotgun,			ID_WEAPON3,			actFlags );
-	Controls_InitAction( &s_controls.grenadelauncher,	ID_WEAPON4,			actFlags );
-	Controls_InitAction( &s_controls.rocketlauncher,	ID_WEAPON5,			actFlags );
-	Controls_InitAction( &s_controls.lightning,			ID_WEAPON6,			actFlags );
-	Controls_InitAction( &s_controls.railgun,			ID_WEAPON7,			actFlags );
-	Controls_InitAction( &s_controls.plasma,			ID_WEAPON8,			actFlags );
-	Controls_InitAction( &s_controls.bfg,				ID_WEAPON9,			actFlags );
-	Controls_InitAction( &s_controls.nailgun,			ID_WEAPON10,		actFlags );
-	Controls_InitAction( &s_controls.grapple,			ID_WEAPON11,		actFlags );
-	Controls_InitAction( &s_controls.firegrapple,		ID_FIREGRAPPLE,		actFlags );
-	Controls_InitAction( &s_controls.attack,			ID_ATTACK,			actFlags );
-	Controls_InitAction( &s_controls.prevweapon,		ID_WEAPPREV,		actFlags );
-	Controls_InitAction( &s_controls.nextweapon,		ID_WEAPNEXT,		actFlags );
-	Controls_InitAction( &s_controls.lastweapon,		ID_WEAPLAST,		actFlags );
+	s_controls.backpedal.generic.type      = MTYPE_ACTION;
+	s_controls.backpedal.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.backpedal.generic.callback  = Controls_ActionEvent;
+	s_controls.backpedal.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.backpedal.generic.id        = ID_BACKPEDAL;
 
-	Controls_InitAction( &s_controls.lookup,			ID_LOOKUP,			actFlags );
-	Controls_InitAction( &s_controls.lookdown,			ID_LOOKDOWN,		actFlags );
-	Controls_InitAction( &s_controls.mouselook,			ID_MOUSELOOK,		QMF_LEFT_JUSTIFY|QMF_HIGHLIGHT_IF_FOCUS|QMF_GRAYED|QMF_HIDDEN );
-	Controls_InitAction( &s_controls.centerview,		ID_CENTERVIEW,		actFlags );
-	Controls_InitAction( &s_controls.zoomview,			ID_ZOOMVIEW,		actFlags );
+	s_controls.stepleft.generic.type      = MTYPE_ACTION;
+	s_controls.stepleft.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.stepleft.generic.callback  = Controls_ActionEvent;
+	s_controls.stepleft.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.stepleft.generic.id        = ID_MOVELEFT;
 
-	Controls_InitAction( &s_controls.useitem,			ID_USEITEM,			actFlags );
-	Controls_InitAction( &s_controls.showscores,		ID_SHOWSCORES,		actFlags );
-	Controls_InitAction( &s_controls.gesture,			ID_GESTURE,			actFlags );
-	Controls_InitAction( &s_controls.chat,				ID_CHAT,			actFlags );
-	Controls_InitAction( &s_controls.chat2,				ID_CHAT2,			actFlags );
-	Controls_InitAction( &s_controls.chat3,				ID_CHAT3,			actFlags );
-	Controls_InitAction( &s_controls.chat4,				ID_CHAT4,			actFlags );
-	Controls_InitAction( &s_controls.botcommand,		ID_BOTCOMMAND,		actFlags );
-	Controls_InitAction( &s_controls.startrecord,		ID_STARTRECORD,		actFlags );
-	Controls_InitAction( &s_controls.stoprecord,		ID_STOPRECORD,		actFlags );
+	s_controls.stepright.generic.type      = MTYPE_ACTION;
+	s_controls.stepright.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.stepright.generic.callback  = Controls_ActionEvent;
+	s_controls.stepright.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.stepright.generic.id        = ID_MOVERIGHT;
 
-	Controls_InitAction( &s_controls.droprune,			ID_DROPRUNE,		actFlags );
-	Controls_InitAction( &s_controls.dropflag,			ID_DROPFLAG,		actFlags );
-	Controls_InitAction( &s_controls.dropweapon,		ID_DROPWEAPON,		actFlags );
-	Controls_InitAction( &s_controls.dropammo,			ID_DROPAMMO,		actFlags );
-	Controls_InitAction( &s_controls.droparmor,			ID_DROPARMOR,		actFlags );
+	s_controls.moveup.generic.type      = MTYPE_ACTION;
+	s_controls.moveup.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.moveup.generic.callback  = Controls_ActionEvent;
+	s_controls.moveup.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.moveup.generic.id        = ID_MOVEUP;
 
-	Controls_InitAction( &s_controls.radiopanel,		ID_RADIOPANEL,		actFlags );
-	Controls_InitAction( &s_controls.radioincoming,		ID_RADIOINCOMING,	actFlags );
-	Controls_InitAction( &s_controls.radiofchere,		ID_RADIOFCHERE,		actFlags );
-	Controls_InitAction( &s_controls.radiobaseattack,	ID_RADIOBASEATTACK,	actFlags );
-	Controls_InitAction( &s_controls.radioneedarmor,	ID_RADIONEEDARMOR,	actFlags );
-	Controls_InitAction( &s_controls.radioaffirmative,	ID_RADIOAFFIRMATIVE,actFlags );
-	Controls_InitAction( &s_controls.radionegative,		ID_RADIONEGATIVE,	actFlags );
+	s_controls.movedown.generic.type      = MTYPE_ACTION;
+	s_controls.movedown.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.movedown.generic.callback  = Controls_ActionEvent;
+	s_controls.movedown.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.movedown.generic.id        = ID_MOVEDOWN;
+
+	s_controls.turnleft.generic.type      = MTYPE_ACTION;
+	s_controls.turnleft.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.turnleft.generic.callback  = Controls_ActionEvent;
+	s_controls.turnleft.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.turnleft.generic.id        = ID_LEFT;
+
+	s_controls.turnright.generic.type      = MTYPE_ACTION;
+	s_controls.turnright.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.turnright.generic.callback  = Controls_ActionEvent;
+	s_controls.turnright.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.turnright.generic.id        = ID_RIGHT;
+
+	s_controls.sidestep.generic.type      = MTYPE_ACTION;
+	s_controls.sidestep.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.sidestep.generic.callback  = Controls_ActionEvent;
+	s_controls.sidestep.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.sidestep.generic.id        = ID_STRAFE;
+
+	s_controls.run.generic.type      = MTYPE_ACTION;
+	s_controls.run.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.run.generic.callback  = Controls_ActionEvent;
+	s_controls.run.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.run.generic.id        = ID_SPEED;
+
+	s_controls.chainsaw.generic.type      = MTYPE_ACTION;
+	s_controls.chainsaw.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.chainsaw.generic.callback  = Controls_ActionEvent;
+	s_controls.chainsaw.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.chainsaw.generic.id        = ID_WEAPON1;
+
+	s_controls.machinegun.generic.type      = MTYPE_ACTION;
+	s_controls.machinegun.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.machinegun.generic.callback  = Controls_ActionEvent;
+	s_controls.machinegun.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.machinegun.generic.id        = ID_WEAPON2;
+
+	s_controls.shotgun.generic.type      = MTYPE_ACTION;
+	s_controls.shotgun.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.shotgun.generic.callback  = Controls_ActionEvent;
+	s_controls.shotgun.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.shotgun.generic.id        = ID_WEAPON3;
+
+	s_controls.grenadelauncher.generic.type      = MTYPE_ACTION;
+	s_controls.grenadelauncher.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.grenadelauncher.generic.callback  = Controls_ActionEvent;
+	s_controls.grenadelauncher.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.grenadelauncher.generic.id        = ID_WEAPON4;
+
+	s_controls.rocketlauncher.generic.type      = MTYPE_ACTION;
+	s_controls.rocketlauncher.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.rocketlauncher.generic.callback  = Controls_ActionEvent;
+	s_controls.rocketlauncher.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.rocketlauncher.generic.id        = ID_WEAPON5;
+
+	s_controls.lightning.generic.type      = MTYPE_ACTION;
+	s_controls.lightning.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.lightning.generic.callback  = Controls_ActionEvent;
+	s_controls.lightning.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.lightning.generic.id        = ID_WEAPON6;
+
+	s_controls.railgun.generic.type      = MTYPE_ACTION;
+	s_controls.railgun.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.railgun.generic.callback  = Controls_ActionEvent;
+	s_controls.railgun.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.railgun.generic.id        = ID_WEAPON7;
+
+	s_controls.plasma.generic.type      = MTYPE_ACTION;
+	s_controls.plasma.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.plasma.generic.callback  = Controls_ActionEvent;
+	s_controls.plasma.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.plasma.generic.id        = ID_WEAPON8;
+
+	s_controls.bfg.generic.type      = MTYPE_ACTION;
+	s_controls.bfg.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.bfg.generic.callback  = Controls_ActionEvent;
+	s_controls.bfg.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.bfg.generic.id        = ID_WEAPON9;
+
+	s_controls.nailgun.generic.type      = MTYPE_ACTION;
+	s_controls.nailgun.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.nailgun.generic.callback  = Controls_ActionEvent;
+	s_controls.nailgun.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.nailgun.generic.id        = ID_WEAPON10;
+
+	s_controls.grapple.generic.type      = MTYPE_ACTION;
+	s_controls.grapple.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.grapple.generic.callback  = Controls_ActionEvent;
+	s_controls.grapple.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.grapple.generic.id        = ID_WEAPON11;
+
+	s_controls.firegrapple.generic.type      = MTYPE_ACTION;
+	s_controls.firegrapple.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.firegrapple.generic.callback  = Controls_ActionEvent;
+	s_controls.firegrapple.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.firegrapple.generic.id        = ID_FIREGRAPPLE;
+
+	s_controls.attack.generic.type      = MTYPE_ACTION;
+	s_controls.attack.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.attack.generic.callback  = Controls_ActionEvent;
+	s_controls.attack.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.attack.generic.id        = ID_ATTACK;
+
+	s_controls.nextweapon.generic.type      = MTYPE_ACTION;
+	s_controls.nextweapon.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.nextweapon.generic.callback  = Controls_ActionEvent;
+	s_controls.nextweapon.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.nextweapon.generic.id        = ID_WEAPNEXT;
+
+	s_controls.prevweapon.generic.type      = MTYPE_ACTION;
+	s_controls.prevweapon.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.prevweapon.generic.callback  = Controls_ActionEvent;
+	s_controls.prevweapon.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.prevweapon.generic.id        = ID_WEAPPREV;
+
+	s_controls.lastweapon.generic.type      = MTYPE_ACTION;
+	s_controls.lastweapon.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.lastweapon.generic.callback  = Controls_ActionEvent;
+	s_controls.lastweapon.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.lastweapon.generic.id        = ID_WEAPLAST;
+
+	s_controls.lookup.generic.type      = MTYPE_ACTION;
+	s_controls.lookup.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.lookup.generic.callback  = Controls_ActionEvent;
+	s_controls.lookup.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.lookup.generic.id        = ID_LOOKUP;
+
+	s_controls.lookdown.generic.type      = MTYPE_ACTION;
+	s_controls.lookdown.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.lookdown.generic.callback  = Controls_ActionEvent;
+	s_controls.lookdown.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.lookdown.generic.id        = ID_LOOKDOWN;
+
+	s_controls.mouselook.generic.type      = MTYPE_ACTION;
+	s_controls.mouselook.generic.flags     = QMF_LEFT_JUSTIFY|QMF_HIGHLIGHT_IF_FOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.mouselook.generic.callback  = Controls_ActionEvent;
+	s_controls.mouselook.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.mouselook.generic.id        = ID_MOUSELOOK;
 
 	s_controls.freelook.generic.type		= MTYPE_RADIOBUTTON;
 	s_controls.freelook.generic.flags		= QMF_SMALLFONT;
@@ -1397,6 +1499,30 @@ static void Controls_MenuInit( void )
 	s_controls.freelook.generic.id			= ID_FREELOOK;
 	s_controls.freelook.generic.callback	= Controls_MenuEvent;
 	s_controls.freelook.generic.statusbar	= Controls_StatusBar;
+
+	s_controls.centerview.generic.type      = MTYPE_ACTION;
+	s_controls.centerview.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.centerview.generic.callback  = Controls_ActionEvent;
+	s_controls.centerview.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.centerview.generic.id        = ID_CENTERVIEW;
+
+	s_controls.zoomview.generic.type      = MTYPE_ACTION;
+	s_controls.zoomview.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.zoomview.generic.callback  = Controls_ActionEvent;
+	s_controls.zoomview.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.zoomview.generic.id        = ID_ZOOMVIEW;
+
+	s_controls.useitem.generic.type      = MTYPE_ACTION;
+	s_controls.useitem.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.useitem.generic.callback  = Controls_ActionEvent;
+	s_controls.useitem.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.useitem.generic.id        = ID_USEITEM;
+
+	s_controls.showscores.generic.type      = MTYPE_ACTION;
+	s_controls.showscores.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.showscores.generic.callback  = Controls_ActionEvent;
+	s_controls.showscores.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.showscores.generic.id        = ID_SHOWSCORES;
 
 	s_controls.invertmouse.generic.type      = MTYPE_RADIOBUTTON;
 	s_controls.invertmouse.generic.flags	 = QMF_SMALLFONT;
@@ -1440,6 +1566,54 @@ static void Controls_MenuInit( void )
 	s_controls.sensitivity.maxvalue		     = 30;
 	s_controls.sensitivity.generic.statusbar = Controls_StatusBar;
 
+	s_controls.gesture.generic.type      = MTYPE_ACTION;
+	s_controls.gesture.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.gesture.generic.callback  = Controls_ActionEvent;
+	s_controls.gesture.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.gesture.generic.id        = ID_GESTURE;
+
+	s_controls.chat.generic.type      = MTYPE_ACTION;
+	s_controls.chat.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.chat.generic.callback  = Controls_ActionEvent;
+	s_controls.chat.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.chat.generic.id        = ID_CHAT;
+
+	s_controls.chat2.generic.type      = MTYPE_ACTION;
+	s_controls.chat2.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.chat2.generic.callback  = Controls_ActionEvent;
+	s_controls.chat2.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.chat2.generic.id        = ID_CHAT2;
+
+	s_controls.chat3.generic.type      = MTYPE_ACTION;
+	s_controls.chat3.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.chat3.generic.callback  = Controls_ActionEvent;
+	s_controls.chat3.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.chat3.generic.id        = ID_CHAT3;
+
+	s_controls.chat4.generic.type      = MTYPE_ACTION;
+	s_controls.chat4.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.chat4.generic.callback  = Controls_ActionEvent;
+	s_controls.chat4.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.chat4.generic.id        = ID_CHAT4;
+
+	s_controls.botcommand.generic.type      = MTYPE_ACTION;
+	s_controls.botcommand.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.botcommand.generic.callback  = Controls_ActionEvent;
+	s_controls.botcommand.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.botcommand.generic.id        = ID_BOTCOMMAND;
+
+	s_controls.startrecord.generic.type      = MTYPE_ACTION;
+	s_controls.startrecord.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.startrecord.generic.callback  = Controls_ActionEvent;
+	s_controls.startrecord.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.startrecord.generic.id        = ID_STARTRECORD;
+
+	s_controls.stoprecord.generic.type      = MTYPE_ACTION;
+	s_controls.stoprecord.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.stoprecord.generic.callback  = Controls_ActionEvent;
+	s_controls.stoprecord.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.stoprecord.generic.id        = ID_STOPRECORD;
+
 	s_controls.joyenable.generic.type      = MTYPE_RADIOBUTTON;
 	s_controls.joyenable.generic.flags	   = QMF_SMALLFONT;
 	s_controls.joyenable.generic.x	       = SCREEN_WIDTH/2;
@@ -1458,35 +1632,84 @@ static void Controls_MenuInit( void )
 	s_controls.joythreshold.maxvalue		  = 0.75f;
 	s_controls.joythreshold.generic.statusbar = Controls_StatusBar;
 
+	s_controls.droprune.generic.type      = MTYPE_ACTION;
+	s_controls.droprune.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.droprune.generic.callback  = Controls_ActionEvent;
+	s_controls.droprune.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.droprune.generic.id        = ID_DROPRUNE;
+
+	s_controls.dropflag.generic.type      = MTYPE_ACTION;
+	s_controls.dropflag.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.dropflag.generic.callback  = Controls_ActionEvent;
+	s_controls.dropflag.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.dropflag.generic.id        = ID_DROPFLAG;
+
+	s_controls.dropweapon.generic.type      = MTYPE_ACTION;
+	s_controls.dropweapon.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.dropweapon.generic.callback  = Controls_ActionEvent;
+	s_controls.dropweapon.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.dropweapon.generic.id        = ID_DROPWEAPON;
+
+	s_controls.dropammo.generic.type      = MTYPE_ACTION;
+	s_controls.dropammo.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.dropammo.generic.callback  = Controls_ActionEvent;
+	s_controls.dropammo.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.dropammo.generic.id        = ID_DROPAMMO;
+
+	s_controls.droparmor.generic.type      = MTYPE_ACTION;
+	s_controls.droparmor.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.droparmor.generic.callback  = Controls_ActionEvent;
+	s_controls.droparmor.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.droparmor.generic.id        = ID_DROPARMOR;
+
+	s_controls.radiopanel.generic.type      = MTYPE_ACTION;
+	s_controls.radiopanel.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.radiopanel.generic.callback  = Controls_ActionEvent;
+	s_controls.radiopanel.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.radiopanel.generic.id        = ID_RADIOPANEL;
+
+	s_controls.radioincoming.generic.type      = MTYPE_ACTION;
+	s_controls.radioincoming.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.radioincoming.generic.callback  = Controls_ActionEvent;
+	s_controls.radioincoming.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.radioincoming.generic.id        = ID_RADIOINCOMING;
+
+	s_controls.radiofchere.generic.type      = MTYPE_ACTION;
+	s_controls.radiofchere.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.radiofchere.generic.callback  = Controls_ActionEvent;
+	s_controls.radiofchere.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.radiofchere.generic.id        = ID_RADIOFCHERE;
+
+	s_controls.radiobaseattack.generic.type      = MTYPE_ACTION;
+	s_controls.radiobaseattack.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.radiobaseattack.generic.callback  = Controls_ActionEvent;
+	s_controls.radiobaseattack.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.radiobaseattack.generic.id        = ID_RADIOBASEATTACK;
+
+	s_controls.radioneedarmor.generic.type      = MTYPE_ACTION;
+	s_controls.radioneedarmor.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.radioneedarmor.generic.callback  = Controls_ActionEvent;
+	s_controls.radioneedarmor.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.radioneedarmor.generic.id        = ID_RADIONEEDARMOR;
+
+	s_controls.radioaffirmative.generic.type      = MTYPE_ACTION;
+	s_controls.radioaffirmative.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.radioaffirmative.generic.callback  = Controls_ActionEvent;
+	s_controls.radioaffirmative.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.radioaffirmative.generic.id        = ID_RADIOAFFIRMATIVE;
+
+	s_controls.radionegative.generic.type      = MTYPE_ACTION;
+	s_controls.radionegative.generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_GRAYED|QMF_HIDDEN;
+	s_controls.radionegative.generic.callback  = Controls_ActionEvent;
+	s_controls.radionegative.generic.ownerdraw = Controls_DrawKeyBinding;
+	s_controls.radionegative.generic.id        = ID_RADIONEGATIVE;
+
 	s_controls.notaunt.generic.type       = MTYPE_RADIOBUTTON;
 	s_controls.notaunt.generic.flags      = QMF_SMALLFONT;
 	s_controls.notaunt.generic.x          = SCREEN_WIDTH/2;
 	s_controls.notaunt.generic.name       = "No voice taunts";
 	s_controls.notaunt.generic.id         = ID_NOTAUNT;
 	s_controls.notaunt.generic.callback   = Controls_MenuEvent;
-
-	s_controls.forcevoice.generic.type      = MTYPE_SPINCONTROL;
-	s_controls.forcevoice.generic.flags     = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
-	s_controls.forcevoice.generic.x         = SCREEN_WIDTH/2;
-	s_controls.forcevoice.generic.name      = "Force voice";
-	s_controls.forcevoice.generic.id        = ID_FORCEVOICE;
-	s_controls.forcevoice.generic.callback  = Controls_MenuEvent;
-	s_controls.forcevoice.itemnames         = forcevoice_items;
-
-	s_controls.radiovoice.generic.type      = MTYPE_SPINCONTROL;
-	s_controls.radiovoice.generic.flags     = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
-	s_controls.radiovoice.generic.x         = SCREEN_WIDTH/2;
-	s_controls.radiovoice.generic.name      = "Radio voice";
-	s_controls.radiovoice.generic.id        = ID_RADIOVOICE;
-	s_controls.radiovoice.generic.callback  = Controls_MenuEvent;
-	s_controls.radiovoice.itemnames         = radiovoice_items;
-
-	s_controls.autoradio.generic.type       = MTYPE_RADIOBUTTON;
-	s_controls.autoradio.generic.flags      = QMF_SMALLFONT;
-	s_controls.autoradio.generic.x          = SCREEN_WIDTH/2;
-	s_controls.autoradio.generic.name       = "Auto-radio";
-	s_controls.autoradio.generic.id         = ID_AUTORADIO;
-	s_controls.autoradio.generic.callback   = Controls_MenuEvent;
 
 	s_controls.teamvoiceonly.generic.type       = MTYPE_RADIOBUTTON;
 	s_controls.teamvoiceonly.generic.flags      = QMF_SMALLFONT;
@@ -1495,12 +1718,35 @@ static void Controls_MenuInit( void )
 	s_controls.teamvoiceonly.generic.id         = ID_TEAMVOICEONLY;
 	s_controls.teamvoiceonly.generic.callback   = Controls_MenuEvent;
 
+	s_controls.autoradio.generic.type       = MTYPE_RADIOBUTTON;
+	s_controls.autoradio.generic.flags      = QMF_SMALLFONT;
+	s_controls.autoradio.generic.x          = SCREEN_WIDTH/2;
+	s_controls.autoradio.generic.name       = "Auto-radio";
+	s_controls.autoradio.generic.id         = ID_AUTORADIO;
+	s_controls.autoradio.generic.callback   = Controls_MenuEvent;
+
 	s_controls.novoicechats.generic.type       = MTYPE_RADIOBUTTON;
 	s_controls.novoicechats.generic.flags      = QMF_SMALLFONT;
 	s_controls.novoicechats.generic.x          = SCREEN_WIDTH/2;
 	s_controls.novoicechats.generic.name       = "Disable voice chats";
 	s_controls.novoicechats.generic.id         = ID_NOVOICECHATS;
 	s_controls.novoicechats.generic.callback   = Controls_MenuEvent;
+
+	s_controls.forcevoice.generic.type      = MTYPE_SPINCONTROL;
+	s_controls.forcevoice.generic.name      = "Force voice";
+	s_controls.forcevoice.generic.flags     = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+	s_controls.forcevoice.generic.id        = ID_FORCEVOICE;
+	s_controls.forcevoice.generic.x         = SCREEN_WIDTH/2;
+	s_controls.forcevoice.itemnames         = forcevoice_items;
+	s_controls.forcevoice.generic.callback  = Controls_MenuEvent;
+
+	s_controls.radiovoice.generic.type      = MTYPE_SPINCONTROL;
+	s_controls.radiovoice.generic.name      = "Radio voice";
+	s_controls.radiovoice.generic.flags     = QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+	s_controls.radiovoice.generic.id        = ID_RADIOVOICE;
+	s_controls.radiovoice.generic.x         = SCREEN_WIDTH/2;
+	s_controls.radiovoice.itemnames         = radiovoice_items;
+	s_controls.radiovoice.generic.callback  = Controls_MenuEvent;
 
 	s_controls.name.generic.type	= MTYPE_PTEXT;
 	s_controls.name.generic.flags	= QMF_CENTER_JUSTIFY|QMF_INACTIVE;

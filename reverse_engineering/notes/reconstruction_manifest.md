@@ -10,8 +10,8 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with 0 errors and pass a
 | --- | ---: | ---: | --- | --- | --- |
 | `qagame` | 717,404 B | 717,404 B | 217,747 / 217,747 (100.00%) | 173 / 173 (0 diffs) | 1,957 / 1,957 (100.00%) |
 | `cgame` | 461,312 B | 461,304 B | 137,810 / 137,810 (100.00%) | 132 / 132 (0 diffs) | 1,839 / 1,839 (100.00%) |
-| `ui` | 538,684 B | 528,620 B | 148,776 / 151,648 (98.11%) | 228 / 228 (0 diffs) | 2,444 / 2,447 (99.88%) |
-| **Total** | **1,717,400 B** | **1,707,328 B** | **504,333 / 507,205 (99.43%)** | **533 / 533 (0 diffs)** | **6,240 / 6,243 (99.95%)** |
+| `ui` | 538,684 B | 538,684 B | 151,648 / 151,648 (100.00%) | 228 / 228 (0 diffs) | 2,447 / 2,447 (100.00%) |
+| **Total** | **1,717,400 B** | **1,717,392 B** | **507,205 / 507,205 (100.00%)** | **533 / 533 (0 diffs)** | **6,243 / 6,243 (100.00%)** |
 
 ### QVM Section & Binary Parity
 
@@ -19,7 +19,7 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with 0 errors and pass a
 | --- | --- | --- | --- | --- | --- | --- |
 | `qagame` | 654,604 / 654,604 B (0) | 18,660 / 18,660 B (0) | 44,108 / 44,108 B (0) | 1,619,496 / 1,619,496 B (0) | 1,033 / 1,033 | **100% byte-for-byte (SHA256 exact)** |
 | `cgame` | 411,608 / 411,608 B (0) | 15,304 / 15,312 B (−8 B) | 34,360 / 34,360 B (0) | 6,744,328 / 6,744,388 B (−60 B) | 597 / 597 | 597/597 opcode-exact (595 in order) |
-| `ui` | 455,636 / 465,608 B (−9,972 B) | 24,492 / 24,520 B (−28 B) | 48,460 / 48,524 B (−64 B) | 1,568,780 / 1,572,128 B (−3,348 B) | 1,044 / 1,044 | Structural & behavioral parity |
+| `ui` | 465,608 / 465,608 B (0) | 24,520 / 24,520 B (0) | 48,524 / 48,524 B (0) | 1,572,128 / 1,572,128 B (0) | 1,044 / 1,044 | **100% byte-for-byte (SHA256 exact)** |
 
 ### Module Parity Breakdown
 
@@ -31,9 +31,10 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with 0 errors and pass a
   - 24 C translation units (`cgame.q3asm`) + `cg_syscalls.asm`, matching exact `instructionCount` (**137,810 / 137,810**), exact `codeLength` (**411,608 / 411,608 B**), exact `litLength` (**34,360 / 34,360 B**), and exact compiled `.lit` strings (**1,839 / 1,839**, 0 extra).
   - **597 / 597** functions aligned with **597 / 597** opcode-exact sequences (595 / 597 in retail link order; `CG_FlagTrail` and `CG_Bleed` in `cg_effects.c` are transposed), console `commands[]` 36/36 exact, `cvarTable` 132/132 exact, and `bg_itemlist` 49/49 exact.
   - Remaining section deltas: `−8 B` in `.data` (15,304 / 15,312 B) and `−60 B` in `.bss` (6,744,328 / 6,744,388 B).
-- **`ui.qvm` — Full Structural & Behavioral Parity**:
-  - 53 C translation units (`ui.q3asm`) + `ui_syscalls.asm`; **1,044 / 1,044** functions aligned with full-module UI scrutiny resolved across all retail functions.
-  - Exact `cvarTable` (228/228, 0 diffs), exact `bg_itemlist` (49/49, 0 diffs), exact `playerInfo_t` (1,124 B) and `model_t` (2,108 B) layouts, and **0 missing runtime `.lit` strings** (the remaining 3 of 2,447 `.lit` strings are the unused `{"DM", "Team", "Enemy"}` table).
+- **`ui.qvm` — 100.00% Byte-for-Byte SHA256 Parity**:
+  - Exact SHA256 match (`259fa9a610659b0a3b1c59b0d83100dd234cfe0fa0ae8fb3a891aca3e0c722a7`) against retail ThreewaveQ3A v1.7 across all 55 C translation units (`ui.q3asm`, including `ui_startserver_common.c` and `ui_startserver_custommaps.c`) + `ui_syscalls.asm`.
+  - **1,044 / 1,044 (100.00%)** strict-exact functions, **151,648 / 151,648** instructions, **0 / 465,608** `.code` byte diffs, **0 / 24,520** `.data` byte diffs, **0 / 48,524** `.lit` byte diffs, and **1,572,128 / 1,572,128 B** `.bss`.
+  - Exact `cvarTable` (228/228, 0 diffs), exact `bg_itemlist` (49/49, 0 diffs), exact compiled `.lit` strings (2,447/2,447, 0 missing / 0 extra), and exact `playerInfo_t` (1,124 B), `model_t` (2,108 B), `mainmenu_t` (3,440 B), `ingamemenu_t` (1,468 B), `arenaservers_t` (13,796 B), `recentservers_t` (13,028 B), and `dynamicmenu_t` (11,272 B) layouts.
 
 ## Reconstructed ThreewaveQ3A Modules & Features
 
@@ -55,7 +56,7 @@ All three QVM modules build cleanly via `lcc` + `q3asm` with 0 errors and pass a
 - Server browser & recent servers (`ui_servers2.c`, `ui_recentservers.c`): Threewave gametype filters (CTFS/CCTF/Portal), recent servers tracking.
 - Player model, animations & single-player (`ui_playermodel.c`, `ui_players.c`, `ui_playersettings.c`, `ui_sparena.c`, `ui_splevel.c`, `ui_sppostgame.c`, `ui_addbots.c`, `ui_removebots.c`): split head/body and DM/Team/Enemy model preview + spin/animation controls, skin priority ordering, bot kick/vote menus.
 - UIE Dynamic In-Game & Config menus (`ui_dynamicmenu.c`, `ui_ingame.c`, `ui_ingame_mapvote.c`, `ui_loadconfig.c`): nested dynamic menu engine, dynamic In-Game and Bot Command menus (`ui_teamOrders`), Threewave Portal vote submenu, map callvote browser (`UI_MapCallVote`), enhanced Load/Save Config menu (`UI_ConfigMenu`).
-- UIE v1.0 Start Server Suite (`ui_startserver_q3.h`, `ui_startserver_data.c`, `ui_startserver_script.c`, `ui_startserver_bots.c`, `ui_startserver_botselect.c`, `ui_startserver_items.c`, `ui_startserver_map.c`, `ui_startserver_mapselect.c`, `ui_startserver_server.c`):
+- UIE v1.0 Start Server Suite (`ui_startserver_q3.h`, `ui_startserver_common.c`, `ui_startserver_custommaps.c`, `ui_startserver_data.c`, `ui_startserver_script.c`, `ui_startserver_bots.c`, `ui_startserver_botselect.c`, `ui_startserver_items.c`, `ui_startserver_map.c`, `ui_startserver_mapselect.c`, `ui_startserver_server.c`):
   - Full 4-tab Start Server UI (Maps, Bots, Items, Server), standalone In-Game Disable Items menu (`UI_DisableItemsMenu`), grid/list/multi-select Map Select and Bot Select menus, custom mapdata/usermaps/NoBots parser, per-gametype cvar serialization, and UIE v1.0 server script generator/loader.
 
 ## QVM Verification & Analysis Artifacts

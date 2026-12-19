@@ -122,13 +122,13 @@ void UI_SPPostgameMenu_KickDupe_f( void ) {
 			continue;
 		}
 
-		Q_strncpyz( name, Info_ValueForKey( info, "n" ), sizeof( name ) );
+		Q_strncpyz( name, Info_ValueForKey( info, "n" ), MAX_NAME_LENGTH );
 		for ( j = i + 1; j < maxclients; j++ ) {
 			trap_GetConfigString( CS_PLAYERS + j, info2, MAX_INFO_STRING );
 			if ( !atoi( Info_ValueForKey( info2, "skill" ) ) ) {
 				continue;
 			}
-			if ( Q_stricmpn( name, Info_ValueForKey( info2, "n" ), sizeof( name ) ) ) {
+			if ( Q_stricmpn( name, Info_ValueForKey( info2, "n" ), MAX_NAME_LENGTH ) ) {
 				continue;
 			}
 

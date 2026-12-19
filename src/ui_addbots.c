@@ -288,7 +288,8 @@ static void UI_AddBotsMenu_Draw( void ) {
 	Menu_Draw( &addBotsMenuInfo.menu );
 
 	if ( addBotsMenuInfo.boticon[0] ) {
-		shader = trap_R_RegisterShaderNoMip( va( "menu/art/skill%i", addBotsMenuInfo.skill.curvalue + 1 ) );
+		int skill = addBotsMenuInfo.skill.curvalue + 1;
+		shader = trap_R_RegisterShaderNoMip( va( "menu/art/skill%i", skill ) );
 		if ( !shader ) {
 			return;
 		}

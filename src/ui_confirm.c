@@ -48,9 +48,6 @@ typedef struct {
 	const char *	question;
 	void			(*draw)( void );
 	void			(*action)( qboolean result );
-	
-	int style;
-	const char **lines;
 } confirmMenu_t;
 
 
@@ -120,7 +117,7 @@ ConfirmMenu_Draw
 */
 static void ConfirmMenu_Draw( void ) {
 	UI_DrawNamedPic( 142, 118, 359, 256, ART_CONFIRM_FRAME );
-	UI_DrawProportionalString( 320, 204, s_confirm.question, s_confirm.style, color_red );
+	UI_DrawProportionalString( 320, 204, s_confirm.question, UI_CENTER|UI_INVERSE, color_red );
 	UI_DrawProportionalString( s_confirm.slashX, 265, "/", UI_LEFT|UI_INVERSE, color_red );
 
 	Menu_Draw( &s_confirm.menu );
@@ -143,10 +140,10 @@ void ConfirmMenu_Cache( void ) {
 
 /*
 =================
-UI_ConfirmMenu_Stlye
+UI_ConfirmMenu
 =================
 */
-void UI_ConfirmMenu_Style( const char *question, int style, void (*draw)( void ), void (*action)( qboolean result ) ) {
+void UI_ConfirmMenu( const char *question, void (*draw)( void ), void (*action)( qboolean result ) ) {
 	uiClientState_t	cstate;
 	int	n1, n2, n3;
 	int	l1, l2, l3;
@@ -167,7 +164,6 @@ void UI_ConfirmMenu_Style( const char *question, int style, void (*draw)( void )
 	s_confirm.question = question;
 	s_confirm.draw = draw;
 	s_confirm.action = action;
-	s_confirm.style = style;
 
 	s_confirm.menu.draw       = ConfirmMenu_Draw;
 	s_confirm.menu.key        = ConfirmMenu_Key;
@@ -207,13 +203,4 @@ void UI_ConfirmMenu_Style( const char *question, int style, void (*draw)( void )
 	UI_PushMenu( &s_confirm.menu );
 
 	Menu_SetCursorToItem( &s_confirm.menu, &s_confirm.no );
-}
-
-/*
-=================
-UI_ConfirmMenu
-=================
-*/
-void UI_ConfirmMenu( const char *question, void (*draw)( void ), void (*action)( qboolean result ) ) {
-	UI_ConfirmMenu_Style(question, UI_CENTER|UI_INVERSE, draw, action);
 }

@@ -115,24 +115,24 @@ typedef struct {
 	menubitmap_s		framel;
 	menubitmap_s		framer;
 
-	menutext_s			tab_hud;
-	menutext_s			tab_render;
-	menutext_s			tab_objects;
-	menutext_s			tab_misc;
-	menutext_s			tab_config;
-
 	menulist_s			crosshair;
 	menuradiobutton_s	identifytarget;
 	menulist_s			drawteamoverlay;
 	menuradiobutton_s	drawfps;
 	menuradiobutton_s	drawtimer;
 	menuradiobutton_s	lagometer;
-	menuradiobutton_s	ammowarning;
 	menuradiobutton_s	drawgun;
+	menuradiobutton_s	ammowarning;
 	menuradiobutton_s	statusbar;
 	menuradiobutton_s	oldflagstatus;
 	menuradiobutton_s	teamnumbers;
 	menuradiobutton_s	damagefeedback;
+
+	menutext_s			tab_hud;
+	menutext_s			tab_render;
+	menutext_s			tab_objects;
+	menutext_s			tab_misc;
+	menutext_s			tab_config;
 
 	menubitmap_s		back;
 	qhandle_t			crosshairShader[NUM_CROSSHAIRS];
@@ -145,20 +145,20 @@ typedef struct {
 	menubitmap_s		framel;
 	menubitmap_s		framer;
 
+	menuradiobutton_s	highqualitysky;
+	menuradiobutton_s	synceveryframe;
+	menuradiobutton_s	blood;
+	menulist_s			shadows;
+	menulist_s			overbright;
+	menufield_s			fov;
+	menufield_s			zoomfov;
+	menuradiobutton_s	coloredliquids;
+
 	menutext_s			tab_hud;
 	menutext_s			tab_render;
 	menutext_s			tab_objects;
 	menutext_s			tab_misc;
 	menutext_s			tab_config;
-
-	menulist_s			shadows;
-	menuradiobutton_s	highqualitysky;
-	menulist_s			overbright;
-	menuradiobutton_s	blood;
-	menufield_s			fov;
-	menufield_s			zoomfov;
-	menuradiobutton_s	synceveryframe;
-	menuradiobutton_s	coloredliquids;
 
 	menubitmap_s		back;
 } prefs_render_t;
@@ -170,20 +170,15 @@ typedef struct {
 	menubitmap_s		framel;
 	menubitmap_s		framer;
 
-	menutext_s			tab_hud;
-	menutext_s			tab_render;
-	menutext_s			tab_objects;
-	menutext_s			tab_misc;
-	menutext_s			tab_config;
-
 	menuradiobutton_s	simpleitems;
-	menuradiobutton_s	wallmarks;
 	menuradiobutton_s	brass;
+	menuradiobutton_s	wallmarks;
 	menuradiobutton_s	dynamiclights;
-	menuradiobutton_s	itemlights;
-	menuradiobutton_s	gibs;
 	menuradiobutton_s	forcemodel;
+	menuradiobutton_s	gibs;
 	menuradiobutton_s	deferplayers;
+	menutext_s			enemymodel;
+	menutext_s			enemyheadmodel;
 	menuradiobutton_s	teamrails;
 	menuradiobutton_s	teamgrapples;
 	menuradiobutton_s	teamrockets;
@@ -191,10 +186,17 @@ typedef struct {
 	menuradiobutton_s	teamlightning;
 	menuradiobutton_s	teamplasma;
 	menulist_s			flagtrails;
-	menulist_s			railtrail;
-	menuradiobutton_s	noprojectiletrail;
-	menuradiobutton_s	promodeskins;
 	menulist_s			grapplemodel;
+	menuradiobutton_s	noprojectiletrail;
+	menulist_s			railtrail;
+	menuradiobutton_s	promodeskins;
+	menuradiobutton_s	itemlights;
+
+	menutext_s			tab_hud;
+	menutext_s			tab_render;
+	menutext_s			tab_objects;
+	menutext_s			tab_misc;
+	menutext_s			tab_config;
 
 	menubitmap_s		back;
 } prefs_objects_t;
@@ -206,25 +208,25 @@ typedef struct {
 	menubitmap_s		framel;
 	menubitmap_s		framer;
 
-	menutext_s			tab_hud;
-	menutext_s			tab_render;
-	menutext_s			tab_objects;
-	menutext_s			tab_misc;
-	menutext_s			tab_config;
-
-	menufield_s			teamChatHeight;
-	menufield_s			teamChatTime;
-	menuradiobutton_s	smoothclients;
 	menuradiobutton_s	allowdownload;
 	menuradiobutton_s	autoclosebotmenu;
-	menuradiobutton_s	dynamicmenu;
 	menuradiobutton_s	predictitems;
 	menuradiobutton_s	predictgrapple;
+	menuradiobutton_s	smoothclients;
+	menuradiobutton_s	dynamicmenu;
+	menufield_s			teamChatHeight;
+	menufield_s			teamChatTime;
 	menuradiobutton_s	drawteamhealth;
 	menuradiobutton_s	truelightning;
 	menuradiobutton_s	selectempty;
 	menuradiobutton_s	autoscreenshot;
 	menuradiobutton_s	autorecord;
+
+	menutext_s			tab_hud;
+	menutext_s			tab_render;
+	menutext_s			tab_objects;
+	menutext_s			tab_misc;
+	menutext_s			tab_config;
 
 	menubitmap_s		back;
 } prefs_misc_t;
@@ -254,6 +256,18 @@ static prefs_objects_t	s_objects;
 static prefs_misc_t		s_misc;
 static prefs_config_t	s_config;
 
+static const char *overbright_names[] = {
+	"0",
+	"1",
+	"2",
+	"3",
+	"4",
+	"5",
+	"6",
+	"7",
+	0
+};
+
 static const char *teamoverlay_names[] = {
 	"off",
 	"upper right",
@@ -267,18 +281,6 @@ static const char *shadow_names[] = {
 	"disc",
 	"stencil",
 	"simple stencil",
-	0
-};
-
-static const char *overbright_names[] = {
-	"0",
-	"1",
-	"2",
-	"3",
-	"4",
-	"5",
-	"6",
-	"7",
 	0
 };
 
@@ -303,11 +305,526 @@ static const char *grapplemodel_names[] = {
 	0
 };
 
-static void UI_Preferences_HudMenu( void );
 static void UI_Preferences_RenderMenu( void );
 static void UI_Preferences_ObjectsMenu( void );
 static void UI_Preferences_MiscMenu( void );
 static void UI_Preferences_ConfigMenu( void );
+
+
+/*
+=================
+SetMenuItems
+=================
+*/
+static void Hud_SetMenuItems( void ) {
+	s_hud.crosshair.curvalue       = (int)trap_Cvar_VariableValue( "cg_drawCrosshair" ) % NUM_CROSSHAIRS;
+	s_hud.identifytarget.curvalue  = trap_Cvar_VariableValue( "cg_drawCrosshairNames" ) != 0;
+	s_hud.drawteamoverlay.curvalue = Com_Clamp( 0, 3, trap_Cvar_VariableValue( "cg_drawTeamOverlay" ) );
+	s_hud.drawfps.curvalue         = trap_Cvar_VariableValue( "cg_drawFPS" ) != 0;
+	s_hud.drawtimer.curvalue       = trap_Cvar_VariableValue( "cg_drawTimer" ) != 0;
+	s_hud.lagometer.curvalue       = trap_Cvar_VariableValue( "cg_lagometer" ) != 0;
+	s_hud.drawgun.curvalue         = trap_Cvar_VariableValue( "cg_drawgun" ) != 0;
+	s_hud.ammowarning.curvalue     = trap_Cvar_VariableValue( "cg_drawAmmoWarning" ) != 0;
+	s_hud.statusbar.curvalue       = trap_Cvar_VariableValue( "cg_threewaveStatusBar" ) != 0;
+	s_hud.oldflagstatus.curvalue   = trap_Cvar_VariableValue( "cg_oldFlagStatus" ) != 0;
+	s_hud.teamnumbers.curvalue     = trap_Cvar_VariableValue( "cg_teamNumbers" ) != 0;
+	s_hud.damagefeedback.curvalue  = trap_Cvar_VariableValue( "cg_damageFeedback" ) != 0;
+}
+
+static void Render_SetMenuItems( void ) {
+	s_render.highqualitysky.curvalue = trap_Cvar_VariableValue( "r_fastsky" ) == 0;
+	s_render.synceveryframe.curvalue = trap_Cvar_VariableValue( "r_finish" ) != 0;
+	s_render.blood.curvalue          = trap_Cvar_VariableValue( "com_blood" ) != 0;
+	s_render.shadows.curvalue        = Com_Clamp( 0, 3, trap_Cvar_VariableValue( "cg_shadows" ) );
+	s_render.overbright.curvalue     = Com_Clamp( 0, 7, trap_Cvar_VariableValue( "r_mapOverBrightBits" ) );
+	trap_Cvar_VariableStringBuffer( "cg_fov", s_render.fov.field.buffer, 4 );
+	trap_Cvar_VariableStringBuffer( "cg_zoomfov", s_render.zoomfov.field.buffer, 4 );
+	s_render.coloredliquids.curvalue = trap_Cvar_VariableValue( "cg_coloredliquids" ) != 0;
+}
+
+static void Objects_SetMenuItems( void ) {
+	s_objects.simpleitems.curvalue       = trap_Cvar_VariableValue( "cg_simpleItems" ) != 0;
+	s_objects.brass.curvalue             = trap_Cvar_VariableValue( "cg_brassTime" ) != 0;
+	s_objects.wallmarks.curvalue         = trap_Cvar_VariableValue( "cg_marks" ) != 0;
+	s_objects.dynamiclights.curvalue     = trap_Cvar_VariableValue( "r_dynamiclight" ) != 0;
+	s_objects.forcemodel.curvalue        = trap_Cvar_VariableValue( "cg_forcemodel" ) != 0;
+	s_objects.gibs.curvalue              = trap_Cvar_VariableValue( "cg_gibs" ) != 0;
+	s_objects.deferplayers.curvalue      = trap_Cvar_VariableValue( "cg_deferPlayers" ) != 0;
+	s_objects.teamrails.curvalue         = trap_Cvar_VariableValue( "cg_teamrails" ) != 0;
+	s_objects.teamgrapples.curvalue      = trap_Cvar_VariableValue( "cg_teamgrapples" ) != 0;
+	s_objects.flagtrails.curvalue        = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_flagtrails" ) );
+	s_objects.grapplemodel.curvalue      = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_grapplemodel" ) );
+	s_objects.noprojectiletrail.curvalue = trap_Cvar_VariableValue( "cg_noProjectileTrail" ) != 0;
+	s_objects.railtrail.curvalue         = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_railTrailType" ) );
+	s_objects.promodeskins.curvalue      = trap_Cvar_VariableValue( "cg_usepromodeskins" ) != 0;
+	s_objects.itemlights.curvalue        = trap_Cvar_VariableValue( "cg_itemlights" ) != 0;
+	s_objects.teamrockets.curvalue       = trap_Cvar_VariableValue( "cg_teamrockets" ) != 0;
+	s_objects.teamgrenades.curvalue      = trap_Cvar_VariableValue( "cg_teamgrenades" ) != 0;
+	s_objects.teamlightning.curvalue     = trap_Cvar_VariableValue( "cg_teamlightning" ) != 0;
+	s_objects.teamplasma.curvalue        = trap_Cvar_VariableValue( "cg_teamplasma" ) != 0;
+}
+
+static void Misc_SetMenuItems( void ) {
+	s_misc.allowdownload.curvalue    = trap_Cvar_VariableValue( "cl_allowDownload" ) != 0;
+	s_misc.autoclosebotmenu.curvalue = trap_Cvar_VariableValue( "uie_autoclosebotmenu" ) != 0;
+	s_misc.predictitems.curvalue     = trap_Cvar_VariableValue( "cg_predictItems" ) != 0;
+	s_misc.predictgrapple.curvalue   = trap_Cvar_VariableValue( "cg_predictGrapple" ) != 0;
+	s_misc.smoothclients.curvalue    = trap_Cvar_VariableValue( "cg_smoothClients" ) != 0;
+	s_misc.dynamicmenu.curvalue      = trap_Cvar_VariableValue( "uie_ingame_dynamicmenu" ) != 0;
+	trap_Cvar_VariableStringBuffer( "cg_teamChatTime", s_misc.teamChatTime.field.buffer, 6 );
+	trap_Cvar_VariableStringBuffer( "cg_teamChatHeight", s_misc.teamChatHeight.field.buffer, 3 );
+	s_misc.drawteamhealth.curvalue   = trap_Cvar_VariableValue( "cg_drawTeamHealth" ) != 0;
+	s_misc.truelightning.curvalue    = trap_Cvar_VariableValue( "cg_truelightning" ) != 0;
+	s_misc.selectempty.curvalue      = trap_Cvar_VariableValue( "cg_selectempty" ) != 0;
+	s_misc.autoscreenshot.curvalue   = trap_Cvar_VariableValue( "cg_autoScreenshot" ) != 0;
+	s_misc.autorecord.curvalue       = trap_Cvar_VariableValue( "cg_autoRecord" ) != 0;
+}
+
+
+/*
+=================
+Preferences_TextFieldEvent
+=================
+*/
+static void Preferences_TextFieldEvent( void *ptr, int notification ) {
+	if ( notification != QM_LOSTFOCUS ) {
+		return;
+	}
+
+	switch ( ((menucommon_s *)ptr)->id ) {
+	case ID_TEAMCHATTIME:
+		if ( atoi( s_misc.teamChatTime.field.buffer ) <= 0 ) {
+			Q_strncpyz( s_misc.teamChatTime.field.buffer, "5000", 5 );
+		}
+		trap_Cvar_Set( "cg_teamChatTime", s_misc.teamChatTime.field.buffer );
+		break;
+
+	case ID_TEAMCHATHEIGHT:
+		if ( atoi( s_misc.teamChatTime.field.buffer ) <= 2 ) {
+			Q_strncpyz( s_misc.teamChatTime.field.buffer, "2", 2 );
+		}
+		trap_Cvar_Set( "cg_teamChatHeight", s_misc.teamChatHeight.field.buffer );
+		break;
+
+	case ID_FOV:
+		if ( atoi( s_render.fov.field.buffer ) <= 0 ) {
+			Q_strncpyz( s_render.fov.field.buffer, "90", 3 );
+		}
+		trap_Cvar_Set( "cg_fov", s_render.fov.field.buffer );
+		break;
+
+	case ID_ZOOMFOV:
+		if ( atoi( s_render.zoomfov.field.buffer ) <= 0 ) {
+			Q_strncpyz( s_render.zoomfov.field.buffer, "22", 3 );
+		}
+		trap_Cvar_Set( "cg_zoomfov", s_render.zoomfov.field.buffer );
+		break;
+
+	case ID_ENEMYMODEL:
+	case ID_ENEMYHEADMODEL:
+		break;
+	}
+}
+
+
+/*
+=================
+Hud_Event
+=================
+*/
+static void Hud_Event( void *ptr, int notification ) {
+	if ( notification != QM_ACTIVATED ) {
+		return;
+	}
+
+	switch ( ((menucommon_s *)ptr)->id ) {
+	case ID_TAB_HUD:
+		break;
+	case ID_TAB_RENDER:
+		UI_PopMenu();
+		UI_Preferences_RenderMenu();
+		break;
+	case ID_TAB_OBJECTS:
+		UI_PopMenu();
+		UI_Preferences_ObjectsMenu();
+		break;
+	case ID_TAB_MISC:
+		UI_PopMenu();
+		UI_Preferences_MiscMenu();
+		break;
+	case ID_TAB_CONFIG:
+		UI_PopMenu();
+		UI_Preferences_ConfigMenu();
+		break;
+
+	case ID_CROSSHAIR:
+		s_hud.crosshair.curvalue++;
+		if ( s_hud.crosshair.curvalue == NUM_CROSSHAIRS ) {
+			s_hud.crosshair.curvalue = 0;
+		}
+		trap_Cvar_SetValue( "cg_drawCrosshair", s_hud.crosshair.curvalue );
+		break;
+	case ID_IDENTIFYTARGET:
+		trap_Cvar_SetValue( "cg_drawCrosshairNames", s_hud.identifytarget.curvalue );
+		break;
+	case ID_DRAWTEAMOVERLAY:
+		trap_Cvar_SetValue( "cg_drawTeamOverlay", s_hud.drawteamoverlay.curvalue );
+		break;
+	case ID_DRAWFPS:
+		trap_Cvar_SetValue( "cg_drawFPS", s_hud.drawfps.curvalue );
+		break;
+	case ID_DRAWTIMER:
+		trap_Cvar_SetValue( "cg_drawTimer", s_hud.drawtimer.curvalue );
+		break;
+	case ID_AMMOWARNING:
+		trap_Cvar_SetValue( "cg_drawAmmoWarning", s_hud.ammowarning.curvalue );
+		break;
+	case ID_LAGOMETER:
+		trap_Cvar_SetValue( "cg_lagometer", s_hud.lagometer.curvalue );
+		break;
+	case ID_DRAWGUN:
+		trap_Cvar_SetValue( "cg_drawgun", s_hud.drawgun.curvalue );
+		break;
+	case ID_BACK:
+		UI_PopMenu();
+		break;
+	case ID_STATUSBAR:
+		trap_Cvar_SetValue( "cg_threewaveStatusBar", s_hud.statusbar.curvalue );
+		break;
+	case ID_OLDFLAGSTATUS:
+		trap_Cvar_SetValue( "cg_oldFlagStatus", s_hud.oldflagstatus.curvalue );
+		break;
+	case ID_TEAMNUMBERS:
+		trap_Cvar_SetValue( "cg_teamNumbers", s_hud.teamnumbers.curvalue );
+		break;
+	case ID_DAMAGEFEEDBACK:
+		trap_Cvar_SetValue( "cg_damageFeedback", s_hud.damagefeedback.curvalue );
+		break;
+	}
+}
+
+
+/*
+=================
+Render_Event
+=================
+*/
+static void Render_Event( void *ptr, int notification ) {
+	if ( notification != QM_ACTIVATED ) {
+		return;
+	}
+
+	switch ( ((menucommon_s *)ptr)->id ) {
+	case ID_TAB_HUD:
+		UI_PopMenu();
+		UI_PreferencesMenu();
+		break;
+	case ID_TAB_RENDER:
+		break;
+	case ID_TAB_OBJECTS:
+		UI_PopMenu();
+		UI_Preferences_ObjectsMenu();
+		break;
+	case ID_TAB_CONFIG:
+		UI_PopMenu();
+		UI_Preferences_ConfigMenu();
+		break;
+	case ID_TAB_MISC:
+		UI_PopMenu();
+		UI_Preferences_MiscMenu();
+		break;
+
+	case ID_HIGHQUALITYSKY:
+		trap_Cvar_SetValue( "r_fastsky", !s_render.highqualitysky.curvalue );
+		break;
+	case ID_SYNCEVERYFRAME:
+		trap_Cvar_SetValue( "r_finish", s_render.synceveryframe.curvalue );
+		break;
+	case ID_BLOOD:
+		trap_Cvar_SetValue( "com_blood", s_render.blood.curvalue );
+		break;
+	case ID_SHADOWS:
+		trap_Cvar_SetValue( "cg_shadows", s_render.shadows.curvalue );
+		break;
+	case ID_OVERBRIGHT:
+		trap_Cvar_SetValue( "r_mapOverBrightBits", s_render.overbright.curvalue );
+		break;
+	case ID_BACK:
+		UI_PopMenu();
+		break;
+	case ID_COLOREDLIQUIDS:
+		trap_Cvar_SetValue( "cg_coloredliquids", s_render.coloredliquids.curvalue );
+		break;
+	}
+}
+
+
+/*
+=================
+Objects_Event
+=================
+*/
+static void Objects_Event( void *ptr, int notification ) {
+	if ( notification != QM_ACTIVATED ) {
+		return;
+	}
+
+	switch ( ((menucommon_s *)ptr)->id ) {
+	case ID_TAB_HUD:
+		UI_PopMenu();
+		UI_PreferencesMenu();
+		break;
+	case ID_TAB_RENDER:
+		UI_PopMenu();
+		UI_Preferences_RenderMenu();
+		break;
+	case ID_TAB_OBJECTS:
+		break;
+	case ID_TAB_CONFIG:
+		UI_PopMenu();
+		UI_Preferences_ConfigMenu();
+		break;
+	case ID_TAB_MISC:
+		UI_PopMenu();
+		UI_Preferences_MiscMenu();
+		break;
+
+	case ID_SIMPLEITEMS:
+		trap_Cvar_SetValue( "cg_simpleItems", s_objects.simpleitems.curvalue );
+		break;
+	case ID_EJECTINGBRASS:
+		if ( s_objects.brass.curvalue )
+			trap_Cvar_Reset( "cg_brassTime" );
+		else
+			trap_Cvar_SetValue( "cg_brassTime", 0 );
+		break;
+	case ID_WALLMARKS:
+		trap_Cvar_SetValue( "cg_marks", s_objects.wallmarks.curvalue );
+		break;
+	case ID_DYNAMICLIGHTS:
+		trap_Cvar_SetValue( "r_dynamiclight", s_objects.dynamiclights.curvalue );
+		break;
+	case ID_FORCEMODEL:
+		trap_Cvar_SetValue( "cg_forcemodel", s_objects.forcemodel.curvalue );
+		break;
+	case ID_GIBS:
+		trap_Cvar_SetValue( "cg_gibs", s_objects.gibs.curvalue );
+		break;
+	case ID_DEFERPLAYERS:
+		trap_Cvar_SetValue( "cg_deferPlayers", s_objects.deferplayers.curvalue );
+		break;
+	case ID_BACK:
+		UI_PopMenu();
+		break;
+	case ID_TEAMRAILS:
+		trap_Cvar_SetValue( "cg_teamrails", s_objects.teamrails.curvalue );
+		break;
+	case ID_FLAGTRAILS:
+		trap_Cvar_SetValue( "cg_flagtrails", s_objects.flagtrails.curvalue );
+		break;
+	case ID_TEAMGRAPPLES:
+		trap_Cvar_SetValue( "cg_teamgrapples", s_objects.teamgrapples.curvalue );
+		break;
+	case ID_PROMODESKINS:
+		trap_Cvar_SetValue( "cg_usepromodeskins", s_objects.promodeskins.curvalue );
+		break;
+	case ID_RAILTRAILTYPE:
+		trap_Cvar_SetValue( "cg_railTrailType", s_objects.railtrail.curvalue );
+		break;
+	case ID_NOPROJECTILETRAIL:
+		trap_Cvar_SetValue( "cg_noProjectileTrail", s_objects.noprojectiletrail.curvalue );
+		break;
+	case ID_GRAPPLEMODEL:
+		trap_Cvar_SetValue( "cg_grapplemodel", s_objects.grapplemodel.curvalue );
+		break;
+	case ID_ITEMLIGHTS:
+		trap_Cvar_SetValue( "cg_itemlights", s_objects.itemlights.curvalue );
+		break;
+	case ID_TEAMROCKETS:
+		trap_Cvar_SetValue( "cg_teamrockets", s_objects.teamrockets.curvalue );
+		break;
+	case ID_TEAMGRENADES:
+		trap_Cvar_SetValue( "cg_teamgrenades", s_objects.teamgrenades.curvalue );
+		break;
+	case ID_TEAMLIGHTNING:
+		trap_Cvar_SetValue( "cg_teamlightning", s_objects.teamlightning.curvalue );
+		break;
+	case ID_TEAMPLASMA:
+		trap_Cvar_SetValue( "cg_teamplasma", s_objects.teamplasma.curvalue );
+		break;
+	}
+}
+
+
+/*
+=================
+Misc_Event
+=================
+*/
+static void Misc_Event( void *ptr, int notification ) {
+	if ( notification != QM_ACTIVATED ) {
+		return;
+	}
+
+	switch ( ((menucommon_s *)ptr)->id ) {
+	case ID_TAB_HUD:
+		UI_PopMenu();
+		UI_PreferencesMenu();
+		break;
+	case ID_TAB_RENDER:
+		UI_PopMenu();
+		UI_Preferences_RenderMenu();
+		break;
+	case ID_TAB_OBJECTS:
+		UI_PopMenu();
+		UI_Preferences_ObjectsMenu();
+		break;
+	case ID_TAB_MISC:
+		break;
+	case ID_TAB_CONFIG:
+		UI_PopMenu();
+		UI_Preferences_ConfigMenu();
+		break;
+
+	case ID_ALLOWDOWNLOAD:
+		trap_Cvar_SetValue( "cl_allowDownload", s_misc.allowdownload.curvalue );
+		break;
+	case ID_AUTOCLOSEBOTMENU:
+		trap_Cvar_SetValue( "uie_autoclosebotmenu", s_misc.autoclosebotmenu.curvalue );
+		break;
+	case ID_PREDICTITEMS:
+		trap_Cvar_SetValue( "cg_predictItems", s_misc.predictitems.curvalue );
+		break;
+	case ID_PREDICTGRAPPLE:
+		trap_Cvar_SetValue( "cg_predictGrapple", s_misc.predictgrapple.curvalue );
+		break;
+	case ID_SMOOTHCLIENTS:
+		trap_Cvar_SetValue( "cg_smoothClients", s_misc.smoothclients.curvalue );
+		break;
+	case ID_DYNAMICMENU:
+		trap_Cvar_SetValue( "uie_ingame_dynamicmenu", s_misc.dynamicmenu.curvalue );
+		break;
+	case ID_BACK:
+		UI_PopMenu();
+		break;
+	case ID_DRAWTEAMHEALTH:
+		trap_Cvar_SetValue( "cg_drawTeamHealth", s_misc.drawteamhealth.curvalue );
+		break;
+	case ID_TRUELIGHTNING:
+		trap_Cvar_SetValue( "cg_truelightning", s_misc.truelightning.curvalue );
+		break;
+	case ID_SELECTEMPTY:
+		trap_Cvar_SetValue( "cg_selectempty", s_misc.selectempty.curvalue );
+		break;
+	case ID_AUTOSCREENSHOT:
+		trap_Cvar_SetValue( "cg_autoScreenshot", s_misc.autoscreenshot.curvalue );
+		break;
+	case ID_AUTORECORD:
+		trap_Cvar_SetValue( "cg_autoRecord", s_misc.autorecord.curvalue );
+		break;
+	}
+}
+
+
+/*
+=================
+EnemyModel_Draw
+=================
+*/
+static void EnemyModel_Draw( void *self ) {
+	menutext_s	*s;
+	float		*color;
+	int			x, y;
+	int			style;
+	qboolean	focus;
+	char		buf[64];
+
+	s = (menutext_s *)self;
+	x = s->generic.x;
+	y =	s->generic.y;
+
+	style = UI_SMALLFONT;
+	focus = (s->generic.parent->cursor == s->generic.menuPosition);
+
+	if ( s->generic.flags & QMF_GRAYED )
+		color = text_color_disabled;
+	else if ( focus )
+	{
+		color = text_color_highlight;
+		style |= UI_PULSE;
+	}
+	else if ( s->generic.flags & QMF_BLINK )
+	{
+		color = text_color_highlight;
+		style |= UI_BLINK;
+	}
+	else
+		color = text_color_normal;
+
+	if ( focus )
+	{
+		UI_FillRect( s->generic.left, s->generic.top, s->generic.right-s->generic.left+1, s->generic.bottom-s->generic.top+1, listbar_color );
+	}
+
+	UI_DrawString( x - SMALLCHAR_WIDTH, y, s->generic.name, style|UI_RIGHT, color );
+	if ( s->generic.id == ID_ENEMYMODEL ) {
+		trap_Cvar_VariableStringBuffer( "cg_enemymodel", buf, MAX_QPATH );
+		UI_DrawString( x + SMALLCHAR_WIDTH, y, buf, style, color );
+	}
+	if ( s->generic.id == ID_ENEMYHEADMODEL ) {
+		trap_Cvar_VariableStringBuffer( "cg_enemyheadmodel", buf, MAX_QPATH );
+		UI_DrawString( x + SMALLCHAR_WIDTH, y, buf, style, color );
+	}
+}
+
+
+/*
+=================
+Crosshair_Draw
+=================
+*/
+static void Crosshair_Draw( void *self ) {
+	menulist_s	*s;
+	float		*color;
+	int			x, y;
+	int			style;
+	qboolean	focus;
+
+	s = (menulist_s *)self;
+	x = s->generic.x;
+	y =	s->generic.y;
+
+	style = UI_SMALLFONT;
+	focus = (s->generic.parent->cursor == s->generic.menuPosition);
+
+	if ( s->generic.flags & QMF_GRAYED )
+		color = text_color_disabled;
+	else if ( focus )
+	{
+		color = text_color_highlight;
+		style |= UI_PULSE;
+	}
+	else if ( s->generic.flags & QMF_BLINK )
+	{
+		color = text_color_highlight;
+		style |= UI_BLINK;
+	}
+	else
+		color = text_color_normal;
+
+	if ( focus )
+	{
+		// draw cursor
+		UI_FillRect( s->generic.left, s->generic.top, s->generic.right-s->generic.left+1, s->generic.bottom-s->generic.top+1, listbar_color ); 
+		UI_DrawChar( x, y, 13, UI_CENTER|UI_BLINK|UI_SMALLFONT, color);
+	}
+
+	UI_DrawString( x - SMALLCHAR_WIDTH, y, s->generic.name, style|UI_RIGHT, color );
+	if( !s->curvalue ) {
+		return;
+	}
+	UI_DrawHandlePic( x + SMALLCHAR_WIDTH, y - 4, 24, 24, s_hud.crosshairShader[s->curvalue] );
+}
 
 
 /*
@@ -374,305 +891,91 @@ static void Preferences_StatusBar( void *ptr ) {
 
 /*
 =================
-Preferences_TextFieldEvent
+Hud_MenuInit
 =================
 */
-static void Preferences_TextFieldEvent( void *ptr, int notification ) {
-	if ( notification != QM_LOSTFOCUS ) {
-		return;
-	}
-
-	switch ( ((menucommon_s *)ptr)->id ) {
-	case ID_TEAMCHATTIME:
-		if ( atoi( s_misc.teamChatTime.field.buffer ) <= 0 ) {
-			Q_strncpyz( s_misc.teamChatTime.field.buffer, "5000", 5 );
-		}
-		trap_Cvar_Set( "cg_teamChatTime", s_misc.teamChatTime.field.buffer );
-		break;
-
-	case ID_TEAMCHATHEIGHT:
-		if ( atoi( s_misc.teamChatTime.field.buffer ) <= 2 ) {
-			Q_strncpyz( s_misc.teamChatTime.field.buffer, "2", 2 );
-		}
-		trap_Cvar_Set( "cg_teamChatHeight", s_misc.teamChatHeight.field.buffer );
-		break;
-
-	case ID_FOV:
-		if ( atoi( s_render.fov.field.buffer ) <= 0 ) {
-			Q_strncpyz( s_render.fov.field.buffer, "90", 3 );
-		}
-		trap_Cvar_Set( "cg_fov", s_render.fov.field.buffer );
-		break;
-
-	case ID_ZOOMFOV:
-		if ( atoi( s_render.zoomfov.field.buffer ) <= 0 ) {
-			Q_strncpyz( s_render.zoomfov.field.buffer, "22", 3 );
-		}
-		trap_Cvar_Set( "cg_zoomfov", s_render.zoomfov.field.buffer );
-		break;
-
-	case ID_ENEMYMODEL:
-	case ID_ENEMYHEADMODEL:
-		break;
-	}
-}
-
-
-/*
-=================
-Crosshair_Draw
-=================
-*/
-static void Crosshair_Draw( void *self ) {
-	menulist_s	*s;
-	float		*color;
-	int			x, y;
-	int			style;
-	qboolean	focus;
-
-	s = (menulist_s *)self;
-	x = s->generic.x;
-	y =	s->generic.y;
-
-	style = UI_SMALLFONT;
-	focus = (s->generic.parent->cursor == s->generic.menuPosition);
-
-	if ( s->generic.flags & QMF_GRAYED )
-		color = text_color_disabled;
-	else if ( focus )
-	{
-		color = text_color_highlight;
-		style |= UI_PULSE;
-	}
-	else if ( s->generic.flags & QMF_BLINK )
-	{
-		color = text_color_highlight;
-		style |= UI_BLINK;
-	}
-	else
-		color = text_color_normal;
-
-	if ( focus )
-	{
-		// draw cursor
-		UI_FillRect( s->generic.left, s->generic.top, s->generic.right-s->generic.left+1, s->generic.bottom-s->generic.top+1, listbar_color ); 
-		UI_DrawChar( x, y, 13, UI_CENTER|UI_BLINK|UI_SMALLFONT, color);
-	}
-
-	UI_DrawString( x - SMALLCHAR_WIDTH, y, s->generic.name, style|UI_RIGHT, color );
-	if( !s->curvalue ) {
-		return;
-	}
-	UI_DrawHandlePic( x + SMALLCHAR_WIDTH, y - 4, 24, 24, s_hud.crosshairShader[s->curvalue] );
-}
-
-
-/*
-=================
-Preferences_InitCommonTabs
-=================
-*/
-static void Preferences_InitCommon(
-	menuframework_s *menu,
-	menutext_s *banner,
-	menubitmap_s *framel,
-	menubitmap_s *framer,
-	menutext_s *tab_hud,
-	menutext_s *tab_render,
-	menutext_s *tab_objects,
-	menutext_s *tab_misc,
-	menutext_s *tab_config,
-	menubitmap_s *back,
-	void (*callback)(void *ptr, int event)
-) {
-	menu->wrapAround = qtrue;
-	menu->fullscreen = qtrue;
-
-	banner->generic.type  = MTYPE_BTEXT;
-	banner->generic.flags = QMF_CENTER_JUSTIFY;
-	banner->generic.x     = 320;
-	banner->generic.y     = 16;
-	banner->string        = "GAME OPTIONS";
-	banner->color         = color_white;
-	banner->style         = UI_CENTER;
-
-	framel->generic.type  = MTYPE_BITMAP;
-	framel->generic.name  = ART_FRAMEL;
-	framel->generic.flags = QMF_INACTIVE;
-	framel->generic.x     = 0;
-	framel->generic.y     = 78;
-	framel->width         = 256;
-	framel->height        = 329;
-
-	framer->generic.type  = MTYPE_BITMAP;
-	framer->generic.name  = ART_FRAMER;
-	framer->generic.flags = QMF_INACTIVE;
-	framer->generic.x     = 376;
-	framer->generic.y     = 76;
-	framer->width         = 256;
-	framer->height        = 334;
-
-	tab_hud->generic.type     = MTYPE_PTEXT;
-	tab_hud->generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
-	tab_hud->generic.id       = ID_TAB_HUD;
-	tab_hud->generic.callback = callback;
-	tab_hud->generic.x        = 190;
-	tab_hud->generic.y        = 186;
-	tab_hud->string           = "HUD";
-	tab_hud->style            = UI_RIGHT;
-	tab_hud->color            = color_red;
-
-	tab_render->generic.type     = MTYPE_PTEXT;
-	tab_render->generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
-	tab_render->generic.id       = ID_TAB_RENDER;
-	tab_render->generic.callback = callback;
-	tab_render->generic.x        = 190;
-	tab_render->generic.y        = 213;
-	tab_render->string           = "RENDER";
-	tab_render->style            = UI_RIGHT;
-	tab_render->color            = color_red;
-
-	tab_objects->generic.type     = MTYPE_PTEXT;
-	tab_objects->generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
-	tab_objects->generic.id       = ID_TAB_OBJECTS;
-	tab_objects->generic.callback = callback;
-	tab_objects->generic.x        = 190;
-	tab_objects->generic.y        = 240;
-	tab_objects->string           = "OBJECTS";
-	tab_objects->style            = UI_RIGHT;
-	tab_objects->color            = color_red;
-
-	tab_misc->generic.type     = MTYPE_PTEXT;
-	tab_misc->generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
-	tab_misc->generic.id       = ID_TAB_MISC;
-	tab_misc->generic.callback = callback;
-	tab_misc->generic.x        = 190;
-	tab_misc->generic.y        = 267;
-	tab_misc->string           = "MISC";
-	tab_misc->style            = UI_RIGHT;
-	tab_misc->color            = color_red;
-
-	tab_config->generic.type     = MTYPE_PTEXT;
-	tab_config->generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
-	tab_config->generic.id       = ID_TAB_CONFIG;
-	tab_config->generic.callback = callback;
-	tab_config->generic.x        = 190;
-	tab_config->generic.y        = 294;
-	tab_config->string           = "CONFIG";
-	tab_config->style            = UI_RIGHT;
-	tab_config->color            = color_red;
-
-	back->generic.type     = MTYPE_BITMAP;
-	back->generic.name     = ART_BACK0;
-	back->generic.flags    = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
-	back->generic.callback = callback;
-	back->generic.id       = ID_BACK;
-	back->generic.x        = 0;
-	back->generic.y        = 480-64;
-	back->width            = 128;
-	back->height           = 64;
-	back->focuspic         = ART_BACK1;
-}
-
-
-/*
-=================
-HUD TAB
-=================
-*/
-static void Hud_SetMenuItems( void ) {
-	s_hud.crosshair.curvalue       = (int)trap_Cvar_VariableValue( "cg_drawCrosshair" ) % NUM_CROSSHAIRS;
-	s_hud.identifytarget.curvalue  = trap_Cvar_VariableValue( "cg_drawCrosshairNames" ) != 0;
-	s_hud.drawteamoverlay.curvalue = Com_Clamp( 0, 3, trap_Cvar_VariableValue( "cg_drawTeamOverlay" ) );
-	s_hud.drawfps.curvalue         = trap_Cvar_VariableValue( "cg_drawFPS" ) != 0;
-	s_hud.drawtimer.curvalue       = trap_Cvar_VariableValue( "cg_drawTimer" ) != 0;
-	s_hud.lagometer.curvalue       = trap_Cvar_VariableValue( "cg_lagometer" ) != 0;
-	s_hud.drawgun.curvalue         = trap_Cvar_VariableValue( "cg_drawgun" ) != 0;
-	s_hud.ammowarning.curvalue     = trap_Cvar_VariableValue( "cg_drawAmmoWarning" ) != 0;
-	s_hud.statusbar.curvalue       = trap_Cvar_VariableValue( "cg_threewaveStatusBar" ) != 0;
-	s_hud.oldflagstatus.curvalue   = trap_Cvar_VariableValue( "cg_oldFlagStatus" ) != 0;
-	s_hud.teamnumbers.curvalue     = trap_Cvar_VariableValue( "cg_teamNumbers" ) != 0;
-	s_hud.damagefeedback.curvalue  = trap_Cvar_VariableValue( "cg_damageFeedback" ) != 0;
-}
-
-static void Hud_Event( void *ptr, int notification ) {
-	if ( notification != QM_ACTIVATED ) {
-		return;
-	}
-
-	switch ( ((menucommon_s *)ptr)->id ) {
-	case ID_TAB_RENDER:
-		UI_PopMenu();
-		UI_Preferences_RenderMenu();
-		break;
-	case ID_TAB_OBJECTS:
-		UI_PopMenu();
-		UI_Preferences_ObjectsMenu();
-		break;
-	case ID_TAB_MISC:
-		UI_PopMenu();
-		UI_Preferences_MiscMenu();
-		break;
-	case ID_TAB_CONFIG:
-		UI_PopMenu();
-		UI_Preferences_ConfigMenu();
-		break;
-
-	case ID_CROSSHAIR:
-		s_hud.crosshair.curvalue++;
-		if ( s_hud.crosshair.curvalue == NUM_CROSSHAIRS ) {
-			s_hud.crosshair.curvalue = 0;
-		}
-		trap_Cvar_SetValue( "cg_drawCrosshair", s_hud.crosshair.curvalue );
-		break;
-	case ID_IDENTIFYTARGET:
-		trap_Cvar_SetValue( "cg_drawCrosshairNames", s_hud.identifytarget.curvalue );
-		break;
-	case ID_DRAWTEAMOVERLAY:
-		trap_Cvar_SetValue( "cg_drawTeamOverlay", s_hud.drawteamoverlay.curvalue );
-		break;
-	case ID_DRAWFPS:
-		trap_Cvar_SetValue( "cg_drawFPS", s_hud.drawfps.curvalue );
-		break;
-	case ID_DRAWTIMER:
-		trap_Cvar_SetValue( "cg_drawTimer", s_hud.drawtimer.curvalue );
-		break;
-	case ID_AMMOWARNING:
-		trap_Cvar_SetValue( "cg_drawAmmoWarning", s_hud.ammowarning.curvalue );
-		break;
-	case ID_LAGOMETER:
-		trap_Cvar_SetValue( "cg_lagometer", s_hud.lagometer.curvalue );
-		break;
-	case ID_DRAWGUN:
-		trap_Cvar_SetValue( "cg_drawgun", s_hud.drawgun.curvalue );
-		break;
-	case ID_STATUSBAR:
-		trap_Cvar_SetValue( "cg_threewaveStatusBar", s_hud.statusbar.curvalue );
-		break;
-	case ID_OLDFLAGSTATUS:
-		trap_Cvar_SetValue( "cg_oldFlagStatus", s_hud.oldflagstatus.curvalue );
-		break;
-	case ID_TEAMNUMBERS:
-		trap_Cvar_SetValue( "cg_teamNumbers", s_hud.teamnumbers.curvalue );
-		break;
-	case ID_DAMAGEFEEDBACK:
-		trap_Cvar_SetValue( "cg_damageFeedback", s_hud.damagefeedback.curvalue );
-		break;
-	case ID_BACK:
-		UI_PopMenu();
-		break;
-	}
-}
-
 static void Hud_MenuInit( void ) {
 	int y;
 
 	memset( &s_hud, 0, sizeof( s_hud ) );
 	Preferences_Cache();
 
-	Preferences_InitCommon( &s_hud.menu, &s_hud.banner, &s_hud.framel, &s_hud.framer,
-		&s_hud.tab_hud, &s_hud.tab_render, &s_hud.tab_objects, &s_hud.tab_misc, &s_hud.tab_config,
-		&s_hud.back, Hud_Event );
+	s_hud.menu.wrapAround = qtrue;
+	s_hud.menu.fullscreen = qtrue;
+
+	s_hud.banner.generic.type  = MTYPE_BTEXT;
+	s_hud.banner.generic.flags = QMF_CENTER_JUSTIFY;
+	s_hud.banner.generic.x     = 320;
+	s_hud.banner.generic.y     = 16;
+	s_hud.banner.string        = "GAME OPTIONS";
+	s_hud.banner.color         = color_white;
+	s_hud.banner.style         = UI_CENTER;
+
+	s_hud.framel.generic.type  = MTYPE_BITMAP;
+	s_hud.framel.generic.name  = ART_FRAMEL;
+	s_hud.framel.generic.flags = QMF_INACTIVE;
+	s_hud.framel.generic.x     = 0;
+	s_hud.framel.generic.y     = 78;
+	s_hud.framel.width         = 256;
+	s_hud.framel.height        = 329;
+
+	s_hud.framer.generic.type  = MTYPE_BITMAP;
+	s_hud.framer.generic.name  = ART_FRAMER;
+	s_hud.framer.generic.flags = QMF_INACTIVE;
+	s_hud.framer.generic.x     = 376;
+	s_hud.framer.generic.y     = 76;
+	s_hud.framer.width         = 256;
+	s_hud.framer.height        = 334;
+
+	s_hud.tab_hud.generic.type     = MTYPE_PTEXT;
+	s_hud.tab_hud.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_hud.tab_hud.generic.id       = ID_TAB_HUD;
+	s_hud.tab_hud.generic.callback = Hud_Event;
+	s_hud.tab_hud.generic.x        = 190;
+	s_hud.tab_hud.generic.y        = 186;
+	s_hud.tab_hud.string           = "HUD";
+	s_hud.tab_hud.style            = UI_RIGHT;
+	s_hud.tab_hud.color            = color_red;
+
+	s_hud.tab_render.generic.type     = MTYPE_PTEXT;
+	s_hud.tab_render.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_hud.tab_render.generic.id       = ID_TAB_RENDER;
+	s_hud.tab_render.generic.callback = Hud_Event;
+	s_hud.tab_render.generic.x        = 190;
+	s_hud.tab_render.generic.y        = 213;
+	s_hud.tab_render.string           = "RENDER";
+	s_hud.tab_render.style            = UI_RIGHT;
+	s_hud.tab_render.color            = color_red;
+
+	s_hud.tab_objects.generic.type     = MTYPE_PTEXT;
+	s_hud.tab_objects.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_hud.tab_objects.generic.id       = ID_TAB_OBJECTS;
+	s_hud.tab_objects.generic.callback = Hud_Event;
+	s_hud.tab_objects.generic.x        = 190;
+	s_hud.tab_objects.generic.y        = 240;
+	s_hud.tab_objects.string           = "OBJECTS";
+	s_hud.tab_objects.style            = UI_RIGHT;
+	s_hud.tab_objects.color            = color_red;
+
+	s_hud.tab_misc.generic.type     = MTYPE_PTEXT;
+	s_hud.tab_misc.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_hud.tab_misc.generic.id       = ID_TAB_MISC;
+	s_hud.tab_misc.generic.callback = Hud_Event;
+	s_hud.tab_misc.generic.x        = 190;
+	s_hud.tab_misc.generic.y        = 267;
+	s_hud.tab_misc.string           = "MISC";
+	s_hud.tab_misc.style            = UI_RIGHT;
+	s_hud.tab_misc.color            = color_red;
+
+	s_hud.tab_config.generic.type     = MTYPE_PTEXT;
+	s_hud.tab_config.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_hud.tab_config.generic.id       = ID_TAB_CONFIG;
+	s_hud.tab_config.generic.callback = Hud_Event;
+	s_hud.tab_config.generic.x        = 190;
+	s_hud.tab_config.generic.y        = 294;
+	s_hud.tab_config.string           = "CONFIG";
+	s_hud.tab_config.style            = UI_RIGHT;
+	s_hud.tab_config.color            = color_red;
 
 	y = 144;
 	s_hud.crosshair.generic.type      = MTYPE_TEXT;
@@ -789,6 +1092,17 @@ static void Hud_MenuInit( void ) {
 	s_hud.damagefeedback.generic.x        = PREFERENCES_X_POS;
 	s_hud.damagefeedback.generic.y        = y;
 
+	s_hud.back.generic.type     = MTYPE_BITMAP;
+	s_hud.back.generic.name     = ART_BACK0;
+	s_hud.back.generic.flags    = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_hud.back.generic.callback = Hud_Event;
+	s_hud.back.generic.id       = ID_BACK;
+	s_hud.back.generic.x        = 0;
+	s_hud.back.generic.y        = 480-64;
+	s_hud.back.width            = 128;
+	s_hud.back.height           = 64;
+	s_hud.back.focuspic         = ART_BACK1;
+
 	Menu_AddItem( &s_hud.menu, &s_hud.banner );
 	Menu_AddItem( &s_hud.menu, &s_hud.framel );
 	Menu_AddItem( &s_hud.menu, &s_hud.framer );
@@ -819,76 +1133,91 @@ static void Hud_MenuInit( void ) {
 
 /*
 =================
-RENDER TAB
+Render_MenuInit
 =================
 */
-static void Render_SetMenuItems( void ) {
-	s_render.highqualitysky.curvalue = trap_Cvar_VariableValue( "r_fastsky" ) == 0;
-	s_render.synceveryframe.curvalue = trap_Cvar_VariableValue( "r_finish" ) != 0;
-	s_render.blood.curvalue          = trap_Cvar_VariableValue( "com_blood" ) != 0;
-	s_render.shadows.curvalue        = Com_Clamp( 0, 3, trap_Cvar_VariableValue( "cg_shadows" ) );
-	s_render.overbright.curvalue     = Com_Clamp( 0, 7, trap_Cvar_VariableValue( "r_mapOverBrightBits" ) );
-	trap_Cvar_VariableStringBuffer( "cg_fov", s_render.fov.field.buffer, 4 );
-	trap_Cvar_VariableStringBuffer( "cg_zoomfov", s_render.zoomfov.field.buffer, 4 );
-	s_render.coloredliquids.curvalue = trap_Cvar_VariableValue( "cg_coloredliquids" ) != 0;
-}
-
-static void Render_Event( void *ptr, int notification ) {
-	if ( notification != QM_ACTIVATED ) {
-		return;
-	}
-
-	switch ( ((menucommon_s *)ptr)->id ) {
-	case ID_TAB_HUD:
-		UI_PopMenu();
-		UI_Preferences_HudMenu();
-		break;
-	case ID_TAB_OBJECTS:
-		UI_PopMenu();
-		UI_Preferences_ObjectsMenu();
-		break;
-	case ID_TAB_MISC:
-		UI_PopMenu();
-		UI_Preferences_MiscMenu();
-		break;
-	case ID_TAB_CONFIG:
-		UI_PopMenu();
-		UI_Preferences_ConfigMenu();
-		break;
-
-	case ID_HIGHQUALITYSKY:
-		trap_Cvar_SetValue( "r_fastsky", !s_render.highqualitysky.curvalue );
-		break;
-	case ID_SYNCEVERYFRAME:
-		trap_Cvar_SetValue( "r_finish", s_render.synceveryframe.curvalue );
-		break;
-	case ID_BLOOD:
-		trap_Cvar_SetValue( "com_blood", s_render.blood.curvalue );
-		break;
-	case ID_SHADOWS:
-		trap_Cvar_SetValue( "cg_shadows", s_render.shadows.curvalue );
-		break;
-	case ID_OVERBRIGHT:
-		trap_Cvar_SetValue( "r_mapOverBrightBits", s_render.overbright.curvalue );
-		break;
-	case ID_COLOREDLIQUIDS:
-		trap_Cvar_SetValue( "cg_coloredliquids", s_render.coloredliquids.curvalue );
-		break;
-	case ID_BACK:
-		UI_PopMenu();
-		break;
-	}
-}
-
 static void Render_MenuInit( void ) {
 	int y;
 
 	memset( &s_render, 0, sizeof( s_render ) );
-	Preferences_Cache();
+	Render_Cache();
 
-	Preferences_InitCommon( &s_render.menu, &s_render.banner, &s_render.framel, &s_render.framer,
-		&s_render.tab_hud, &s_render.tab_render, &s_render.tab_objects, &s_render.tab_misc, &s_render.tab_config,
-		&s_render.back, Render_Event );
+	s_render.menu.wrapAround = qtrue;
+	s_render.menu.fullscreen = qtrue;
+
+	s_render.banner.generic.type  = MTYPE_BTEXT;
+	s_render.banner.generic.flags = QMF_CENTER_JUSTIFY;
+	s_render.banner.generic.x     = 320;
+	s_render.banner.generic.y     = 16;
+	s_render.banner.string        = "GAME OPTIONS";
+	s_render.banner.color         = color_white;
+	s_render.banner.style         = UI_CENTER;
+
+	s_render.framel.generic.type  = MTYPE_BITMAP;
+	s_render.framel.generic.name  = ART_FRAMEL;
+	s_render.framel.generic.flags = QMF_INACTIVE;
+	s_render.framel.generic.x     = 0;
+	s_render.framel.generic.y     = 78;
+	s_render.framel.width         = 256;
+	s_render.framel.height        = 329;
+
+	s_render.framer.generic.type  = MTYPE_BITMAP;
+	s_render.framer.generic.name  = ART_FRAMER;
+	s_render.framer.generic.flags = QMF_INACTIVE;
+	s_render.framer.generic.x     = 376;
+	s_render.framer.generic.y     = 76;
+	s_render.framer.width         = 256;
+	s_render.framer.height        = 334;
+
+	s_render.tab_hud.generic.type     = MTYPE_PTEXT;
+	s_render.tab_hud.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_render.tab_hud.generic.id       = ID_TAB_HUD;
+	s_render.tab_hud.generic.callback = Render_Event;
+	s_render.tab_hud.generic.x        = 190;
+	s_render.tab_hud.generic.y        = 186;
+	s_render.tab_hud.string           = "HUD";
+	s_render.tab_hud.style            = UI_RIGHT;
+	s_render.tab_hud.color            = color_red;
+
+	s_render.tab_render.generic.type     = MTYPE_PTEXT;
+	s_render.tab_render.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_render.tab_render.generic.id       = ID_TAB_RENDER;
+	s_render.tab_render.generic.callback = Render_Event;
+	s_render.tab_render.generic.x        = 190;
+	s_render.tab_render.generic.y        = 213;
+	s_render.tab_render.string           = "RENDER";
+	s_render.tab_render.style            = UI_RIGHT;
+	s_render.tab_render.color            = color_red;
+
+	s_render.tab_objects.generic.type     = MTYPE_PTEXT;
+	s_render.tab_objects.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_render.tab_objects.generic.id       = ID_TAB_OBJECTS;
+	s_render.tab_objects.generic.callback = Render_Event;
+	s_render.tab_objects.generic.x        = 190;
+	s_render.tab_objects.generic.y        = 240;
+	s_render.tab_objects.string           = "OBJECTS";
+	s_render.tab_objects.style            = UI_RIGHT;
+	s_render.tab_objects.color            = color_red;
+
+	s_render.tab_misc.generic.type     = MTYPE_PTEXT;
+	s_render.tab_misc.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_render.tab_misc.generic.id       = ID_TAB_MISC;
+	s_render.tab_misc.generic.callback = Render_Event;
+	s_render.tab_misc.generic.x        = 190;
+	s_render.tab_misc.generic.y        = 267;
+	s_render.tab_misc.string           = "MISC";
+	s_render.tab_misc.style            = UI_RIGHT;
+	s_render.tab_misc.color            = color_red;
+
+	s_render.tab_config.generic.type     = MTYPE_PTEXT;
+	s_render.tab_config.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_render.tab_config.generic.id       = ID_TAB_CONFIG;
+	s_render.tab_config.generic.callback = Render_Event;
+	s_render.tab_config.generic.x        = 190;
+	s_render.tab_config.generic.y        = 294;
+	s_render.tab_config.string           = "CONFIG";
+	s_render.tab_config.style            = UI_RIGHT;
+	s_render.tab_config.color            = color_red;
 
 	y = 176;
 	s_render.shadows.generic.type     = MTYPE_SPINCONTROL;
@@ -972,6 +1301,17 @@ static void Render_MenuInit( void ) {
 	s_render.coloredliquids.generic.x        = PREFERENCES_X_POS;
 	s_render.coloredliquids.generic.y        = y;
 
+	s_render.back.generic.type     = MTYPE_BITMAP;
+	s_render.back.generic.name     = ART_BACK0;
+	s_render.back.generic.flags    = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_render.back.generic.callback = Render_Event;
+	s_render.back.generic.id       = ID_BACK;
+	s_render.back.generic.x        = 0;
+	s_render.back.generic.y        = 480-64;
+	s_render.back.width            = 128;
+	s_render.back.height           = 64;
+	s_render.back.focuspic         = ART_BACK1;
+
 	Menu_AddItem( &s_render.menu, &s_render.banner );
 	Menu_AddItem( &s_render.menu, &s_render.framel );
 	Menu_AddItem( &s_render.menu, &s_render.framer );
@@ -998,129 +1338,91 @@ static void Render_MenuInit( void ) {
 
 /*
 =================
-OBJECTS TAB
+Objects_MenuInit
 =================
 */
-static void Objects_SetMenuItems( void ) {
-	s_objects.simpleitems.curvalue       = trap_Cvar_VariableValue( "cg_simpleItems" ) != 0;
-	s_objects.brass.curvalue             = trap_Cvar_VariableValue( "cg_brassTime" ) != 0;
-	s_objects.wallmarks.curvalue         = trap_Cvar_VariableValue( "cg_marks" ) != 0;
-	s_objects.dynamiclights.curvalue     = trap_Cvar_VariableValue( "r_dynamiclight" ) != 0;
-	s_objects.forcemodel.curvalue        = trap_Cvar_VariableValue( "cg_forcemodel" ) != 0;
-	s_objects.gibs.curvalue              = trap_Cvar_VariableValue( "cg_gibs" ) != 0;
-	s_objects.deferplayers.curvalue      = trap_Cvar_VariableValue( "cg_deferPlayers" ) != 0;
-	s_objects.teamrails.curvalue         = trap_Cvar_VariableValue( "cg_teamrails" ) != 0;
-	s_objects.teamgrapples.curvalue      = trap_Cvar_VariableValue( "cg_teamgrapples" ) != 0;
-	s_objects.flagtrails.curvalue        = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_flagtrails" ) );
-	s_objects.grapplemodel.curvalue      = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_grapplemodel" ) );
-	s_objects.noprojectiletrail.curvalue = trap_Cvar_VariableValue( "cg_noProjectileTrail" ) != 0;
-	s_objects.railtrail.curvalue         = Com_Clamp( 0, 2, trap_Cvar_VariableValue( "cg_railTrailType" ) );
-	s_objects.promodeskins.curvalue      = trap_Cvar_VariableValue( "cg_usepromodeskins" ) != 0;
-	s_objects.itemlights.curvalue        = trap_Cvar_VariableValue( "cg_itemlights" ) != 0;
-	s_objects.teamrockets.curvalue       = trap_Cvar_VariableValue( "cg_teamrockets" ) != 0;
-	s_objects.teamgrenades.curvalue      = trap_Cvar_VariableValue( "cg_teamgrenades" ) != 0;
-	s_objects.teamlightning.curvalue     = trap_Cvar_VariableValue( "cg_teamlightning" ) != 0;
-	s_objects.teamplasma.curvalue        = trap_Cvar_VariableValue( "cg_teamplasma" ) != 0;
-}
-
-static void Objects_Event( void *ptr, int notification ) {
-	if ( notification != QM_ACTIVATED ) {
-		return;
-	}
-
-	switch ( ((menucommon_s *)ptr)->id ) {
-	case ID_TAB_HUD:
-		UI_PopMenu();
-		UI_Preferences_HudMenu();
-		break;
-	case ID_TAB_RENDER:
-		UI_PopMenu();
-		UI_Preferences_RenderMenu();
-		break;
-	case ID_TAB_MISC:
-		UI_PopMenu();
-		UI_Preferences_MiscMenu();
-		break;
-	case ID_TAB_CONFIG:
-		UI_PopMenu();
-		UI_Preferences_ConfigMenu();
-		break;
-
-	case ID_SIMPLEITEMS:
-		trap_Cvar_SetValue( "cg_simpleItems", s_objects.simpleitems.curvalue );
-		break;
-	case ID_EJECTINGBRASS:
-		if ( s_objects.brass.curvalue )
-			trap_Cvar_Reset( "cg_brassTime" );
-		else
-			trap_Cvar_SetValue( "cg_brassTime", 0 );
-		break;
-	case ID_WALLMARKS:
-		trap_Cvar_SetValue( "cg_marks", s_objects.wallmarks.curvalue );
-		break;
-	case ID_DYNAMICLIGHTS:
-		trap_Cvar_SetValue( "r_dynamiclight", s_objects.dynamiclights.curvalue );
-		break;
-	case ID_FORCEMODEL:
-		trap_Cvar_SetValue( "cg_forcemodel", s_objects.forcemodel.curvalue );
-		break;
-	case ID_GIBS:
-		trap_Cvar_SetValue( "cg_gibs", s_objects.gibs.curvalue );
-		break;
-	case ID_DEFERPLAYERS:
-		trap_Cvar_SetValue( "cg_deferPlayers", s_objects.deferplayers.curvalue );
-		break;
-	case ID_TEAMRAILS:
-		trap_Cvar_SetValue( "cg_teamrails", s_objects.teamrails.curvalue );
-		break;
-	case ID_FLAGTRAILS:
-		trap_Cvar_SetValue( "cg_flagtrails", s_objects.flagtrails.curvalue );
-		break;
-	case ID_TEAMGRAPPLES:
-		trap_Cvar_SetValue( "cg_teamgrapples", s_objects.teamgrapples.curvalue );
-		break;
-	case ID_PROMODESKINS:
-		trap_Cvar_SetValue( "cg_usepromodeskins", s_objects.promodeskins.curvalue );
-		break;
-	case ID_RAILTRAILTYPE:
-		trap_Cvar_SetValue( "cg_railTrailType", s_objects.railtrail.curvalue );
-		break;
-	case ID_NOPROJECTILETRAIL:
-		trap_Cvar_SetValue( "cg_noProjectileTrail", s_objects.noprojectiletrail.curvalue );
-		break;
-	case ID_GRAPPLEMODEL:
-		trap_Cvar_SetValue( "cg_grapplemodel", s_objects.grapplemodel.curvalue );
-		break;
-	case ID_ITEMLIGHTS:
-		trap_Cvar_SetValue( "cg_itemlights", s_objects.itemlights.curvalue );
-		break;
-	case ID_TEAMROCKETS:
-		trap_Cvar_SetValue( "cg_teamrockets", s_objects.teamrockets.curvalue );
-		break;
-	case ID_TEAMGRENADES:
-		trap_Cvar_SetValue( "cg_teamgrenades", s_objects.teamgrenades.curvalue );
-		break;
-	case ID_TEAMLIGHTNING:
-		trap_Cvar_SetValue( "cg_teamlightning", s_objects.teamlightning.curvalue );
-		break;
-	case ID_TEAMPLASMA:
-		trap_Cvar_SetValue( "cg_teamplasma", s_objects.teamplasma.curvalue );
-		break;
-	case ID_BACK:
-		UI_PopMenu();
-		break;
-	}
-}
-
 static void Objects_MenuInit( void ) {
 	int y;
 
 	memset( &s_objects, 0, sizeof( s_objects ) );
-	Preferences_Cache();
+	Objects_Cache();
 
-	Preferences_InitCommon( &s_objects.menu, &s_objects.banner, &s_objects.framel, &s_objects.framer,
-		&s_objects.tab_hud, &s_objects.tab_render, &s_objects.tab_objects, &s_objects.tab_misc, &s_objects.tab_config,
-		&s_objects.back, Objects_Event );
+	s_objects.menu.wrapAround = qtrue;
+	s_objects.menu.fullscreen = qtrue;
+
+	s_objects.banner.generic.type  = MTYPE_BTEXT;
+	s_objects.banner.generic.flags = QMF_CENTER_JUSTIFY;
+	s_objects.banner.generic.x     = 320;
+	s_objects.banner.generic.y     = 16;
+	s_objects.banner.string        = "GAME OPTIONS";
+	s_objects.banner.color         = color_white;
+	s_objects.banner.style         = UI_CENTER;
+
+	s_objects.framel.generic.type  = MTYPE_BITMAP;
+	s_objects.framel.generic.name  = ART_FRAMEL;
+	s_objects.framel.generic.flags = QMF_INACTIVE;
+	s_objects.framel.generic.x     = 0;
+	s_objects.framel.generic.y     = 78;
+	s_objects.framel.width         = 256;
+	s_objects.framel.height        = 329;
+
+	s_objects.framer.generic.type  = MTYPE_BITMAP;
+	s_objects.framer.generic.name  = ART_FRAMER;
+	s_objects.framer.generic.flags = QMF_INACTIVE;
+	s_objects.framer.generic.x     = 376;
+	s_objects.framer.generic.y     = 76;
+	s_objects.framer.width         = 256;
+	s_objects.framer.height        = 334;
+
+	s_objects.tab_hud.generic.type     = MTYPE_PTEXT;
+	s_objects.tab_hud.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_objects.tab_hud.generic.id       = ID_TAB_HUD;
+	s_objects.tab_hud.generic.callback = Objects_Event;
+	s_objects.tab_hud.generic.x        = 190;
+	s_objects.tab_hud.generic.y        = 186;
+	s_objects.tab_hud.string           = "HUD";
+	s_objects.tab_hud.style            = UI_RIGHT;
+	s_objects.tab_hud.color            = color_red;
+
+	s_objects.tab_render.generic.type     = MTYPE_PTEXT;
+	s_objects.tab_render.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_objects.tab_render.generic.id       = ID_TAB_RENDER;
+	s_objects.tab_render.generic.callback = Objects_Event;
+	s_objects.tab_render.generic.x        = 190;
+	s_objects.tab_render.generic.y        = 213;
+	s_objects.tab_render.string           = "RENDER";
+	s_objects.tab_render.style            = UI_RIGHT;
+	s_objects.tab_render.color            = color_red;
+
+	s_objects.tab_objects.generic.type     = MTYPE_PTEXT;
+	s_objects.tab_objects.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_objects.tab_objects.generic.id       = ID_TAB_OBJECTS;
+	s_objects.tab_objects.generic.callback = Objects_Event;
+	s_objects.tab_objects.generic.x        = 190;
+	s_objects.tab_objects.generic.y        = 240;
+	s_objects.tab_objects.string           = "OBJECTS";
+	s_objects.tab_objects.style            = UI_RIGHT;
+	s_objects.tab_objects.color            = color_red;
+
+	s_objects.tab_misc.generic.type     = MTYPE_PTEXT;
+	s_objects.tab_misc.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_objects.tab_misc.generic.id       = ID_TAB_MISC;
+	s_objects.tab_misc.generic.callback = Objects_Event;
+	s_objects.tab_misc.generic.x        = 190;
+	s_objects.tab_misc.generic.y        = 267;
+	s_objects.tab_misc.string           = "MISC";
+	s_objects.tab_misc.style            = UI_RIGHT;
+	s_objects.tab_misc.color            = color_red;
+
+	s_objects.tab_config.generic.type     = MTYPE_PTEXT;
+	s_objects.tab_config.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_objects.tab_config.generic.id       = ID_TAB_CONFIG;
+	s_objects.tab_config.generic.callback = Objects_Event;
+	s_objects.tab_config.generic.x        = 190;
+	s_objects.tab_config.generic.y        = 294;
+	s_objects.tab_config.string           = "CONFIG";
+	s_objects.tab_config.style            = UI_RIGHT;
+	s_objects.tab_config.color            = color_red;
 
 	y = 96;
 	s_objects.simpleitems.generic.type      = MTYPE_RADIOBUTTON;
@@ -1297,6 +1599,17 @@ static void Objects_MenuInit( void ) {
 	s_objects.grapplemodel.generic.y        = y;
 	s_objects.grapplemodel.itemnames        = grapplemodel_names;
 
+	s_objects.back.generic.type     = MTYPE_BITMAP;
+	s_objects.back.generic.name     = ART_BACK0;
+	s_objects.back.generic.flags    = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_objects.back.generic.callback = Objects_Event;
+	s_objects.back.generic.id       = ID_BACK;
+	s_objects.back.generic.x        = 0;
+	s_objects.back.generic.y        = 480-64;
+	s_objects.back.width            = 128;
+	s_objects.back.height           = 64;
+	s_objects.back.focuspic         = ART_BACK1;
+
 	Menu_AddItem( &s_objects.menu, &s_objects.banner );
 	Menu_AddItem( &s_objects.menu, &s_objects.framel );
 	Menu_AddItem( &s_objects.menu, &s_objects.framer );
@@ -1334,96 +1647,91 @@ static void Objects_MenuInit( void ) {
 
 /*
 =================
-MISC TAB
+Misc_MenuInit
 =================
 */
-static void Misc_SetMenuItems( void ) {
-	s_misc.allowdownload.curvalue    = trap_Cvar_VariableValue( "cl_allowDownload" ) != 0;
-	s_misc.autoclosebotmenu.curvalue = trap_Cvar_VariableValue( "uie_autoclosebotmenu" ) != 0;
-	s_misc.predictitems.curvalue     = trap_Cvar_VariableValue( "cg_predictItems" ) != 0;
-	s_misc.predictgrapple.curvalue   = trap_Cvar_VariableValue( "cg_predictGrapple" ) != 0;
-	s_misc.smoothclients.curvalue    = trap_Cvar_VariableValue( "cg_smoothClients" ) != 0;
-	s_misc.dynamicmenu.curvalue      = trap_Cvar_VariableValue( "uie_ingame_dynamicmenu" ) != 0;
-	trap_Cvar_VariableStringBuffer( "cg_teamChatTime", s_misc.teamChatTime.field.buffer, 6 );
-	trap_Cvar_VariableStringBuffer( "cg_teamChatHeight", s_misc.teamChatHeight.field.buffer, 3 );
-	s_misc.drawteamhealth.curvalue   = trap_Cvar_VariableValue( "cg_drawTeamHealth" ) != 0;
-	s_misc.truelightning.curvalue    = trap_Cvar_VariableValue( "cg_truelightning" ) != 0;
-	s_misc.selectempty.curvalue      = trap_Cvar_VariableValue( "cg_selectempty" ) != 0;
-	s_misc.autoscreenshot.curvalue   = trap_Cvar_VariableValue( "cg_autoScreenshot" ) != 0;
-	s_misc.autorecord.curvalue       = trap_Cvar_VariableValue( "cg_autoRecord" ) != 0;
-}
-
-static void Misc_Event( void *ptr, int notification ) {
-	if ( notification != QM_ACTIVATED ) {
-		return;
-	}
-
-	switch ( ((menucommon_s *)ptr)->id ) {
-	case ID_TAB_HUD:
-		UI_PopMenu();
-		UI_Preferences_HudMenu();
-		break;
-	case ID_TAB_RENDER:
-		UI_PopMenu();
-		UI_Preferences_RenderMenu();
-		break;
-	case ID_TAB_OBJECTS:
-		UI_PopMenu();
-		UI_Preferences_ObjectsMenu();
-		break;
-	case ID_TAB_CONFIG:
-		UI_PopMenu();
-		UI_Preferences_ConfigMenu();
-		break;
-
-	case ID_ALLOWDOWNLOAD:
-		trap_Cvar_SetValue( "cl_allowDownload", s_misc.allowdownload.curvalue );
-		break;
-	case ID_AUTOCLOSEBOTMENU:
-		trap_Cvar_SetValue( "uie_autoclosebotmenu", s_misc.autoclosebotmenu.curvalue );
-		break;
-	case ID_PREDICTITEMS:
-		trap_Cvar_SetValue( "cg_predictItems", s_misc.predictitems.curvalue );
-		break;
-	case ID_PREDICTGRAPPLE:
-		trap_Cvar_SetValue( "cg_predictGrapple", s_misc.predictgrapple.curvalue );
-		break;
-	case ID_SMOOTHCLIENTS:
-		trap_Cvar_SetValue( "cg_smoothClients", s_misc.smoothclients.curvalue );
-		break;
-	case ID_DYNAMICMENU:
-		trap_Cvar_SetValue( "uie_ingame_dynamicmenu", s_misc.dynamicmenu.curvalue );
-		break;
-	case ID_DRAWTEAMHEALTH:
-		trap_Cvar_SetValue( "cg_drawTeamHealth", s_misc.drawteamhealth.curvalue );
-		break;
-	case ID_TRUELIGHTNING:
-		trap_Cvar_SetValue( "cg_truelightning", s_misc.truelightning.curvalue );
-		break;
-	case ID_SELECTEMPTY:
-		trap_Cvar_SetValue( "cg_selectempty", s_misc.selectempty.curvalue );
-		break;
-	case ID_AUTOSCREENSHOT:
-		trap_Cvar_SetValue( "cg_autoScreenshot", s_misc.autoscreenshot.curvalue );
-		break;
-	case ID_AUTORECORD:
-		trap_Cvar_SetValue( "cg_autoRecord", s_misc.autorecord.curvalue );
-		break;
-	case ID_BACK:
-		UI_PopMenu();
-		break;
-	}
-}
-
 static void Misc_MenuInit( void ) {
 	int y;
 
 	memset( &s_misc, 0, sizeof( s_misc ) );
-	Preferences_Cache();
+	Misc_Cache();
 
-	Preferences_InitCommon( &s_misc.menu, &s_misc.banner, &s_misc.framel, &s_misc.framer,
-		&s_misc.tab_hud, &s_misc.tab_render, &s_misc.tab_objects, &s_misc.tab_misc, &s_misc.tab_config,
-		&s_misc.back, Misc_Event );
+	s_misc.menu.wrapAround = qtrue;
+	s_misc.menu.fullscreen = qtrue;
+
+	s_misc.banner.generic.type  = MTYPE_BTEXT;
+	s_misc.banner.generic.flags = QMF_CENTER_JUSTIFY;
+	s_misc.banner.generic.x     = 320;
+	s_misc.banner.generic.y     = 16;
+	s_misc.banner.string        = "GAME OPTIONS";
+	s_misc.banner.color         = color_white;
+	s_misc.banner.style         = UI_CENTER;
+
+	s_misc.framel.generic.type  = MTYPE_BITMAP;
+	s_misc.framel.generic.name  = ART_FRAMEL;
+	s_misc.framel.generic.flags = QMF_INACTIVE;
+	s_misc.framel.generic.x     = 0;
+	s_misc.framel.generic.y     = 78;
+	s_misc.framel.width         = 256;
+	s_misc.framel.height        = 329;
+
+	s_misc.framer.generic.type  = MTYPE_BITMAP;
+	s_misc.framer.generic.name  = ART_FRAMER;
+	s_misc.framer.generic.flags = QMF_INACTIVE;
+	s_misc.framer.generic.x     = 376;
+	s_misc.framer.generic.y     = 76;
+	s_misc.framer.width         = 256;
+	s_misc.framer.height        = 334;
+
+	s_misc.tab_hud.generic.type     = MTYPE_PTEXT;
+	s_misc.tab_hud.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_misc.tab_hud.generic.id       = ID_TAB_HUD;
+	s_misc.tab_hud.generic.callback = Misc_Event;
+	s_misc.tab_hud.generic.x        = 190;
+	s_misc.tab_hud.generic.y        = 186;
+	s_misc.tab_hud.string           = "HUD";
+	s_misc.tab_hud.style            = UI_RIGHT;
+	s_misc.tab_hud.color            = color_red;
+
+	s_misc.tab_render.generic.type     = MTYPE_PTEXT;
+	s_misc.tab_render.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_misc.tab_render.generic.id       = ID_TAB_RENDER;
+	s_misc.tab_render.generic.callback = Misc_Event;
+	s_misc.tab_render.generic.x        = 190;
+	s_misc.tab_render.generic.y        = 213;
+	s_misc.tab_render.string           = "RENDER";
+	s_misc.tab_render.style            = UI_RIGHT;
+	s_misc.tab_render.color            = color_red;
+
+	s_misc.tab_objects.generic.type     = MTYPE_PTEXT;
+	s_misc.tab_objects.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_misc.tab_objects.generic.id       = ID_TAB_OBJECTS;
+	s_misc.tab_objects.generic.callback = Misc_Event;
+	s_misc.tab_objects.generic.x        = 190;
+	s_misc.tab_objects.generic.y        = 240;
+	s_misc.tab_objects.string           = "OBJECTS";
+	s_misc.tab_objects.style            = UI_RIGHT;
+	s_misc.tab_objects.color            = color_red;
+
+	s_misc.tab_misc.generic.type     = MTYPE_PTEXT;
+	s_misc.tab_misc.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_misc.tab_misc.generic.id       = ID_TAB_MISC;
+	s_misc.tab_misc.generic.callback = Misc_Event;
+	s_misc.tab_misc.generic.x        = 190;
+	s_misc.tab_misc.generic.y        = 267;
+	s_misc.tab_misc.string           = "MISC";
+	s_misc.tab_misc.style            = UI_RIGHT;
+	s_misc.tab_misc.color            = color_red;
+
+	s_misc.tab_config.generic.type     = MTYPE_PTEXT;
+	s_misc.tab_config.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_misc.tab_config.generic.id       = ID_TAB_CONFIG;
+	s_misc.tab_config.generic.callback = Misc_Event;
+	s_misc.tab_config.generic.x        = 190;
+	s_misc.tab_config.generic.y        = 294;
+	s_misc.tab_config.string           = "CONFIG";
+	s_misc.tab_config.style            = UI_RIGHT;
+	s_misc.tab_config.color            = color_red;
 
 	y = 144;
 	s_misc.teamChatHeight.generic.type       = MTYPE_FIELD;
@@ -1553,6 +1861,17 @@ static void Misc_MenuInit( void ) {
 	s_misc.autorecord.generic.x        = PREFERENCES_X_POS;
 	s_misc.autorecord.generic.y        = y;
 
+	s_misc.back.generic.type     = MTYPE_BITMAP;
+	s_misc.back.generic.name     = ART_BACK0;
+	s_misc.back.generic.flags    = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_misc.back.generic.callback = Misc_Event;
+	s_misc.back.generic.id       = ID_BACK;
+	s_misc.back.generic.x        = 0;
+	s_misc.back.generic.y        = 480-64;
+	s_misc.back.width            = 128;
+	s_misc.back.height           = 64;
+	s_misc.back.focuspic         = ART_BACK1;
+
 	Menu_AddItem( &s_misc.menu, &s_misc.banner );
 	Menu_AddItem( &s_misc.menu, &s_misc.framel );
 	Menu_AddItem( &s_misc.menu, &s_misc.framer );
@@ -1584,7 +1903,20 @@ static void Misc_MenuInit( void ) {
 
 /*
 =================
-CONFIG TAB
+Config_Cache
+=================
+*/
+static void Config_Cache( void ) {
+	trap_R_RegisterShaderNoMip( ART_FRAMEL );
+	trap_R_RegisterShaderNoMip( ART_FRAMER );
+	trap_R_RegisterShaderNoMip( ART_BACK0 );
+	trap_R_RegisterShaderNoMip( ART_BACK1 );
+}
+
+
+/*
+=================
+Config_Event
 =================
 */
 static void Config_Event( void *ptr, int notification ) {
@@ -1595,7 +1927,7 @@ static void Config_Event( void *ptr, int notification ) {
 	switch ( ((menucommon_s *)ptr)->id ) {
 	case ID_TAB_HUD:
 		UI_PopMenu();
-		UI_Preferences_HudMenu();
+		UI_PreferencesMenu();
 		break;
 	case ID_TAB_RENDER:
 		UI_PopMenu();
@@ -1609,6 +1941,8 @@ static void Config_Event( void *ptr, int notification ) {
 		UI_PopMenu();
 		UI_Preferences_MiscMenu();
 		break;
+	case ID_TAB_CONFIG:
+		break;
 
 	case ID_LOADCONFIG:
 		UI_LoadConfigMenu();
@@ -1616,25 +1950,101 @@ static void Config_Event( void *ptr, int notification ) {
 	case ID_SAVECONFIG:
 		UI_SaveConfigMenu();
 		break;
-	case ID_BACK:
-		UI_PopMenu();
-		break;
 	}
 }
 
+
+/*
+=================
+Config_MenuInit
+=================
+*/
 static void Config_MenuInit( void ) {
 	int y;
 	int flags;
 
 	flags = QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
 	memset( &s_config, 0, sizeof( s_config ) );
-	Preferences_Cache();
-
-	Preferences_InitCommon( &s_config.menu, &s_config.banner, &s_config.framel, &s_config.framer,
-		&s_config.tab_hud, &s_config.tab_render, &s_config.tab_objects, &s_config.tab_misc, &s_config.tab_config,
-		&s_config.back, Config_Event );
+	Config_Cache();
 
 	y = 94;
+	s_config.menu.wrapAround = qtrue;
+	s_config.menu.fullscreen = qtrue;
+
+	s_config.banner.generic.type  = MTYPE_BTEXT;
+	s_config.banner.generic.flags = QMF_CENTER_JUSTIFY;
+	s_config.banner.generic.x     = 320;
+	s_config.banner.generic.y     = 16;
+	s_config.banner.string        = "GAME OPTIONS";
+	s_config.banner.color         = color_white;
+	s_config.banner.style         = UI_CENTER;
+
+	s_config.framel.generic.type  = MTYPE_BITMAP;
+	s_config.framel.generic.name  = ART_FRAMEL;
+	s_config.framel.generic.flags = QMF_INACTIVE;
+	s_config.framel.generic.x     = 0;
+	s_config.framel.generic.y     = 78;
+	s_config.framel.width         = 256;
+	s_config.framel.height        = 329;
+
+	s_config.framer.generic.type  = MTYPE_BITMAP;
+	s_config.framer.generic.name  = ART_FRAMER;
+	s_config.framer.generic.flags = QMF_INACTIVE;
+	s_config.framer.generic.x     = 376;
+	s_config.framer.generic.y     = 76;
+	s_config.framer.width         = 256;
+	s_config.framer.height        = 334;
+
+	s_config.tab_hud.generic.type     = MTYPE_PTEXT;
+	s_config.tab_hud.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_config.tab_hud.generic.id       = ID_TAB_HUD;
+	s_config.tab_hud.generic.callback = Config_Event;
+	s_config.tab_hud.generic.x        = 190;
+	s_config.tab_hud.generic.y        = 186;
+	s_config.tab_hud.string           = "HUD";
+	s_config.tab_hud.style            = UI_RIGHT;
+	s_config.tab_hud.color            = color_red;
+
+	s_config.tab_render.generic.type     = MTYPE_PTEXT;
+	s_config.tab_render.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_config.tab_render.generic.id       = ID_TAB_RENDER;
+	s_config.tab_render.generic.callback = Config_Event;
+	s_config.tab_render.generic.x        = 190;
+	s_config.tab_render.generic.y        = 213;
+	s_config.tab_render.string           = "RENDER";
+	s_config.tab_render.style            = UI_RIGHT;
+	s_config.tab_render.color            = color_red;
+
+	s_config.tab_objects.generic.type     = MTYPE_PTEXT;
+	s_config.tab_objects.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_config.tab_objects.generic.id       = ID_TAB_OBJECTS;
+	s_config.tab_objects.generic.callback = Config_Event;
+	s_config.tab_objects.generic.x        = 190;
+	s_config.tab_objects.generic.y        = 240;
+	s_config.tab_objects.string           = "OBJECTS";
+	s_config.tab_objects.style            = UI_RIGHT;
+	s_config.tab_objects.color            = color_red;
+
+	s_config.tab_misc.generic.type     = MTYPE_PTEXT;
+	s_config.tab_misc.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_config.tab_misc.generic.id       = ID_TAB_MISC;
+	s_config.tab_misc.generic.callback = Config_Event;
+	s_config.tab_misc.generic.x        = 190;
+	s_config.tab_misc.generic.y        = 267;
+	s_config.tab_misc.string           = "MISC";
+	s_config.tab_misc.style            = UI_RIGHT;
+	s_config.tab_misc.color            = color_red;
+
+	s_config.tab_config.generic.type     = MTYPE_PTEXT;
+	s_config.tab_config.generic.flags    = QMF_RIGHT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_config.tab_config.generic.id       = ID_TAB_CONFIG;
+	s_config.tab_config.generic.callback = Config_Event;
+	s_config.tab_config.generic.x        = 190;
+	s_config.tab_config.generic.y        = 294;
+	s_config.tab_config.string           = "CONFIG";
+	s_config.tab_config.style            = UI_RIGHT;
+	s_config.tab_config.color            = color_red;
+
 	y += 34;
 	s_config.loadconfig.generic.type     = MTYPE_PTEXT;
 	s_config.loadconfig.generic.flags    = flags;
@@ -1656,6 +2066,17 @@ static void Config_MenuInit( void ) {
 	s_config.saveconfig.string           = "SAVE CONFIG";
 	s_config.saveconfig.color            = color_red;
 	s_config.saveconfig.style            = UI_CENTER;
+
+	s_config.back.generic.type     = MTYPE_BITMAP;
+	s_config.back.generic.name     = ART_BACK0;
+	s_config.back.generic.flags    = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_config.back.generic.callback = Misc_Event;
+	s_config.back.generic.id       = ID_BACK;
+	s_config.back.generic.x        = 0;
+	s_config.back.generic.y        = 480-64;
+	s_config.back.width            = 128;
+	s_config.back.height           = 64;
+	s_config.back.focuspic         = ART_BACK1;
 
 	Menu_AddItem( &s_config.menu, &s_config.banner );
 	Menu_AddItem( &s_config.menu, &s_config.framel );
@@ -1690,13 +2111,34 @@ void Preferences_Cache( void ) {
 	}
 }
 
+void Render_Cache( void ) {
+	trap_R_RegisterShaderNoMip( ART_FRAMEL );
+	trap_R_RegisterShaderNoMip( ART_FRAMER );
+	trap_R_RegisterShaderNoMip( ART_BACK0 );
+	trap_R_RegisterShaderNoMip( ART_BACK1 );
+}
+
+void Objects_Cache( void ) {
+	trap_R_RegisterShaderNoMip( ART_FRAMEL );
+	trap_R_RegisterShaderNoMip( ART_FRAMER );
+	trap_R_RegisterShaderNoMip( ART_BACK0 );
+	trap_R_RegisterShaderNoMip( ART_BACK1 );
+}
+
+void Misc_Cache( void ) {
+	trap_R_RegisterShaderNoMip( ART_FRAMEL );
+	trap_R_RegisterShaderNoMip( ART_FRAMER );
+	trap_R_RegisterShaderNoMip( ART_BACK0 );
+	trap_R_RegisterShaderNoMip( ART_BACK1 );
+}
+
 
 /*
 ===============
 Tab Menu Entrypoints
 ===============
 */
-static void UI_Preferences_HudMenu( void ) {
+void UI_PreferencesMenu( void ) {
 	Hud_MenuInit();
 	s_hud.tab_hud.generic.flags &= ~QMF_PULSEIFFOCUS;
 	s_hud.tab_hud.generic.flags |= QMF_HIGHLIGHT|QMF_HIGHLIGHT_IF_FOCUS;
@@ -1734,14 +2176,4 @@ static void UI_Preferences_ConfigMenu( void ) {
 	s_config.tab_config.generic.flags |= QMF_HIGHLIGHT|QMF_HIGHLIGHT_IF_FOCUS;
 	UI_PushMenu( &s_config.menu );
 	Menu_SetCursorToItem( &s_config.menu, &s_config.tab_config );
-}
-
-
-/*
-===============
-UI_PreferencesMenu
-===============
-*/
-void UI_PreferencesMenu( void ) {
-	UI_Preferences_HudMenu();
 }

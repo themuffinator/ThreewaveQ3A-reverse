@@ -36,8 +36,8 @@ typedef struct {
 	menuframework_s	menu;
 } creditsmenu_t;
 
-static int				s_credits_starttime;
 static creditsmenu_t	s_credits;
+static int				s_credits_starttime;
 
 
 /*

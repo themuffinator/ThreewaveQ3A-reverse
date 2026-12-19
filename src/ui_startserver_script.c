@@ -53,10 +53,9 @@ typedef struct {
 } gametype_cvar_t;
 
 static script_t s_script;
-static char ss_mapname_buf[MAX_MAPNAME_LENGTH];
-static int ss_com_lines;
 static char ss_com_token[MAX_TOKEN_CHARS];
-static char ss_script_error[64] = "";
+static int ss_com_lines;
+static char ss_mapname_buf[MAX_MAPNAME_LENGTH];
 
 static const char *ss_param_cvars[] = {
 	"uie_gametype",
@@ -131,8 +130,11 @@ static const gametype_cvar_t ss_gametype_cvars[] = {
 	{ 5,				"ui_ctfs_friendly" }
 };
 
-static int ss_botChangeCount[5] = { 0, 1, 2, 3, 4 };
+static char ss_script_error[64] = "";
+
+static int ss_botChangeCount[6] = { 0, 1, 2, 3, 4, 0 };
 static int ss_primes[4] = { 7, 11, 17, 23 };
+static int ss_num_primes = sizeof( ss_primes ) / sizeof( ss_primes[0] );
 static const char *ss_teamname[2] = { "blue", "red" };
 
 /*
@@ -141,7 +143,13 @@ StartServer_IsCaptureGametype
 =================
 */
 static qboolean StartServer_IsCaptureGametype( int gt ) {
-	return ( gt == GT_CTF || gt == GT_CCTF ) ? qtrue : qfalse;
+	if ( gt == GT_CTF ) {
+		return qtrue;
+	}
+	if ( gt == GT_CTF || gt == GT_CCTF ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 /*
@@ -184,10 +192,11 @@ StartServer_SetScriptError
 =================
 */
 static void StartServer_SetScriptError( const char *msg ) {
-	if ( msg ) {
-		trap_Print( va( S_COLOR_RED "StartServer: %s", msg ) );
-		Q_strncpyz( ss_script_error, msg, sizeof( ss_script_error ) );
+	if ( !msg ) {
+		return;
 	}
+	trap_Print( va( S_COLOR_RED "StartServer: %s", msg ) );
+	Q_strncpyz( ss_script_error, msg, sizeof( ss_script_error ) );
 }
 
 /*
@@ -196,18 +205,29 @@ StartServer_InitScriptBuffer
 =================
 */
 static qboolean StartServer_InitScriptBuffer( void ) {
+	int numMaps, src;
+
 	memset( &s_script, 0, sizeof( script_t ) );
 
-	if ( StartServer_IsRandomMapList( s_scriptdata.map.listSource ) ) {
-		s_script.numMaps = s_scriptdata.map.SourceCount;
-	} else {
-		s_script.numMaps = s_scriptdata.map.num_maps;
+	numMaps = s_scriptdata.map.num_maps;
+	src = s_scriptdata.map.listSource;
+	if ( StartServer_IsRandomMapList( src ) ) {
+		numMaps = s_scriptdata.map.SourceCount;
 	}
+	s_script.numMaps = numMaps;
 
 	s_script.numBots = UI_GetNumBots();
-	if ( s_script.numBots > MAX_SCRIPT_BOTS - 1 ) {
+	if ( s_script.numBots >= MAX_SCRIPT_BOTS ) {
 		s_script.numBots = MAX_SCRIPT_BOTS - 1;
 	}
+
+	s_script.isRandomMaps = qfalse;
+	s_script.isShuffled = qfalse;
+	s_script.totalMapEntries = 0;
+	s_script.firstArenaBotCount = 0;
+	s_script.maxArenaBotCount = 0;
+	s_script.wroteMapParams = qfalse;
+	s_script.wroteBotParams = qfalse;
 
 	return qtrue;
 }
@@ -218,9 +238,10 @@ StartServer_WriteServerParams
 =================
 */
 static qboolean StartServer_WriteServerParams( void ) {
-	int open, maxclients, bots, i;
-	const char *pass;
+	int i, val, bots;
 	qboolean pingOk;
+	const char *pass;
+	int open;
 
 	StartServer_WriteScript( "\n// WriteServerParams()\n\n" );
 
@@ -229,15 +250,13 @@ static qboolean StartServer_WriteServerParams( void ) {
 		return qfalse;
 	}
 
-	if ( s_scriptdata.gametype == 5 || s_scriptdata.gametype == 6 ) {
+	if ( s_scriptdata.gametype == 5 || s_scriptdata.gametype == 6 )
 		StartServer_WriteScript( va( "g_gametype %i\n", s_scriptdata.gametype + 4 ) );
-	} else {
+	else
 		StartServer_WriteScript( va( "g_gametype %i\n", s_scriptdata.gametype ) );
-	}
 
-	if ( s_scriptdata.server.hostname[0] ) {
+	if ( s_scriptdata.server.hostname[0] )
 		StartServer_WriteScript( va( "sv_hostname \"%s\"\n", s_scriptdata.server.hostname ) );
-	}
 
 	StartServer_WriteScript( va( "sv_pure %i\n", s_scriptdata.server.pure ) );
 
@@ -248,16 +267,28 @@ static qboolean StartServer_WriteServerParams( void ) {
 
 	StartServer_WriteScript( va( "set g_forcerespawn %i\n", s_scriptdata.server.forceRespawn ) );
 
-	if ( s_scriptdata.server.allowWarmup && s_scriptdata.server.warmupTime != 0 ) {
-		StartServer_WriteScript( "g_doWarmup 1\n" );
-		StartServer_WriteScript( va( "g_warmup %i\n", s_scriptdata.server.warmupTime ) );
+	if ( s_scriptdata.server.allowWarmup ) {
+		val = s_scriptdata.server.warmupTime;
+		if ( val == 0 ) {
+			StartServer_WriteScript( va( "g_doWarmup 0\n" ) );
+		} else {
+			StartServer_WriteScript( va( "g_doWarmup 1\n" ) );
+			StartServer_WriteScript( va( "g_warmup %i\n", val ) );
+		}
 	} else {
-		StartServer_WriteScript( "g_doWarmup 0\n" );
+		StartServer_WriteScript( va( "g_doWarmup 0\n" ) );
 	}
 
-	StartServer_WriteScript( va( "sv_maxrate %i\n", s_scriptdata.server.allowmaxrate ? s_scriptdata.server.maxrate : 0 ) );
+	if ( s_scriptdata.server.allowmaxrate )
+		val = s_scriptdata.server.maxrate;
+	else
+		val = 0;
+	StartServer_WriteScript( va( "sv_maxrate %i\n", val ) );
 
-	pass = s_scriptdata.server.allowpass ? s_scriptdata.server.password : "";
+	pass = "";
+	if ( s_scriptdata.server.allowpass ) {
+		pass = s_scriptdata.server.password;
+	}
 	if ( !pass[0] ) {
 		StartServer_WriteScript( "g_needpass 0\n" );
 	} else {
@@ -274,56 +305,58 @@ static qboolean StartServer_WriteServerParams( void ) {
 		StartServer_WriteScript( va( "g_teamForceBalance %i\n", s_scriptdata.server.teamBalance ) );
 	}
 
+	bots = 0;
 	if ( s_scriptdata.bot.typeSelect == BOTTYPE_SELECT ) {
+		val = 0;
 		open = 0;
-		maxclients = 0;
-		bots = 0;
 		for ( i = 0; i < PLAYER_SLOTS; i++ ) {
 			if ( s_scriptdata.bot.slotType[i] == SLOTTYPE_BOT ) {
-				maxclients++;
+				val++;
 				if ( s_scriptdata.bot.name[i][0] ) {
 					bots++;
 				}
 			} else if ( s_scriptdata.bot.slotType[i] == SLOTTYPE_OPEN ) {
-				maxclients++;
+				val++;
 			}
 		}
 	} else if ( StartServer_IsBotArenaScript( s_scriptdata.bot.typeSelect ) ) {
 		open = s_scriptdata.bot.numberOpen;
 		bots = s_script.firstArenaBotCount;
-		maxclients = s_script.maxArenaBotCount + open;
+		val = s_script.maxArenaBotCount + open;
 	} else {
 		open = s_scriptdata.bot.numberOpen;
 		bots = s_scriptdata.bot.numberBots;
-		maxclients = bots + open;
+		val = bots + open;
 	}
 
 	if ( s_scriptdata.bot.joinAs == 1 || open == 0 ) {
-		maxclients++;
+		val++;
 	}
 
-	if ( maxclients > MAX_CLIENTS ) {
-		maxclients = MAX_CLIENTS;
+	if ( val > MAX_CLIENTS ) {
+		val = MAX_CLIENTS;
 	}
 
 	s_script.firstMapBotCount = bots;
-	StartServer_WriteScript( va( "sv_maxclients %i\n", maxclients ) );
+	StartServer_WriteScript( va( "sv_maxclients %i\n", val ) );
 
-	StartServer_WriteScript( va( "pmove_fixed %i\n", s_scriptdata.server.pmove_fixed ) );
-	if ( s_scriptdata.server.pmove_fixed ) {
+	val = s_scriptdata.server.pmove_fixed;
+	StartServer_WriteScript( va( "pmove_fixed %i\n", val ) );
+	if ( val ) {
 		StartServer_WriteScript( va( "pmove_msec %i\n", s_scriptdata.server.pmove_msec ) );
 	}
 
 	StartServer_WriteScript( va( "g_smoothClients %i\n", s_scriptdata.server.smoothclients ) );
 	StartServer_WriteScript( va( "g_synchronousClients %i\n", s_scriptdata.server.syncClients ) );
 
-	pingOk = !( s_scriptdata.server.allowMinPing && s_scriptdata.server.allowMaxPing && s_scriptdata.server.minPing > s_scriptdata.server.maxPing );
-	if ( s_scriptdata.server.allowMinPing && pingOk ) {
+	pingOk = qtrue;
+	if ( s_scriptdata.server.allowMinPing && s_scriptdata.server.allowMaxPing && s_scriptdata.server.minPing > s_scriptdata.server.maxPing ) {
+		pingOk = qfalse;
+	}
+	if ( s_scriptdata.server.allowMinPing && pingOk )
 		StartServer_WriteScript( va( "sv_minPing %i\n", s_scriptdata.server.minPing ) );
-	}
-	if ( s_scriptdata.server.allowMaxPing && pingOk ) {
+	if ( s_scriptdata.server.allowMaxPing && pingOk )
 		StartServer_WriteScript( va( "sv_maxPing %i\n", s_scriptdata.server.maxPing ) );
-	}
 
 	StartServer_WriteScript( "\nwait 5\n" );
 	return qtrue;
@@ -335,25 +368,28 @@ StartServer_CalculateBotSkill
 =================
 */
 static int StartServer_CalculateBotSkill( botskill_t *s ) {
-	float cumul[5];
-	float w, step, sum, r;
 	int i;
+	float cumul[5];
+	int low, high;
+	float r, w, step;
 
 	if ( !s->range ) {
 		return s->value + 1;
 	}
 
-	if ( s->low == s->high ) {
-		return s->low + 1;
+	low = s->low;
+	high = s->high;
+	if ( low == high ) {
+		return low + 1;
 	}
 
 	switch ( s_scriptdata.bot.skillBias ) {
 	case 1:
-		w = (float)( s->high - s->low + 1 );
+		w = (float)( high - low ) + 1.0f;
 		step = -1.0f;
 		break;
 	case 2:
-		w = 0.5f * (float)( s->high - s->low ) + 0.5f;
+		w = 0.5f * (float)( high - low ) + 0.5f;
 		step = -0.5f;
 		break;
 	case 3:
@@ -371,13 +407,16 @@ static int StartServer_CalculateBotSkill( botskill_t *s ) {
 		break;
 	}
 
-	sum = 0.0f;
 	for ( i = 0; i < 5; i++ ) {
-		if ( i >= s->low && i <= s->high ) {
-			sum += w;
+		if ( i < low || i > high ) {
+			cumul[i] = 0.0f;
+		} else {
+			cumul[i] = w;
 			w += step;
 		}
-		cumul[i] = sum;
+		if ( i > 0 ) {
+			cumul[i] += cumul[i - 1];
+		}
 	}
 
 	r = cumul[4] * ( ( rand() & 0x7fff ) / 32767.0f );
@@ -396,7 +435,10 @@ StartServer_FirstTeam
 =================
 */
 static int StartServer_FirstTeam( void ) {
-	return s_scriptdata.bot.teamSwapped ? 1 : 0;
+	if ( s_scriptdata.bot.teamSwapped ) {
+		return 1;
+	}
+	return 0;
 }
 
 /*
@@ -405,9 +447,10 @@ StartServer_WriteSelectedBots
 =================
 */
 static void StartServer_WriteSelectedBots( void ) {
-	qboolean usePerBot;
-	int i, j, team, skill;
+	int i, j, k, skill;
 	botskill_t *sk;
+	qboolean usePerBot;
+	int team;
 
 	sk = &s_scriptdata.bot.globalSkill;
 	usePerBot = qfalse;
@@ -420,17 +463,23 @@ static void StartServer_WriteSelectedBots( void ) {
 		i = 0;
 		j = PLAYER_SLOTS_PERCOL;
 		do {
-			while ( i < PLAYER_SLOTS_PERCOL ) {
-				if ( s_scriptdata.bot.slotType[i] == SLOTTYPE_BOT && s_scriptdata.bot.name[i][0] ) {
-					break;
+			for ( ; i < PLAYER_SLOTS_PERCOL; i++ ) {
+				if ( s_scriptdata.bot.slotType[i] != SLOTTYPE_BOT ) {
+					continue;
 				}
-				i++;
+				if ( !s_scriptdata.bot.name[i][0] ) {
+					continue;
+				}
+				break;
 			}
-			while ( j < PLAYER_SLOTS ) {
-				if ( s_scriptdata.bot.slotType[j] == SLOTTYPE_BOT && s_scriptdata.bot.name[j][0] ) {
-					break;
+			for ( ; j < PLAYER_SLOTS; j++ ) {
+				if ( s_scriptdata.bot.slotType[j] != SLOTTYPE_BOT ) {
+					continue;
 				}
-				j++;
+				if ( !s_scriptdata.bot.name[j][0] ) {
+					continue;
+				}
+				break;
 			}
 			if ( i < PLAYER_SLOTS_PERCOL ) {
 				if ( usePerBot ) {
@@ -450,14 +499,18 @@ static void StartServer_WriteSelectedBots( void ) {
 			}
 		} while ( i < PLAYER_SLOTS_PERCOL && j < PLAYER_SLOTS );
 	} else {
-		for ( i = 0; i < PLAYER_SLOTS; i++ ) {
-			if ( s_scriptdata.bot.slotType[i] == SLOTTYPE_BOT && s_scriptdata.bot.name[i][0] ) {
-				if ( usePerBot ) {
-					sk = &s_scriptdata.bot.skill[i];
-				}
-				skill = StartServer_CalculateBotSkill( sk );
-				StartServer_WriteScript( va( "addbot %s %i; ", s_scriptdata.bot.name[i], skill ) );
+		for ( k = 0; k < PLAYER_SLOTS; k++ ) {
+			if ( s_scriptdata.bot.slotType[k] != SLOTTYPE_BOT ) {
+				continue;
 			}
+			if ( !s_scriptdata.bot.name[k][0] ) {
+				continue;
+			}
+			if ( usePerBot ) {
+				sk = &s_scriptdata.bot.skill[k];
+			}
+			skill = StartServer_CalculateBotSkill( sk );
+			StartServer_WriteScript( va( "addbot %s %i; ", s_scriptdata.bot.name[k], skill ) );
 		}
 	}
 }
@@ -473,7 +526,7 @@ static qboolean StartServer_BotExcludedOrUsed( int botIdx, int *list, int count 
 	char name[MAX_BOTNAME_LENGTH];
 
 	for ( i = 0; i < count; i++ ) {
-		if ( list[i] == botIdx ) {
+		if ( botIdx == list[i] ) {
 			return qtrue;
 		}
 	}
@@ -497,14 +550,19 @@ StartServer_PickRandomBots
 =================
 */
 static void StartServer_PickRandomBots( int *out, int totalBots, int count ) {
-	int i, tries, pick;
+	qboolean reject;
+	int tries, pick, i;
 
 	for ( i = 0; i < count; i++ ) {
 		tries = 0;
 		do {
+			reject = qfalse;
 			pick = UIE_Random( totalBots - 1 );
+			if ( StartServer_BotExcludedOrUsed( pick, out, i ) ) {
+				reject = qtrue;
+			}
 			tries++;
-		} while ( tries < 32 && StartServer_BotExcludedOrUsed( pick, out, i ) );
+		} while ( reject && tries < 32 );
 		out[i] = pick;
 	}
 }
@@ -515,27 +573,31 @@ StartServer_WriteBotList
 =================
 */
 static void StartServer_WriteBotList( int *indices, int count, qboolean kick ) {
-	int i, firstTeam, skill, team;
+	int i;
+	char buf[MAX_BOTNAME_LENGTH];
 	const char *info;
 	char *funname;
-	char buf[MAX_BOTNAME_LENGTH];
+	int skill, team;
+	botskill_t *sk;
+	int firstTeam;
 
+	sk = &s_scriptdata.bot.globalSkill;
 	firstTeam = StartServer_FirstTeam();
 
 	for ( i = 0; i < count; i++ ) {
 		info = UI_GetBotInfoByNumber( indices[i] );
-		Q_strncpyz( buf, Info_ValueForKey( info, "name" ), sizeof( buf ) );
+		Q_strncpyz( buf, Info_ValueForKey( info, "name" ), MAX_BOTNAME_LENGTH );
 
 		if ( kick ) {
 			funname = Info_ValueForKey( info, "funname" );
 			if ( funname[0] ) {
-				Q_strncpyz( buf, funname, sizeof( buf ) );
+				Q_strncpyz( buf, funname, MAX_BOTNAME_LENGTH );
 				Q_CleanStr( buf );
-				Q_strncpyz( buf, va( "\"%s\"", buf ), sizeof( buf ) );
+				Q_strncpyz( buf, va( "\"%s\"", buf ), MAX_BOTNAME_LENGTH );
 			}
 			StartServer_WriteScript( va( "kick %s; ", buf ) );
 		} else {
-			skill = StartServer_CalculateBotSkill( &s_scriptdata.bot.globalSkill );
+			skill = StartServer_CalculateBotSkill( sk );
 			if ( s_scriptdata.gametype >= GT_TEAM ) {
 				team = ( firstTeam + i + 1 ) % 2;
 				if ( i == count - 1 && team == firstTeam ) {
@@ -555,9 +617,10 @@ StartServer_WriteRandomBots
 =================
 */
 static void StartServer_WriteRandomBots( void ) {
-	int changeEvery, count, p, total, c, idx, next, k, i;
+	int idx, next, k, total, changeEvery, i, count;
 	int *prevList;
 	int *curList;
+	int p;
 
 	changeEvery = ss_botChangeCount[s_scriptdata.bot.changeBots];
 	count = s_scriptdata.bot.numberBots;
@@ -579,44 +642,46 @@ static void StartServer_WriteRandomBots( void ) {
 
 	StartServer_PickRandomBots( s_script.botlist_first, s_script.numBots, count );
 
-	p = ss_primes[3];
-	for ( i = 0; i < 4; i++ ) {
+	p = ss_primes[ss_num_primes - 1];
+	for ( i = 0; i < ss_num_primes; i++ ) {
 		if ( ss_primes[i] > s_script.numMaps ) {
 			p = ss_primes[i];
 			break;
 		}
 	}
 
+	idx = 0;
 	total = changeEvery * p;
 	prevList = s_script.botlist_first;
-	idx = 0;
+	curList = s_script.botlist;
 
-	for ( c = p - 1; c >= 0; c-- ) {
+	for ( i = p - 1; i >= 0; i-- ) {
 		next = ( idx + 1 ) % total;
 		StartServer_WriteScript( va( "set uie_kb%i \"", idx ) );
-		StartServer_WriteBotList( prevList, count, qtrue );
+		if ( count > 0 ) {
+			StartServer_WriteBotList( prevList, count, qtrue );
+		}
 		StartServer_WriteScript( va( "set uie_kb vstr uie_kb%i\"\n", next ) );
 
-		if ( c == 0 ) {
-			curList = s_script.botlist_first;
-		} else {
-			StartServer_PickRandomBots( s_script.botlist, s_script.numBots, count );
-			curList = s_script.botlist;
-		}
-
 		StartServer_WriteScript( va( "set uie_ab%i \"", idx ) );
-		StartServer_WriteBotList( curList, count, qfalse );
+		if ( count > 0 ) {
+			if ( i == 0 ) {
+				curList = s_script.botlist_first;
+			} else {
+				StartServer_PickRandomBots( curList, s_script.numBots, count );
+			}
+			StartServer_WriteBotList( curList, count, qfalse );
+			prevList = s_script.botlist;
+		}
 		StartServer_WriteScript( va( "set uie_ab vstr uie_ab%i\"\n\n", next ) );
 
-		prevList = curList;
-		idx++;
-
 		for ( k = 1; k < changeEvery; k++ ) {
+			idx++;
 			next = ( idx + 1 ) % total;
 			StartServer_WriteScript( va( "set uie_kb%i \"set uie_kb vstr uie_kb%i\"\n", idx, next ) );
 			StartServer_WriteScript( va( "set uie_ab%i \"set uie_ab vstr uie_ab%i\"\n\n", idx, next ) );
-			idx++;
 		}
+		idx++;
 	}
 }
 
@@ -648,7 +713,8 @@ static int StartServer_GetArenaBots( int *out, int maxBots, const char *mapname 
 				if ( botNum < 0 ) {
 					continue;
 				}
-				out[count++] = botNum;
+				out[count] = botNum;
+				count++;
 			}
 			if ( s_scriptdata.bot.typeSelect == BOTTYPE_ARENASCRIPT ) {
 				return count;
@@ -709,45 +775,54 @@ StartServer_WriteArenaScriptBots
 =================
 */
 static void StartServer_WriteArenaScriptBots( void ) {
-	int total, i, next;
-	int firstCount, prevCount, curCount;
-	int *prevList;
+	int i, count, next, total;
 	int *curList;
+	int *prevList;
+	int numMaps;
+	const char *mapname;
+	int firstCount;
 
-	total = s_script.isShuffled ? s_script.totalMapEntries : s_script.numMaps;
-	firstCount = StartServer_GetArenaBots( s_script.botlist_first, s_script.numBots, StartServer_GetMapNameAt( total - 1 ) );
+	numMaps = s_script.numMaps;
+	total = numMaps;
+	if ( s_script.isShuffled ) {
+		total = s_script.totalMapEntries;
+	}
+
+	mapname = StartServer_GetMapNameAt( total - 1 );
+	firstCount = StartServer_GetArenaBots( s_script.botlist_first, s_script.numBots, mapname );
 	s_script.maxArenaBotCount = firstCount;
 	prevList = s_script.botlist_first;
-	prevCount = firstCount;
+	curList = s_script.botlist;
+	count = firstCount;
 
 	for ( i = 0; i < total; i++ ) {
-		next = ( i + 1 ) % s_script.numMaps;
+		next = ( i + 1 ) % numMaps;
 
 		StartServer_WriteScript( va( "set uie_kb%i \"", i ) );
-		StartServer_WriteBotList( prevList, prevCount, qtrue );
+		if ( count > 0 ) {
+			StartServer_WriteBotList( prevList, count, qtrue );
+		}
 		StartServer_WriteScript( va( "set uie_kb vstr uie_kb%i\"\n", next ) );
 
+		StartServer_WriteScript( va( "set uie_ab%i \"", i ) );
 		if ( i == total - 1 ) {
 			curList = s_script.botlist_first;
-			curCount = firstCount;
+			count = firstCount;
 		} else {
-			curList = s_script.botlist;
-			curCount = StartServer_GetArenaBots( s_script.botlist, s_script.numBots, StartServer_GetMapNameAt( i ) );
+			mapname = StartServer_GetMapNameAt( i );
+			count = StartServer_GetArenaBots( curList, s_script.numBots, mapname );
 		}
 
 		if ( i == 0 ) {
-			s_script.firstArenaBotCount = curCount;
+			s_script.firstArenaBotCount = count;
 		}
-		if ( curCount > s_script.maxArenaBotCount ) {
-			s_script.maxArenaBotCount = curCount;
+		if ( count > s_script.maxArenaBotCount ) {
+			s_script.maxArenaBotCount = count;
 		}
 
-		StartServer_WriteScript( va( "set uie_ab%i \"", i ) );
-		StartServer_WriteBotList( curList, curCount, qfalse );
+		StartServer_WriteBotList( curList, count, qfalse );
+		prevList = s_script.botlist;
 		StartServer_WriteScript( va( "set uie_ab vstr uie_ab%i\"\n\n", next ) );
-
-		prevList = curList;
-		prevCount = curCount;
 	}
 }
 
@@ -771,15 +846,17 @@ static qboolean StartServer_WriteBotParams( void ) {
 		StartServer_WriteSelectedBots();
 		StartServer_WriteScript( "reset uie_ab \"\n" );
 		StartServer_WriteScript( "set uie_kb \"\"\n" );
-	} else {
-		if ( StartServer_IsBotArenaScript( s_scriptdata.bot.typeSelect ) ) {
-			StartServer_WriteArenaScriptBots();
-		} else {
-			StartServer_WriteRandomBots();
-		}
-		StartServer_WriteScript( "\nset uie_ab \"vstr uie_ab0\"\n" );
-		StartServer_WriteScript( "set uie_kb \"set uie_kb vstr uie_kb1\"\n" );
+		s_script.wroteBotParams = qtrue;
+		return qtrue;
 	}
+
+	if ( StartServer_IsBotArenaScript( s_scriptdata.bot.typeSelect ) ) {
+		StartServer_WriteArenaScriptBots();
+	} else {
+		StartServer_WriteRandomBots();
+	}
+	StartServer_WriteScript( "\nset uie_ab \"vstr uie_ab0\"\n" );
+	StartServer_WriteScript( "set uie_kb \"set uie_kb vstr uie_kb1\"\n" );
 
 	s_script.wroteBotParams = qtrue;
 	return qtrue;
@@ -791,13 +868,14 @@ StartServer_MapRecentlyUsed
 =================
 */
 static qboolean StartServer_MapRecentlyUsed( int pos, int arenaIdx ) {
-	int start, i;
+	int i, start, avail;
 
-	if ( pos == 0 || s_script.numRandomMapsAvail < 2 ) {
+	avail = s_script.numRandomMapsAvail;
+	if ( pos == 0 || avail < 2 ) {
 		return qfalse;
 	}
 
-	start = pos - ( s_script.numRandomMapsAvail / 2 );
+	start = pos - ( avail / 2 );
 	if ( start < 0 ) {
 		start = 0;
 	}
@@ -817,25 +895,27 @@ StartServer_RejectBiasedMap
 =================
 */
 static qboolean StartServer_RejectBiasedMap( int biasType, int arenaIdx ) {
-	const char *info;
-	char *mapname;
 	qboolean isId;
+	const char *info;
 
 	if ( biasType != 3 && biasType != 4 ) {
 		return qfalse;
 	}
 
 	info = UI_GetArenaInfoByNumber( arenaIdx );
-	mapname = Info_ValueForKey( info, "map" );
-	isId = StartServer_IsIdMap( mapname );
+	isId = StartServer_IsIdMap( Info_ValueForKey( info, "map" ) );
 
-	if ( ( biasType == 3 && !isId ) || ( biasType == 4 && isId ) ) {
-		if ( ( ( rand() & 0x7fff ) / 32767.0f ) >= 0.25f ) {
-			return qtrue;
-		}
+	if ( biasType == 3 && isId ) {
+		return qfalse;
+	}
+	if ( biasType == 4 && !isId ) {
+		return qfalse;
+	}
+	if ( ( ( rand() & 0x7fff ) / 32767.0f ) < 0.25f ) {
+		return qfalse;
 	}
 
-	return qfalse;
+	return qtrue;
 }
 
 /*
@@ -844,34 +924,43 @@ StartServer_RandomMapFilterCallback
 =================
 */
 static qboolean StartServer_RandomMapFilterCallback( const char *info ) {
-	char *mapname;
 	int i;
+	char *mapname;
+	int custom, srcType;
+	qboolean isId;
+
+	custom = s_scriptdata.map.SourceType;
+	if ( custom < 5 ) {
+		srcType = custom;
+		custom = -1;
+	} else {
+		srcType = 0;
+		custom -= 5;
+	}
 
 	mapname = Info_ValueForKey( info, "map" );
-
 	if ( !StartServer_MapSupportsBots( mapname ) ) {
 		return qfalse;
 	}
 
-	if ( s_scriptdata.map.SourceType == 1 ) {
-		if ( !StartServer_IsIdMap( mapname ) ) {
-			return qfalse;
-		}
-	} else if ( s_scriptdata.map.SourceType == 2 ) {
-		if ( StartServer_IsIdMap( mapname ) ) {
-			return qfalse;
-		}
-	} else if ( s_scriptdata.map.SourceType >= 5 ) {
-		if ( !StartServer_IsCustomMapType( mapname, s_scriptdata.map.SourceType - 5 ) ) {
-			return qfalse;
-		}
+	isId = StartServer_IsIdMap( mapname );
+	if ( isId && srcType == 2 ) {
+		return qfalse;
+	}
+	if ( !isId && srcType == 1 ) {
+		return qfalse;
+	}
+	if ( custom >= 0 && !StartServer_IsCustomMapType( mapname, custom ) ) {
+		return qfalse;
 	}
 
-	if ( s_scriptdata.map.listSource == MAP_MS_RANDOMEXCLUDE ) {
-		for ( i = 0; i < s_scriptdata.map.num_maps; i++ ) {
-			if ( !Q_stricmp( mapname, s_scriptdata.map.data[i].shortName ) ) {
-				return qfalse;
-			}
+	if ( s_scriptdata.map.listSource != MAP_MS_RANDOMEXCLUDE ) {
+		return qtrue;
+	}
+
+	for ( i = 0; i < s_scriptdata.map.num_maps; i++ ) {
+		if ( !Q_stricmp( mapname, s_scriptdata.map.data[i].shortName ) ) {
+			return qfalse;
 		}
 	}
 
@@ -884,10 +973,18 @@ StartServer_BuildRandomMaps
 =================
 */
 static qboolean StartServer_BuildRandomMaps( int count ) {
+	int pick;
 	int avail[1024];
-	int i, tries, pick;
+	int i, tries, biasType;
+	qboolean (*filter)( const char * );
 
-	s_script.numRandomMapsAvail = UI_BuildMapListByType( avail, 1024, s_scriptdata.gametype, StartServer_RandomMapFilterCallback );
+	biasType = s_scriptdata.map.SourceType;
+	if ( biasType >= 5 ) {
+		biasType = 0;
+	}
+	filter = StartServer_RandomMapFilterCallback;
+
+	s_script.numRandomMapsAvail = UI_BuildMapListByType( avail, 1024, s_scriptdata.gametype, filter );
 	if ( s_script.numRandomMapsAvail == 0 ) {
 		StartServer_SetScriptError( "No random maps available" );
 		return qfalse;
@@ -897,7 +994,9 @@ static qboolean StartServer_BuildRandomMaps( int count ) {
 		tries = 0;
 		do {
 			pick = UIE_Random( s_script.numRandomMapsAvail - 1 );
-			StartServer_RejectBiasedMap( s_scriptdata.map.SourceType, avail[pick] );
+			if ( StartServer_RejectBiasedMap( biasType, avail[pick] ) ) {
+				continue;
+			}
 		} while ( StartServer_MapRecentlyUsed( i, avail[pick] ) && tries++ < 32 );
 		s_script.randomMapArena[i] = avail[pick];
 	}
@@ -911,7 +1010,7 @@ StartServer_ShuffleIndices
 =================
 */
 static void StartServer_ShuffleIndices( int n, int avoidFirst, int *out ) {
-	int i, tries, a, b, tmp;
+	int a, b, i, tmp, tries, unused;
 
 	for ( i = 0; i < n; i++ ) {
 		out[i] = i;
@@ -922,12 +1021,14 @@ static void StartServer_ShuffleIndices( int n, int avoidFirst, int *out ) {
 		for ( i = 0; i < n * 2; i++ ) {
 			a = UIE_Random( n - 1 );
 			b = UIE_Random( n - 1 );
-			tmp = out[a];
-			out[a] = out[b];
-			out[b] = tmp;
+			if ( a != b ) {
+				tmp = out[a];
+				out[a] = out[b];
+				out[b] = tmp;
+			}
 		}
 		tries++;
-	} while ( tries < 32 && n > 1 && out[0] == avoidFirst );
+	} while ( avoidFirst == out[0] && n > 1 && tries < 32 );
 }
 
 /*
@@ -936,24 +1037,33 @@ StartServer_WriteMapParams
 =================
 */
 static qboolean StartServer_WriteMapParams( void ) {
-	int frag, time, total, i, idx, next;
-	const char *info;
+	int i, idx, time, next, total, frag;
 	const char *mapname;
+	qboolean isShuf, isRand;
+	const char *info;
+	int avoid, src;
 
 	StartServer_WriteScript( "\n// WriteMapParams()\n\n" );
 
-	frag = ( s_scriptdata.map.fragLimitType == MAP_LT_NONE ) ? 0 : s_scriptdata.map.fragLimit;
-	time = ( s_scriptdata.map.timeLimitType == MAP_LT_NONE ) ? 0 : s_scriptdata.map.timeLimit;
+	frag = s_scriptdata.map.fragLimit;
+	time = s_scriptdata.map.timeLimit;
+	if ( s_scriptdata.map.fragLimitType == MAP_LT_NONE ) {
+		frag = 0;
+	}
+	if ( s_scriptdata.map.timeLimitType == MAP_LT_NONE ) {
+		time = 0;
+	}
 
 	if ( StartServer_IsCaptureGametype( s_scriptdata.gametype ) ) {
 		StartServer_WriteScript( "fraglimit 0\n" );
 	}
 
-	s_script.isRandomMaps = StartServer_IsRandomMapList( s_scriptdata.map.listSource );
-	s_script.isShuffled = ( s_scriptdata.map.listSource == MAP_MS_RANDOMLIST || s_script.isRandomMaps ) ? qtrue : qfalse;
-
+	src = s_scriptdata.map.listSource;
 	total = s_script.numMaps;
-	if ( s_script.isShuffled ) {
+	isRand = StartServer_IsRandomMapList( src );
+	isShuf = ( src == MAP_MS_RANDOMLIST || isRand ) ? qtrue : qfalse;
+
+	if ( isShuf ) {
 		if ( total < 20 ) {
 			total <<= 2;
 		} else if ( total < 40 ) {
@@ -963,23 +1073,28 @@ static qboolean StartServer_WriteMapParams( void ) {
 			total = MAX_SCRIPT_MAPS;
 		}
 	}
+	s_script.isRandomMaps = isRand;
+	s_script.isShuffled = isShuf;
 	s_script.totalMapEntries = total;
 
-	if ( s_script.isRandomMaps ) {
+	if ( StartServer_IsRandomMapList( src ) )
 		if ( !StartServer_BuildRandomMaps( s_script.numMaps ) ) {
 			return qfalse;
 		}
-	}
 
-	if ( s_script.isShuffled ) {
+	if ( isShuf ) {
+		avoid = -1;
 		for ( i = 0; i < total; i += s_script.numMaps ) {
-			StartServer_ShuffleIndices( s_script.numMaps, ( i > 0 ) ? s_script.mapOrder[i - 1] : -1, &s_script.mapOrder[i] );
+			if ( i > 0 ) {
+				avoid = s_script.mapOrder[i - 1];
+			}
+			StartServer_ShuffleIndices( s_script.numMaps, avoid, &s_script.mapOrder[i] );
 		}
 	}
 
 	for ( i = 0; i < total; i++ ) {
 		idx = i % s_script.numMaps;
-		if ( s_script.isShuffled ) {
+		if ( isShuf ) {
 			if ( idx == 0 && i > 0 ) {
 				StartServer_WriteScript( "\n" );
 			}
@@ -988,29 +1103,26 @@ static qboolean StartServer_WriteMapParams( void ) {
 
 		StartServer_WriteScript( va( "set m%i \"", i ) );
 
-		if ( s_scriptdata.map.fragLimitType == MAP_LT_CUSTOM ) {
+		if ( s_scriptdata.map.fragLimitType == MAP_LT_CUSTOM )
 			frag = atoi( s_scriptdata.map.data[idx].fragLimit );
-		}
-		if ( s_scriptdata.map.timeLimitType == MAP_LT_CUSTOM ) {
+		if ( s_scriptdata.map.timeLimitType == MAP_LT_CUSTOM )
 			time = atoi( s_scriptdata.map.data[idx].timeLimit );
-		}
 
 		if ( time == 0 && frag == 0 && s_script.numMaps > 1 ) {
 			time = 30;
 		}
 
 		StartServer_WriteScript( va( "timelimit %i; ", time ) );
-		if ( StartServer_IsCaptureGametype( s_scriptdata.gametype ) ) {
+		if ( StartServer_IsCaptureGametype( s_scriptdata.gametype ) )
 			StartServer_WriteScript( va( "capturelimit %i; ", frag ) );
-		} else {
+		else
 			StartServer_WriteScript( va( "fraglimit %i; ", frag ) );
-		}
 
 		if ( s_scriptdata.server.preventConfigBug ) {
 			StartServer_WriteScript( "writeconfig q3config; " );
 		}
 
-		if ( s_script.isRandomMaps ) {
+		if ( isRand ) {
 			info = UI_GetArenaInfoByNumber( s_script.randomMapArena[idx] );
 			mapname = Info_ValueForKey( info, "map" );
 		} else {
@@ -1023,9 +1135,9 @@ static qboolean StartServer_WriteMapParams( void ) {
 		next = ( i + 1 ) % total;
 		if ( next == 0 && !s_scriptdata.map.Repeat ) {
 			StartServer_WriteScript( "\"\n" );
-		} else {
-			StartServer_WriteScript( va( "set nextmap vstr m%i\"\n", next ) );
+			continue;
 		}
+		StartServer_WriteScript( va( "set nextmap vstr m%i\"\n", next ) );
 	}
 
 	s_script.wroteMapParams = qtrue;
@@ -1038,17 +1150,20 @@ StartServer_WriteItemParams
 =================
 */
 static qboolean StartServer_WriteItemParams( void ) {
-	int i, gstate, disabled;
+	int i, disabled, gstate;
 
 	StartServer_WriteScript( "\n// WriteItemParams()\n\n" );
 
 	for ( i = 0; i < ITEM_COUNT; i++ ) {
-		gstate = s_scriptdata.item.groupstate[ serveritemlist[i].group ];
 		disabled = 0;
+		gstate = s_scriptdata.item.groupstate[ serveritemlist[i].group ];
 		if ( gstate == ALLGROUPS_HIDDEN ) {
 			disabled = 1;
 		} else if ( gstate == ALLGROUPS_CUSTOM ) {
-			disabled = s_scriptdata.item.enabled[i] ? 0 : 1;
+			disabled = 1;
+			if ( s_scriptdata.item.enabled[i] ) {
+				disabled = 0;
+			}
 		}
 		StartServer_WriteScript( va( "set disable_%s %i\n", serveritemlist[i].mapitem, disabled ) );
 	}
@@ -1062,7 +1177,7 @@ StartServer_ParseParamToken
 =================
 */
 static char *StartServer_ParseParamToken( char **data_p ) {
-	int c = 0, len;
+	int c = 0, c2, len;
 	qboolean hasNewLines = qfalse;
 	qboolean allowLineBreaks = qtrue;
 	char *data;
@@ -1077,12 +1192,12 @@ static char *StartServer_ParseParamToken( char **data_p ) {
 	}
 
 	while ( 1 ) {
-		while ( ( c = *data ) <= ' ' ) {
-			if ( !c ) {
+		while ( ( c2 = *data ) <= ' ' ) {
+			if ( !c2 ) {
 				data = NULL;
 				break;
 			}
-			if ( c == '\n' ) {
+			if ( c2 == '\n' ) {
 				ss_com_lines++;
 				hasNewLines = qtrue;
 			}
@@ -1200,7 +1315,7 @@ qboolean StartServer_LoadFromConfig( const char *filename ) {
 	gt = -1;
 	COM_Parse( &ptr );
 
-	while ( 1 ) {
+	do {
 		tok = StartServer_ParseParamToken( &ptr );
 		if ( !tok ) {
 			StartServer_SetScriptError( va( "Unexpected end of %s, possible corruption or tampering\n", filename ) );
@@ -1233,7 +1348,7 @@ qboolean StartServer_LoadFromConfig( const char *filename ) {
 		if ( !Q_stricmp( cvarname, "uie_gametype" ) ) {
 			gt = (int)Com_Clamp( 0, 10, (float)atoi( tok ) );
 		}
-	}
+	} while ( 1 );
 
 	return qtrue;
 }
@@ -1244,17 +1359,21 @@ StartServer_WriteParamCvar
 =================
 */
 static void StartServer_WriteParamCvar( const char *name ) {
-	char cvarname[64];
+	const char *cvar;
+	const char *fmt;
 	char val[MAX_STRING_CHARS];
+	char cvarname[64];
 
+	fmt = gametype_cvar_base[ gametype_remap2[s_scriptdata.gametype] ];
 	if ( name[0] == '*' ) {
-		Q_strncpyz( cvarname, va( (char *)gametype_cvar_base[ gametype_remap2[s_scriptdata.gametype] ], name + 1 ), sizeof( cvarname ) );
+		Q_strncpyz( cvarname, va( (char *)fmt, name + 1 ), 64 );
+		cvar = cvarname;
 	} else {
-		Q_strncpyz( cvarname, name, sizeof( cvarname ) );
+		cvar = name;
 	}
 
-	if ( UI_CvarRegistered( cvarname ) ) {
-		Q_strncpyz( val, UI_Cvar_VariableString( cvarname ), sizeof( val ) );
+	if ( UI_CvarRegistered( cvar ) ) {
+		trap_Cvar_VariableStringBuffer( cvar, val, MAX_STRING_CHARS );
 		StartServer_WriteScript( va( "//%s \"%s\"\n", name, val ) );
 	}
 }
@@ -1265,7 +1384,7 @@ StartServer_WriteScriptParams
 =================
 */
 static qboolean StartServer_WriteScriptParams( void ) {
-	int i;
+	int i, num;
 
 	StartServer_WriteScript( "\n// WriteScriptParams()\n\n" );
 	StartServer_WriteScript( "// This block of data allows UIE to load\n" );
@@ -1277,10 +1396,12 @@ static qboolean StartServer_WriteScriptParams( void ) {
 		StartServer_WriteParamCvar( ss_param_cvars[i] );
 	}
 
-	for ( i = 0; i < (int)( sizeof( ss_gametype_cvars ) / sizeof( ss_gametype_cvars[0] ) ); i++ ) {
-		if ( ss_gametype_cvars[i].gametype == s_scriptdata.gametype ) {
-			StartServer_WriteParamCvar( ss_gametype_cvars[i].cvar );
+	num = sizeof( ss_gametype_cvars ) / sizeof( ss_gametype_cvars[0] );
+	for ( i = 0; i < num; i++ ) {
+		if ( ss_gametype_cvars[i].gametype != s_scriptdata.gametype ) {
+			continue;
 		}
+		StartServer_WriteParamCvar( ss_gametype_cvars[i].cvar );
 	}
 
 	StartServer_WriteScript( "//END_UIE_PARAMETER_BLOCK\n\n" );
@@ -1294,18 +1415,20 @@ StartServer_ExecuteOrWriteScript
 */
 static qboolean StartServer_ExecuteOrWriteScript( const char *filename ) {
 	fileHandle_t f;
+	int len;
 
 	if ( !s_script.buffer[0] ) {
 		return qfalse;
 	}
 
 	if ( filename ) {
+		len = strlen( s_script.buffer );
 		trap_FS_FOpenFile( filename, &f, FS_WRITE );
 		if ( !f ) {
 			StartServer_SetScriptError( va( "Can't open file (%s)", filename ) );
 			return qfalse;
 		}
-		trap_FS_Write( s_script.buffer, strlen( s_script.buffer ), f );
+		trap_FS_Write( s_script.buffer, len, f );
 		trap_FS_FCloseFile( f );
 	} else {
 		trap_Cmd_ExecuteText( EXEC_APPEND, s_script.buffer );
@@ -1320,23 +1443,29 @@ StartServer_CreateServer
 =================
 */
 qboolean StartServer_CreateServer( const char *scriptFile ) {
-	int i, count;
+	int i;
+	float dummy;
 	const char *fmt;
 
-	count = uis.realtime % 200;
-	for ( i = 0; i < count; i++ ) {
-		rand();
-	}
+	i = uis.realtime % 200;
+	for ( ; i; i-- )
+		dummy = random();
 
-	StartServer_InitScriptBuffer();
+	if ( !StartServer_InitScriptBuffer() ) {
+		return qfalse;
+	}
 
 	if ( scriptFile ) {
 		StartServer_WriteScript( "// Script generated by \"UI Enhanced\" v1.0\n" );
 		StartServer_WriteScript( "// \"UI Enhanced\" written by HypoThermia\n" );
 		StartServer_WriteScript( "// Homepage and latest version: http://www.planetquake.com/uie/\n" );
 		StartServer_WriteScript( "// Q3 coding: http://www.planetquake.com/code3arena/\n\n" );
-		StartServer_WriteScriptParams();
 	}
+
+	if ( scriptFile )
+		if ( !StartServer_WriteScriptParams() ) {
+			return qfalse;
+		}
 
 	if ( !StartServer_WriteItemParams() ) {
 		return qfalse;

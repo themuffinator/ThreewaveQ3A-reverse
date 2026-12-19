@@ -241,12 +241,14 @@ extern iteminfo_t		serveritemlist[ITEM_COUNT];
 extern const char		*randommaptype_items[MAX_CUSTOM_MAPTYPES + 6];
 extern const char		*mapfilter_items[MAX_CUSTOM_MAPTYPES + 4];
 
-// ui_startserver_data.c
+// ui_startserver_common.c
 extern void			StartServer_CheckFightReady( commoncontrols_t *c );
 extern void			StartServer_BackgroundDraw( qboolean excluded );
 extern void			StartServer_SelectionDraw( void *self );
 extern void			StartServer_CommonControls_Cache( void );
 extern void			StartServer_CommonControls_Init( menuframework_s *menu, commoncontrols_t *c, void (*callback)( void *ptr, int event ), int page );
+
+// ui_startserver_custommaps.c
 extern void			StartServer_SetIconFromGameType( menubitmap_s *b, int type, qboolean custom );
 
 extern qboolean		StartServer_MapSupportsBots( const char *mapname );
@@ -258,6 +260,7 @@ extern int			StartServer_NumCustomMapTypes( void );
 extern const char	*StartServer_GetIconByIndex( int index, qboolean custom );
 extern qboolean		StartServer_IsCustomMapType( const char *mapname, int typeIndex );
 
+// ui_startserver_data.c
 extern void			StartServer_InitDisableItems( qboolean registerCvars );
 extern qboolean		StartServer_CanFight( void );
 extern qboolean		StartServer_IsIdMap( const char *mapname );
@@ -294,6 +297,9 @@ extern void			StartServer_SaveBotNameList( void );
 extern void			StartServer_LoadScriptDataFromType( int gametype );
 extern void			StartServer_InitScriptData( qboolean multiplayer );
 extern void			StartServer_SaveScriptData( void );
+
+extern vec4_t		color_fade_white;
+extern vec4_t		color_fade_red;
 
 // ui_startserver_bots.c
 extern void			StartServer_BotPage_Cache( void );

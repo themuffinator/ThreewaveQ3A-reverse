@@ -80,6 +80,7 @@ typedef struct {
 	dynamicData_t	data[MAX_DYNAMIC_ITEMS];
 
 	qhandle_t		bg[MAX_MENU_DEPTH];
+	dynamicData_t	unused_data[10];
 
 	int				start[MAX_MENU_DEPTH];
 	int				end[MAX_MENU_DEPTH];
@@ -116,10 +117,11 @@ void DynamicMenu_AddListOfItems( int exclude, createHandler crh, eventHandler ev
 		if ( botItemList[i].gametype != 0 && botItemList[i].gametype != s_dynamicmenu.gametype ) {
 			continue;
 		}
-		if ( DynamicMenu_AddIconItem( botItemList[i].name, i, botItemList[i].icon, crh, evh ) ) {
-			if ( i == exclude ) {
-				s_dynamicmenu.item[s_dynamicmenu.end[s_dynamicmenu.depth - 1] - 1].generic.flags |= QMF_GRAYED;
-			}
+		if ( !DynamicMenu_AddIconItem( botItemList[i].name, i, botItemList[i].icon, crh, evh ) ) {
+			continue;
+		}
+		if ( i == exclude ) {
+			s_dynamicmenu.item[s_dynamicmenu.end[s_dynamicmenu.depth - 1] - 1].generic.flags |= QMF_GRAYED;
 		}
 	}
 }
@@ -130,9 +132,10 @@ DynamicMenu_ServerItemList
 =================
 */
 static void DynamicMenu_ServerItemList( void ) {
-	int		i;
-	int		j;
-	char	items[MAX_ITEMS + 1];
+	int			i;
+	int			j;
+	int			type;
+	char		items[MAX_ITEMS + 1];
 
 	for ( i = 0; i < numBotItems; i++ ) {
 		botItemList[i].present = qfalse;
@@ -145,6 +148,7 @@ static void DynamicMenu_ServerItemList( void ) {
 			continue;
 		}
 
+		type = bg_itemlist[i].giType;
 		for ( j = 0; j < numBotItems; j++ ) {
 			if ( !Q_stricmp( bg_itemlist[i].classname, botItemList[j].classname ) ) {
 				botItemList[j].present = qtrue;
@@ -162,9 +166,9 @@ DynamicMenu_AddListOfPlayers
 void DynamicMenu_AddListOfPlayers( int type, createHandler crh, eventHandler evh ) {
 	uiClientState_t	cstate;
 	int				numPlayers;
-	int				team;
-	int				playerTeam;
 	int				skill;
+	int				playerTeam;
+	int				team;
 	int				i;
 	int				depth;
 	char			info[MAX_INFO_STRING];
@@ -221,7 +225,7 @@ void DynamicMenu_AddListOfPlayers( int type, createHandler crh, eventHandler evh
 			}
 		}
 
-		UI_ServerPlayerIcon( Info_ValueForKey( info, "model" ), icon, sizeof( icon ) );
+		UI_ServerPlayerIcon( Info_ValueForKey( info, "model" ), icon, 64 );
 		DynamicMenu_AddIconItem( name, 0, icon, crh, evh );
 	}
 }
@@ -396,6 +400,7 @@ void DynamicMenu_FinishSubMenuInit( void ) {
 	int			x;
 	int			y;
 	int			totalh;
+	int			parent;
 	qboolean	submenu;
 	qboolean	hasIcon;
 	float		scale;
@@ -410,14 +415,14 @@ void DynamicMenu_FinishSubMenuInit( void ) {
 	count = s_dynamicmenu.end[depth] - start;
 
 	for ( i = 0; i < count; i++ ) {
-		width = UI_ProportionalStringWidth( s_dynamicmenu.data[start + i].text );
+		width = UI_ProportionalStringWidth( s_dynamicmenu.data[i + start].text );
 		if ( width > maxwidth ) {
 			maxwidth = width;
 		}
-		if ( s_dynamicmenu.data[start + i].createSubMenu ) {
+		if ( s_dynamicmenu.data[i + start].createSubMenu ) {
 			submenu = qtrue;
 		}
-		if ( s_dynamicmenu.data[start + i].icon ) {
+		if ( s_dynamicmenu.data[i + start].icon ) {
 			hasIcon = qtrue;
 		}
 	}
@@ -441,8 +446,6 @@ void DynamicMenu_FinishSubMenuInit( void ) {
 		y = 240 - totalh / 2;
 		x = 0;
 	} else {
-		int parent;
-
 		parent = s_dynamicmenu.active[depth - 1];
 		x = s_dynamicmenu.item[parent].generic.right;
 		y = s_dynamicmenu.item[parent].generic.top;
@@ -488,11 +491,11 @@ DynamicMenu_DrawSubMenuBg
 */
 static void DynamicMenu_DrawSubMenuBg( int depth ) {
 	int first;
-	int last;
 	int x;
 	int y;
 	int w;
 	int h;
+	int last;
 
 	if ( !s_dynamicmenu.bg[depth] ) {
 		return;
@@ -507,27 +510,6 @@ static void DynamicMenu_DrawSubMenuBg( int depth ) {
 	h = s_dynamicmenu.item[last].generic.bottom - y;
 
 	UI_DrawHandlePic( (float)x, (float)y, (float)w, (float)h, s_dynamicmenu.bg[depth] );
-}
-
-/*
-=================
-DynamicMenu_DepthOfIndex
-=================
-*/
-int DynamicMenu_DepthOfIndex( int index ) {
-	int depth;
-	int result;
-	int i;
-
-	depth = s_dynamicmenu.depth;
-	result = 0;
-	for ( i = 0; i < depth; i++ ) {
-		if ( index < s_dynamicmenu.end[i] ) {
-			result = i + 1;
-			break;
-		}
-	}
-	return result;
 }
 
 /*
@@ -616,6 +598,27 @@ DynamicMenu_Draw
 */
 static void DynamicMenu_Draw( void ) {
 	Menu_Draw( &s_dynamicmenu.menu );
+}
+
+/*
+=================
+DynamicMenu_DepthOfIndex
+=================
+*/
+int DynamicMenu_DepthOfIndex( int index ) {
+	int depth;
+	int result;
+	int i;
+
+	depth = s_dynamicmenu.depth;
+	result = 0;
+	for ( i = 0; i < depth; i++ ) {
+		if ( index < s_dynamicmenu.end[i] ) {
+			result = i + 1;
+			break;
+		}
+	}
+	return result;
 }
 
 /*

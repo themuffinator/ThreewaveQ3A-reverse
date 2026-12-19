@@ -266,7 +266,7 @@ static void Demos_MenuInit( void ) {
 		
 		// strip extension
 		len = strlen( demoname );
-		if ( len >= extlen && !Q_stricmp( demoname + len - extlen, ext ) )
+		if ( !Q_stricmp( demoname + len - extlen, ext ) )
 			demoname[len - extlen] = '\0';
 
 		Q_strupr(demoname);

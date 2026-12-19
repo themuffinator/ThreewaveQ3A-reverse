@@ -115,8 +115,8 @@ UI_RemoveBotsMenu_SetBotIcon
 =================
 */
 static void UI_RemoveBotsMenu_SetBotIcon( void ) {
-	int		cs;
 	int		team;
+	int		cs;
 	char	info[MAX_INFO_STRING];
 
 	cs = CS_PLAYERS + removeBotsMenuInfo.botClientNums[removeBotsMenuInfo.baseBotNum + removeBotsMenuInfo.selectedBotNum];
@@ -125,15 +125,17 @@ static void UI_RemoveBotsMenu_SetBotIcon( void ) {
 	UI_ServerPlayerIcon( Info_ValueForKey( info, "model" ), removeBotsMenuInfo.boticon, MAX_QPATH );
 	removeBotsMenuInfo.icon.shader = 0;
 
-	if ( removeBotsMenuInfo.gametype >= GT_TEAM ) {
-		team = atoi( Info_ValueForKey( info, "t" ) );
-		if ( team == TEAM_RED ) {
-			removeBotsMenuInfo.iconframe.focuscolor = color_red;
-		} else if ( team == TEAM_BLUE ) {
-			removeBotsMenuInfo.iconframe.focuscolor = color_blue;
-		} else {
-			removeBotsMenuInfo.iconframe.focuscolor = color_white;
-		}
+	if ( removeBotsMenuInfo.gametype < GT_TEAM ) {
+		return;
+	}
+
+	team = atoi( Info_ValueForKey( info, "t" ) );
+	if ( team == TEAM_RED ) {
+		removeBotsMenuInfo.iconframe.focuscolor = color_red;
+	} else if ( team == TEAM_BLUE ) {
+		removeBotsMenuInfo.iconframe.focuscolor = color_blue;
+	} else {
+		removeBotsMenuInfo.iconframe.focuscolor = color_white;
 	}
 }
 
@@ -144,23 +146,20 @@ UI_RemoveBotsMenu_DeleteEvent
 =================
 */
 static void UI_RemoveBotsMenu_DeleteEvent( void* ptr, int event ) {
-	int clientNum;
-
 	if (event != QM_ACTIVATED) {
 		return;
 	}
 
 	UI_ForceMenuOff();
-	clientNum = removeBotsMenuInfo.botClientNums[removeBotsMenuInfo.baseBotNum + removeBotsMenuInfo.selectedBotNum];
 	switch ( removeBotsMenuInfo.type ) {
 	case RBM_KICKBOT:
-		trap_Cmd_ExecuteText( EXEC_APPEND, va("clientkick %i\n", clientNum) );
+		trap_Cmd_ExecuteText( EXEC_APPEND, va("clientkick %i\n", removeBotsMenuInfo.botClientNums[removeBotsMenuInfo.baseBotNum + removeBotsMenuInfo.selectedBotNum]) );
 		break;
 	case RBM_CALLVOTEKICK:
-		trap_Cmd_ExecuteText( EXEC_APPEND, va("callvote clientkick %i\n", clientNum) );
+		trap_Cmd_ExecuteText( EXEC_APPEND, va("callvote clientkick %i\n", removeBotsMenuInfo.botClientNums[removeBotsMenuInfo.baseBotNum + removeBotsMenuInfo.selectedBotNum]) );
 		break;
 	case RBM_CALLVOTELEADER:
-		trap_Cmd_ExecuteText( EXEC_APPEND, va("callteamvote leader %i\n", clientNum) );
+		trap_Cmd_ExecuteText( EXEC_APPEND, va("callteamvote leader %i\n", removeBotsMenuInfo.botClientNums[removeBotsMenuInfo.baseBotNum + removeBotsMenuInfo.selectedBotNum]) );
 		break;
 	}
 }

@@ -66,6 +66,19 @@ static char* playermodel_artlist[] = {
 	NULL
 };
 
+static const char *modeltype_short[] = {
+	"DM",
+	"Team",
+	"Enemy",
+	0
+};
+
+static const char *default_skins[3] = {
+	"icon_default",
+	"icon_blue",
+	"icon_red"
+};
+
 static const char *bodypart_list[] = {
 	"Choose Body",
 	"Choose Head",
@@ -223,35 +236,36 @@ static void PlayerModel_UpdateGrid( void ) {
 			s_playermodel.pics[i].generic.flags |= QMF_INACTIVE;
 		}
 		s_playermodel.pics[i].generic.flags &= ~QMF_HIGHLIGHT;
-		s_playermodel.pics[i].generic.flags |= QMF_PULSEIFFOCUS;
 		s_playermodel.pics[i].shader = 0;
-	}
-
-	if ( s_playermodel.selectedmodel >= 0 &&
-		 s_playermodel.selectedmodel / MAX_MODELSPERPAGE == s_playermodel.modelpage ) {
-		i = s_playermodel.selectedmodel % MAX_MODELSPERPAGE;
-		s_playermodel.pics[i].generic.flags |= QMF_HIGHLIGHT;
-		s_playermodel.pics[i].generic.flags &= ~QMF_PULSEIFFOCUS;
+		s_playermodel.pics[i].generic.flags |= QMF_PULSEIFFOCUS;
 	}
 
 	if ( s_playermodel.numpages > 1 ) {
 		s_playermodel.arrows.generic.flags &= ~QMF_HIDDEN;
 		s_playermodel.up.generic.flags &= ~QMF_HIDDEN;
 		s_playermodel.down.generic.flags &= ~QMF_HIDDEN;
-		if ( s_playermodel.modelpage > 0 ) {
+		if ( s_playermodel.modelpage > 0 )
 			s_playermodel.up.generic.flags &= ~QMF_INACTIVE;
-		} else {
+		else
 			s_playermodel.up.generic.flags |= QMF_INACTIVE;
-		}
-		if ( s_playermodel.modelpage < s_playermodel.numpages - 1 ) {
+		if ( s_playermodel.modelpage < s_playermodel.numpages - 1 )
 			s_playermodel.down.generic.flags &= ~QMF_INACTIVE;
-		} else {
+		else
 			s_playermodel.down.generic.flags |= QMF_INACTIVE;
-		}
 	} else {
 		s_playermodel.arrows.generic.flags |= QMF_HIDDEN;
 		s_playermodel.up.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
 		s_playermodel.down.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
+	}
+
+	if ( s_playermodel.selectedmodel == -1 ) {
+		return;
+	}
+
+	if ( s_playermodel.selectedmodel / MAX_MODELSPERPAGE == s_playermodel.modelpage ) {
+		i = s_playermodel.selectedmodel % MAX_MODELSPERPAGE;
+		s_playermodel.pics[i].generic.flags |= QMF_HIGHLIGHT;
+		s_playermodel.pics[i].generic.flags &= ~QMF_PULSEIFFOCUS;
 	}
 }
 
@@ -275,35 +289,36 @@ static void PlayerModel_UpdateSkinGrid( void ) {
 			s_playermodel.skinpics[i].generic.flags |= QMF_INACTIVE;
 		}
 		s_playermodel.skinpics[i].generic.flags &= ~QMF_HIGHLIGHT;
-		s_playermodel.skinpics[i].generic.flags |= QMF_PULSEIFFOCUS;
 		s_playermodel.skinpics[i].shader = 0;
-	}
-
-	if ( s_playermodel.selectedskin >= 0 &&
-		 s_playermodel.selectedskin / MAX_SKINSPERPAGE == s_playermodel.skinpage ) {
-		i = s_playermodel.selectedskin % MAX_SKINSPERPAGE;
-		s_playermodel.skinpics[i].generic.flags |= QMF_HIGHLIGHT;
-		s_playermodel.skinpics[i].generic.flags &= ~QMF_PULSEIFFOCUS;
+		s_playermodel.skinpics[i].generic.flags |= QMF_PULSEIFFOCUS;
 	}
 
 	if ( s_playermodel.numskinpages > 1 ) {
 		s_playermodel.skinarrows.generic.flags &= ~QMF_HIDDEN;
 		s_playermodel.skinleft.generic.flags &= ~QMF_HIDDEN;
 		s_playermodel.skinright.generic.flags &= ~QMF_HIDDEN;
-		if ( s_playermodel.skinpage > 0 ) {
+		if ( s_playermodel.skinpage > 0 )
 			s_playermodel.skinleft.generic.flags &= ~QMF_INACTIVE;
-		} else {
+		else
 			s_playermodel.skinleft.generic.flags |= QMF_INACTIVE;
-		}
-		if ( s_playermodel.skinpage < s_playermodel.numskinpages - 1 ) {
+		if ( s_playermodel.skinpage < s_playermodel.numskinpages - 1 )
 			s_playermodel.skinright.generic.flags &= ~QMF_INACTIVE;
-		} else {
+		else
 			s_playermodel.skinright.generic.flags |= QMF_INACTIVE;
-		}
 	} else {
 		s_playermodel.skinarrows.generic.flags |= QMF_HIDDEN;
 		s_playermodel.skinleft.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
 		s_playermodel.skinright.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
+	}
+
+	if ( s_playermodel.selectedskin == -1 ) {
+		return;
+	}
+
+	if ( s_playermodel.selectedskin / MAX_SKINSPERPAGE == s_playermodel.skinpage ) {
+		i = s_playermodel.selectedskin % MAX_SKINSPERPAGE;
+		s_playermodel.skinpics[i].generic.flags |= QMF_HIGHLIGHT;
+		s_playermodel.skinpics[i].generic.flags &= ~QMF_PULSEIFFOCUS;
 	}
 }
 
@@ -343,9 +358,9 @@ static void PlayerModel_BuildList( void ) {
 			continue;
 		}
 
+		selected = NULL;
 		numfiles = trap_FS_GetFileList( va( "models/players/%s", dirptr ), "tga", filelist, 2048 );
 		fileptr = filelist;
-		selected = NULL;
 		for ( j = 0; j < numfiles && s_playermodel.nummodels < MAX_PLAYERMODELS; j++, fileptr += filelen + 1 ) {
 			filelen = strlen( fileptr );
 			COM_StripExtension( fileptr, skinname );
@@ -364,10 +379,9 @@ static void PlayerModel_BuildList( void ) {
 
 		if ( selected ) {
 			COM_StripExtension( selected, skinname );
-			Com_sprintf( s_playermodel.modelnames[s_playermodel.nummodels],
+			Com_sprintf( s_playermodel.modelnames[s_playermodel.nummodels++],
 				sizeof( s_playermodel.modelnames[0] ),
 				"models/players/%s/%s", dirptr, skinname );
-			s_playermodel.nummodels++;
 		}
 	}
 
@@ -378,12 +392,6 @@ static void PlayerModel_BuildList( void ) {
 }
 
 
-static const char *default_skins[3] = {
-	"icon_default",
-	"icon_blue",
-	"icon_red"
-};
-
 /*
 =================
 PlayerModel_BuildSkinList
@@ -393,69 +401,57 @@ static void PlayerModel_BuildSkinList( int modelIdx ) {
 	int		numfiles;
 	char	filelist[2048];
 	char	skinname[64];
-	char	tmpicon[MAX_QPATH];
 	char	*fileptr;
+	char	*model;
 	int		j;
 	int		k;
 	int		filelen;
 	int		special[3];
 	int		dest;
-	const char *dir;
+	int		idx;
 
 	s_playermodel.skinpage = 0;
 	s_playermodel.numskins = 0;
-	if ( modelIdx < 0 || modelIdx >= s_playermodel.nummodels ) {
-		s_playermodel.numskinpages = 0;
-		return;
-	}
 
-	dir = UIE_ModelName( s_playermodel.modelnames[modelIdx] + strlen( "models/players" ) + 1 );
-
-	for ( j = 0; j < 3; j++ ) {
+	for ( j = 0; j < 3; j++ )
 		special[j] = -1;
-	}
 
-	numfiles = trap_FS_GetFileList( va( "models/players/%s", dir ), "tga", filelist, 2048 );
+	model = s_playermodel.modelnames[modelIdx] + strlen( "models/players" ) + 1;
+	numfiles = trap_FS_GetFileList( va( "models/players/%s", UIE_ModelName( model ) ), "tga", filelist, 2048 );
 	fileptr = filelist;
 	for ( j = 0; j < numfiles && s_playermodel.numskins < MAX_PLAYERSKINS; j++, fileptr += filelen + 1 ) {
 		filelen = strlen( fileptr );
 		COM_StripExtension( fileptr, skinname );
-		if ( Q_stricmpn( skinname, "icon_", 5 ) != 0 ) {
-			continue;
+		if ( Q_stricmpn( skinname, "icon_", 5 ) == 0 ) {
+			Com_sprintf( s_playermodel.skinicons[s_playermodel.numskins],
+				sizeof( s_playermodel.skinicons[0] ),
+				"models/players/%s/%s", UIE_ModelName( model ), skinname );
+
+			for ( k = 0; k < 3; k++ )
+				if ( !Q_stricmp( skinname, default_skins[k] ) )
+					special[k] = s_playermodel.numskins;
+
+			s_playermodel.numskins++;
 		}
-
-		Com_sprintf( s_playermodel.skinicons[s_playermodel.numskins],
-			sizeof( s_playermodel.skinicons[0] ),
-			"models/players/%s/%s", dir, skinname );
-
-		for ( k = 0; k < 3; k++ ) {
-			if ( !Q_stricmp( skinname, default_skins[k] ) ) {
-				special[k] = s_playermodel.numskins;
-			}
-		}
-
-		s_playermodel.numskins++;
 	}
 
 	dest = 0;
 	for ( j = 0; j < 3; j++ ) {
-		int idx;
-
 		idx = special[j];
 		if ( idx < 0 ) {
 			continue;
 		}
 		if ( idx != dest ) {
-			memcpy( tmpicon, s_playermodel.skinicons[idx], sizeof( tmpicon ) );
-			for ( k = idx - 1; k >= dest; k-- ) {
-				memcpy( s_playermodel.skinicons[k + 1], s_playermodel.skinicons[k], sizeof( tmpicon ) );
-			}
-			memcpy( s_playermodel.skinicons[dest], tmpicon, sizeof( tmpicon ) );
+			memcpy( skinname, s_playermodel.skinicons[idx], MAX_QPATH );
+			for ( k = idx - 1; k >= dest; k-- )
+				memcpy( s_playermodel.skinicons[k + 1], s_playermodel.skinicons[k], MAX_QPATH );
+			memcpy( s_playermodel.skinicons[dest], skinname, MAX_QPATH );
 
 			for ( k = j + 1; k < 3; k++ ) {
-				if ( special[k] != -1 && special[k] < idx ) {
+				if ( special[k] == -1 )
+					continue;
+				if ( special[k] < idx )
 					special[k]++;
-				}
 			}
 		}
 		dest++;
@@ -511,96 +507,79 @@ static void PlayerModel_SetActiveControls( void ) {
 	int i;
 
 	if ( s_playermodel.animating ) {
+		s_playermodel.framel.generic.flags     |= QMF_HIDDEN;
+		s_playermodel.arrows.generic.flags     |= QMF_HIDDEN;
+		s_playermodel.skinarrows.generic.flags |= QMF_HIDDEN;
+		s_playermodel.ports.generic.flags      |= QMF_HIDDEN;
+		s_playermodel.skinports.generic.flags  |= QMF_HIDDEN;
+		s_playermodel.up.generic.flags         |= QMF_HIDDEN|QMF_INACTIVE;
+		s_playermodel.down.generic.flags       |= QMF_HIDDEN|QMF_INACTIVE;
+		s_playermodel.skinleft.generic.flags   |= QMF_HIDDEN|QMF_INACTIVE;
+		s_playermodel.skinright.generic.flags  |= QMF_HIDDEN|QMF_INACTIVE;
+		s_playermodel.bodypart.generic.flags   |= QMF_HIDDEN|QMF_INACTIVE;
+		s_playermodel.splitmodel.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
+		s_playermodel.animsfx.generic.flags    &= ~(QMF_HIDDEN|QMF_INACTIVE);
+
 		s_playermodel.animate.generic.name = MODEL_SELECT0;
 		s_playermodel.animate.focuspic     = MODEL_SELECT1;
 		s_playermodel.animate.shader       = 0;
 		s_playermodel.animate.focusshader  = 0;
 
-		s_playermodel.framel.generic.flags    |= QMF_HIDDEN;
-		s_playermodel.ports.generic.flags     |= QMF_HIDDEN;
-		s_playermodel.skinports.generic.flags |= QMF_HIDDEN;
-		s_playermodel.arrows.generic.flags    |= QMF_HIDDEN;
-		s_playermodel.up.generic.flags        |= QMF_HIDDEN|QMF_INACTIVE;
-		s_playermodel.down.generic.flags      |= QMF_HIDDEN|QMF_INACTIVE;
-		s_playermodel.skinarrows.generic.flags|= QMF_HIDDEN;
-		s_playermodel.skinleft.generic.flags  |= QMF_HIDDEN|QMF_INACTIVE;
-		s_playermodel.skinright.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
-
-		for ( i = 0; i < MAX_MODELSPERPAGE; i++ ) {
+		for ( i = 0; i < MAX_MODELSPERPAGE; i++ )
 			s_playermodel.pics[i].generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
-		}
-		for ( i = 0; i < MAX_SKINSPERPAGE; i++ ) {
+		for ( i = 0; i < MAX_SKINSPERPAGE; i++ )
 			s_playermodel.skinpics[i].generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
-		}
-
-		s_playermodel.splitmodel.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
-		s_playermodel.bodypart.generic.flags   |= QMF_HIDDEN|QMF_INACTIVE;
-		s_playermodel.animsfx.generic.flags    &= ~(QMF_HIDDEN|QMF_INACTIVE);
-
-		for ( i = 0; i < numAnimControls; i++ ) {
+		for ( i = 0; i < numAnimControls; i++ )
 			s_playermodel.animitems[i].generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
-		}
 	} else {
+		s_playermodel.framel.generic.flags     &= ~QMF_HIDDEN;
+		s_playermodel.arrows.generic.flags     &= ~QMF_HIDDEN;
+		s_playermodel.skinarrows.generic.flags &= ~QMF_HIDDEN;
+		s_playermodel.ports.generic.flags      &= ~QMF_HIDDEN;
+		s_playermodel.skinports.generic.flags  &= ~QMF_HIDDEN;
+		s_playermodel.animsfx.generic.flags    |= QMF_HIDDEN|QMF_INACTIVE;
+		s_playermodel.bodypart.generic.flags   &= ~(QMF_HIDDEN|QMF_INACTIVE);
+		s_playermodel.splitmodel.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
+
 		s_playermodel.animate.generic.name = MODEL_ANIMATE0;
 		s_playermodel.animate.focuspic     = MODEL_ANIMATE1;
 		s_playermodel.animate.shader       = 0;
 		s_playermodel.animate.focusshader  = 0;
 
-		s_playermodel.framel.generic.flags    &= ~QMF_HIDDEN;
-		s_playermodel.ports.generic.flags     &= ~QMF_HIDDEN;
-		s_playermodel.skinports.generic.flags &= ~QMF_HIDDEN;
-		s_playermodel.arrows.generic.flags    &= ~QMF_HIDDEN;
-		s_playermodel.up.generic.flags        &= ~QMF_HIDDEN;
-		s_playermodel.down.generic.flags      &= ~QMF_HIDDEN;
-		s_playermodel.skinarrows.generic.flags&= ~QMF_HIDDEN;
-		s_playermodel.skinleft.generic.flags  &= ~QMF_HIDDEN;
-		s_playermodel.skinright.generic.flags &= ~QMF_HIDDEN;
-
-		for ( i = 0; i < MAX_MODELSPERPAGE; i++ ) {
+		for ( i = 0; i < MAX_MODELSPERPAGE; i++ )
 			s_playermodel.pics[i].generic.flags &= ~QMF_HIDDEN;
-		}
-		for ( i = 0; i < MAX_SKINSPERPAGE; i++ ) {
+		for ( i = 0; i < MAX_SKINSPERPAGE; i++ )
 			s_playermodel.skinpics[i].generic.flags &= ~QMF_HIDDEN;
-		}
-
-		s_playermodel.splitmodel.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
-		if ( s_playermodel.splitmodel.curvalue == 0 ) {
-			s_playermodel.bodypart.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
-		} else {
-			s_playermodel.bodypart.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
-		}
-		s_playermodel.animsfx.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
-
-		for ( i = 0; i < numAnimControls; i++ ) {
-			s_playermodel.animitems[i].generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
-		}
 
 		PlayerModel_UpdateGrid();
 		PlayerModel_UpdateSkinGrid();
+
+		if ( s_playermodel.splitmodel.curvalue )
+			s_playermodel.bodypart.generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
+		else
+			s_playermodel.bodypart.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
+
+		for ( i = 0; i < numAnimControls; i++ )
+			s_playermodel.animitems[i].generic.flags |= QMF_HIDDEN|QMF_INACTIVE;
 	}
 }
 
 
 /*
 =================
-PlayerModel_GetActiveStrings
+PlayerModel_AnimEvent
 =================
 */
-static void PlayerModel_GetActiveStrings( char **body, char **head ) {
-	switch ( UIE_PlayerInfo_GetTeamModel() ) {
-	case MODELTYPE_TEAM:
-		*body = s_playermodel.model.team_modelskin;
-		*head = s_playermodel.model.team_headskin;
-		break;
-	case MODELTYPE_ENEMY:
-		*body = s_playermodel.model.enemy_modelskin;
-		*head = s_playermodel.model.enemy_headskin;
-		break;
-	default:
-		*body = s_playermodel.model.modelskin;
-		*head = s_playermodel.model.headskin;
-		break;
-	}
+static void PlayerModel_AnimEvent( void *ptr, int event ) {
+	int idx;
+	menucommon_s *m;
+
+	if ( event != QM_ACTIVATED )
+		return;
+
+	m = (menucommon_s *)ptr;
+	idx = m->id - ID_ANIMCONTROL0;
+	UIE_PlayerInfo_ChangeTimedAnimation( &s_playermodel.model, animControls[idx].anim );
 }
 
 
@@ -610,26 +589,47 @@ PlayerModel_SelectCurrent
 =================
 */
 static qboolean PlayerModel_SelectCurrent( qboolean keepModel ) {
-	char *body;
-	char *head;
 	const char *target;
 	const char *ptr;
+	int len;
 	char modelName[MAX_QPATH];
 	char skinName[MAX_QPATH];
 	char prefix[MAX_QPATH];
 	qboolean isBody;
 	qboolean found;
+	int type;
 	int oldpage;
-	int len;
 	int i;
 
-	PlayerModel_GetActiveStrings( &body, &head );
-	if ( s_playermodel.splitmodel.curvalue == 0 && s_playermodel.bodypart.curvalue == 1 ) {
-		target = head;
-		isBody = qfalse;
-	} else {
-		target = body;
+	type = UIE_PlayerInfo_GetTeamModel();
+	isBody = qfalse;
+	if ( s_playermodel.splitmodel.curvalue != 0 || s_playermodel.bodypart.curvalue == 0 )
 		isBody = qtrue;
+
+	if ( isBody ) {
+		switch ( type ) {
+		case MODELTYPE_DM:
+			target = s_playermodel.model.modelskin;
+			break;
+		case MODELTYPE_TEAM:
+			target = s_playermodel.model.team_modelskin;
+			break;
+		case MODELTYPE_ENEMY:
+			target = s_playermodel.model.enemy_modelskin;
+			break;
+		}
+	} else {
+		switch ( type ) {
+		case MODELTYPE_DM:
+			target = s_playermodel.model.headskin;
+			break;
+		case MODELTYPE_TEAM:
+			target = s_playermodel.model.team_headskin;
+			break;
+		case MODELTYPE_ENEMY:
+			target = s_playermodel.model.enemy_headskin;
+			break;
+		}
 	}
 
 	ptr = strchr( target, '/' );
@@ -654,13 +654,11 @@ static qboolean PlayerModel_SelectCurrent( qboolean keepModel ) {
 		return qfalse;
 	}
 
-	Com_sprintf( prefix, sizeof( prefix ), "models/players/%s/", modelName );
-	len = strlen( prefix );
 	found = qfalse;
+	strcpy( prefix, va( "models/players/%s/", modelName ) );
+	len = strlen( prefix );
 	for ( i = 0; i < s_playermodel.nummodels; i++ ) {
 		if ( Q_stricmpn( s_playermodel.modelnames[i], prefix, len ) == 0 ) {
-			s_playermodel.selectedmodel = i;
-			s_playermodel.modelpage = i / MAX_MODELSPERPAGE;
 			found = qtrue;
 			break;
 		}
@@ -669,13 +667,14 @@ static qboolean PlayerModel_SelectCurrent( qboolean keepModel ) {
 		return qfalse;
 	}
 
+	s_playermodel.selectedmodel = i;
+	s_playermodel.modelpage = i / MAX_MODELSPERPAGE;
+
 	PlayerModel_BuildSkinList( s_playermodel.selectedmodel );
 	found = qfalse;
 	for ( i = 0; i < s_playermodel.numskins; i++ ) {
-		char *p = strstr( s_playermodel.skinicons[i], "icon_" );
-		if ( p && Q_stricmp( p + 5, skinName ) == 0 ) {
-			s_playermodel.selectedskin = i;
-			s_playermodel.skinpage = i / MAX_SKINSPERPAGE;
+		ptr = strstr( s_playermodel.skinicons[i], "icon_" );
+		if ( ptr && Q_stricmp( ptr + 5, skinName ) == 0 ) {
 			found = qtrue;
 			break;
 		}
@@ -687,6 +686,8 @@ static qboolean PlayerModel_SelectCurrent( qboolean keepModel ) {
 	if ( keepModel && oldpage != s_playermodel.modelpage ) {
 		s_playermodel.modelpage = oldpage;
 	}
+	s_playermodel.selectedskin = i;
+	s_playermodel.skinpage = i / MAX_SKINSPERPAGE;
 	return qtrue;
 }
 
@@ -697,11 +698,21 @@ PlayerModel_SyncSplitMode
 =================
 */
 static void PlayerModel_SyncSplitMode( qboolean switchType ) {
-	char *body;
 	char *head;
 	char tmp[MAX_QPATH];
 
-	PlayerModel_GetActiveStrings( &body, &head );
+	switch ( UIE_PlayerInfo_GetTeamModel() ) {
+	case MODELTYPE_DM:
+		head = s_playermodel.model.headskin;
+		break;
+	case MODELTYPE_TEAM:
+		head = s_playermodel.model.team_headskin;
+		break;
+	case MODELTYPE_ENEMY:
+		head = s_playermodel.model.enemy_headskin;
+		break;
+	}
+
 	if ( switchType ) {
 		Q_strncpyz( tmp, s_playermodel.savedModel, sizeof( tmp ) );
 		Q_strncpyz( s_playermodel.savedModel, s_playermodel.savedOtherModel, sizeof( s_playermodel.savedModel ) );
@@ -716,42 +727,11 @@ static void PlayerModel_SyncSplitMode( qboolean switchType ) {
 
 /*
 =================
-PlayerModel_AnimEvent
-=================
-*/
-static void PlayerModel_AnimEvent( void *ptr, int event ) {
-	int idx;
-
-	if ( event != QM_ACTIVATED ) {
-		return;
-	}
-	idx = ((menucommon_s *)ptr)->id - ID_ANIMCONTROL0;
-	if ( idx >= 0 && idx < numAnimControls ) {
-		UIE_PlayerInfo_ChangeTimedAnimation( &s_playermodel.model, animControls[idx].anim );
-	}
-}
-
-
-/*
-=================
-PlayerModel_RotateEvent
-=================
-*/
-static void PlayerModel_RotateEvent( void *ptr, int event ) {
-	if ( event != QM_ACTIVATED ) {
-		return;
-	}
-	UIE_ModelRotate_Event( &s_playermodel.model.spin, ((menucommon_s *)ptr)->id );
-}
-
-
-/*
-=================
 PlayerModel_MenuEvent
 =================
 */
 static void PlayerModel_MenuEvent( void *ptr, int event ) {
-	int tmp;
+	static int tmp;
 
 	if ( event != QM_ACTIVATED ) {
 		return;
@@ -959,22 +939,14 @@ static void PlayerModel_PicDraw( void *self ) {
 	fx = x - 16.0f + 1.0f;
 	fy = y - 16.0f;
 
-	if ( b->generic.flags & QMF_RIGHT_JUSTIFY ) {
-		x = x - w;
-	} else if ( b->generic.flags & QMF_CENTER_JUSTIFY ) {
-		x = x - w / 2;
-	}
-
 	if ( b->generic.name && !b->shader ) {
 		b->shader = trap_R_RegisterShaderNoMip( b->generic.name );
-		if ( !b->shader && b->errorpic ) {
+		if ( !b->shader && b->errorpic )
 			b->shader = trap_R_RegisterShaderNoMip( b->errorpic );
-		}
 	}
 
-	if ( b->focuspic && !b->focusshader ) {
+	if ( b->focuspic && !b->focusshader )
 		b->focusshader = trap_R_RegisterShaderNoMip( b->focuspic );
-	}
 
 	if ( b->generic.flags & QMF_GRAYED ) {
 		if ( b->shader ) {
@@ -983,9 +955,8 @@ static void PlayerModel_PicDraw( void *self ) {
 			trap_R_SetColor( NULL );
 		}
 	} else {
-		if ( b->shader ) {
+		if ( b->shader )
 			UI_DrawHandlePic( x, y, w, h, b->shader );
-		}
 
 		if ( ( b->generic.flags & QMF_PULSE ) ||
 			 ( ( b->generic.flags & QMF_PULSEIFFOCUS ) && ( Menu_ItemAtCursor( b->generic.parent ) == b ) ) ) {
@@ -994,9 +965,8 @@ static void PlayerModel_PicDraw( void *self ) {
 				tempcolor[1] = b->focuscolor[1];
 				tempcolor[2] = b->focuscolor[2];
 				color = tempcolor;
-			} else {
+			} else
 				color = pulse_color;
-			}
 			color[3] = 0.5f + 0.5f * sin( uis.realtime / PULSE_DIVISOR );
 
 			trap_R_SetColor( color );
@@ -1005,16 +975,14 @@ static void PlayerModel_PicDraw( void *self ) {
 		} else if ( ( b->generic.flags & QMF_HIGHLIGHT ) ||
 					( ( b->generic.flags & QMF_HIGHLIGHT_IF_FOCUS ) && ( Menu_ItemAtCursor( b->generic.parent ) == b ) ) ) {
 			sel = trap_R_RegisterShaderNoMip( MODEL_SELECTED );
-			if ( !sel ) {
+			if ( !sel )
 				sel = b->focusshader;
-			}
 			if ( b->focuscolor ) {
 				trap_R_SetColor( b->focuscolor );
 				UI_DrawHandlePic( x, y, w, h, sel );
 				trap_R_SetColor( NULL );
-			} else {
+			} else
 				UI_DrawHandlePic( x, y, w, h, sel );
-			}
 		}
 	}
 }
@@ -1033,27 +1001,52 @@ static qboolean PlayerModel_SetModelFromSelection( const char *iconpath ) {
 
 	start = iconpath + strlen( "models/players" ) + 1;
 	ptr = strstr( start, "icon_" );
-	if ( !ptr ) {
-		return qfalse;
-	}
+	if ( ptr ) {
+		switch ( UIE_PlayerInfo_GetTeamModel() ) {
+		case MODELTYPE_DM:
+			body = s_playermodel.model.modelskin;
+			head = s_playermodel.model.headskin;
+			break;
+		case MODELTYPE_TEAM:
+			body = s_playermodel.model.team_modelskin;
+			head = s_playermodel.model.team_headskin;
+			break;
+		case MODELTYPE_ENEMY:
+			body = s_playermodel.model.enemy_modelskin;
+			head = s_playermodel.model.enemy_headskin;
+			break;
+		}
+		if ( s_playermodel.splitmodel.curvalue != 0 || s_playermodel.bodypart.curvalue == 1 ) {
+			Q_strncpyz( head, start, ptr - start + 1 );
+			strcat( head, ptr + 5 );
+		}
+		if ( s_playermodel.splitmodel.curvalue != 0 || s_playermodel.bodypart.curvalue == 0 ) {
+			Q_strncpyz( body, start, ptr - start + 1 );
+			strcat( body, ptr + 5 );
+		}
+		if ( s_playermodel.splitmodel.curvalue == 0 && s_playermodel.bodypart.curvalue == 0 ) {
+			Q_strncpyz( s_playermodel.savedModel, body, sizeof( s_playermodel.savedModel ) );
+		}
 
-	PlayerModel_GetActiveStrings( &body, &head );
-	if ( s_playermodel.splitmodel.curvalue != 0 || s_playermodel.bodypart.curvalue == 1 ) {
-		Q_strncpyz( head, start, ptr - start + 1 );
-		strcat( head, ptr + 5 );
+		if ( trap_MemoryRemaining() > LOW_MEMORY ) {
+			s_playermodel.model.bForceUpdate = qtrue;
+		}
+		return qtrue;
 	}
-	if ( s_playermodel.splitmodel.curvalue != 0 || s_playermodel.bodypart.curvalue == 0 ) {
-		Q_strncpyz( body, start, ptr - start + 1 );
-		strcat( body, ptr + 5 );
-	}
-	if ( s_playermodel.splitmodel.curvalue == 0 && s_playermodel.bodypart.curvalue == 0 ) {
-		Q_strncpyz( s_playermodel.savedModel, body, sizeof( s_playermodel.savedModel ) );
-	}
+	return qfalse;
+}
 
-	if ( trap_MemoryRemaining() > LOW_MEMORY ) {
-		s_playermodel.model.bForceUpdate = qtrue;
+
+/*
+=================
+PlayerModel_RotateEvent
+=================
+*/
+static void PlayerModel_RotateEvent( void *ptr, int event ) {
+	if ( event != QM_ACTIVATED ) {
+		return;
 	}
-	return qtrue;
+	UIE_ModelRotate_Event( &s_playermodel.model.spin, ((menucommon_s *)ptr)->id );
 }
 
 
@@ -1076,24 +1069,22 @@ static void PlayerModel_PicEvent( void *ptr, int event ) {
 	}
 
 	i = ((menucommon_s *)ptr)->id - ID_PLAYERPIC0;
-	modelnum = s_playermodel.modelpage * MAX_MODELSPERPAGE + i;
 	s_playermodel.pics[i].generic.flags |= QMF_HIGHLIGHT;
 	s_playermodel.pics[i].generic.flags &= ~QMF_PULSEIFFOCUS;
 
-	if ( !PlayerModel_SetModelFromSelection( s_playermodel.modelnames[modelnum] ) ) {
-		return;
-	}
-
-	s_playermodel.selectedmodel = modelnum;
-	PlayerModel_BuildSkinList( modelnum );
-	for ( i = 0; i < s_playermodel.numskins; i++ ) {
-		if ( !Q_stricmp( s_playermodel.modelnames[modelnum], s_playermodel.skinicons[i] ) ) {
-			s_playermodel.selectedskin = i;
-			s_playermodel.skinpage = i / MAX_SKINSPERPAGE;
-			break;
+	modelnum = s_playermodel.modelpage * MAX_MODELSPERPAGE + i;
+	if ( PlayerModel_SetModelFromSelection( s_playermodel.modelnames[modelnum] ) ) {
+		s_playermodel.selectedmodel = modelnum;
+		PlayerModel_BuildSkinList( modelnum );
+		for ( i = 0; i < s_playermodel.numskins; i++ ) {
+			if ( !Q_stricmp( s_playermodel.modelnames[modelnum], s_playermodel.skinicons[i] ) ) {
+				s_playermodel.selectedskin = i;
+				s_playermodel.skinpage = i / MAX_SKINSPERPAGE;
+				break;
+			}
 		}
+		PlayerModel_UpdateSkinGrid();
 	}
-	PlayerModel_UpdateSkinGrid();
 }
 
 
@@ -1116,10 +1107,10 @@ static void PlayerModel_SkinEvent( void *ptr, int event ) {
 	}
 
 	i = ((menucommon_s *)ptr)->id - ID_SKINPIC0;
-	skinnum = s_playermodel.skinpage * MAX_SKINSPERPAGE + i;
 	s_playermodel.skinpics[i].generic.flags |= QMF_HIGHLIGHT;
 	s_playermodel.skinpics[i].generic.flags &= ~QMF_PULSEIFFOCUS;
 
+	skinnum = s_playermodel.skinpage * MAX_SKINSPERPAGE + i;
 	if ( PlayerModel_SetModelFromSelection( s_playermodel.skinicons[skinnum] ) ) {
 		s_playermodel.selectedskin = skinnum;
 	}
@@ -1132,40 +1123,55 @@ PlayerModel_DrawModelNames
 =================
 */
 static void PlayerModel_DrawModelNames( int highlightFlags ) {
+	model_t *m;
 	char *body;
 	char *head;
 	float scale;
 	int style;
 	int dy;
 
-	PlayerModel_GetActiveStrings( &body, &head );
+	m = &s_playermodel.model;
+	switch ( UIE_PlayerInfo_GetTeamModel() ) {
+	case MODELTYPE_DM:
+		head = m->headskin;
+		body = m->modelskin;
+		break;
+	case MODELTYPE_TEAM:
+		head = m->team_headskin;
+		body = m->team_modelskin;
+		break;
+	case MODELTYPE_ENEMY:
+		head = m->enemy_headskin;
+		body = m->enemy_modelskin;
+		break;
+	}
+
 	if ( Q_stricmp( head, body ) == 0 ) {
 		UI_DrawProportionalString( 497, 64, UIE_ModelName( body ), UI_CENTER, text_color_normal );
 		UI_DrawProportionalString( 497, 378, UIE_ModelSkin( body ), UI_CENTER, text_color_normal );
-		return;
-	}
-
-	scale = UI_ProportionalSizeScale( UI_SMALLFONT );
-
-	style = UI_CENTER;
-	if ( highlightFlags & 1 ) {
-		dy = (int)( 27.0f * scale / 2.0f );
-		style |= UI_SMALLFONT | UI_INVERSE;
 	} else {
-		dy = 13;
-	}
-	UI_DrawProportionalString( 497, 64 - dy, UIE_ModelName( head ), style, text_color_normal );
-	UI_DrawProportionalString( 497, 64 + dy, UIE_ModelSkin( head ), style, text_color_normal );
+		scale = UI_ProportionalSizeScale( UI_SMALLFONT );
 
-	style = UI_CENTER;
-	if ( highlightFlags & 2 ) {
-		dy = (int)( 27.0f * scale / 2.0f );
-		style |= UI_SMALLFONT | UI_INVERSE;
-	} else {
-		dy = 13;
+		style = UI_CENTER;
+		if ( highlightFlags & 1 ) {
+			dy = (int)( 27.0f * scale / 2.0f );
+			style |= UI_SMALLFONT | UI_INVERSE;
+		} else {
+			dy = 13;
+		}
+		UI_DrawProportionalString( 497, 64 - dy, UIE_ModelName( head ), style, text_color_normal );
+		UI_DrawProportionalString( 497, 64 + dy, UIE_ModelSkin( head ), style, text_color_normal );
+
+		style = UI_CENTER;
+		if ( highlightFlags & 2 ) {
+			dy = (int)( 27.0f * scale / 2.0f );
+			style |= UI_SMALLFONT | UI_INVERSE;
+		} else {
+			dy = 13;
+		}
+		UI_DrawProportionalString( 497, 378 - dy, UIE_ModelName( body ), style, text_color_normal );
+		UI_DrawProportionalString( 497, 378 + dy, UIE_ModelSkin( body ), style, text_color_normal );
 	}
-	UI_DrawProportionalString( 497, 378 - dy, UIE_ModelName( body ), style, text_color_normal );
-	UI_DrawProportionalString( 497, 378 + dy, UIE_ModelSkin( body ), style, text_color_normal );
 }
 
 
@@ -1196,6 +1202,7 @@ PlayerModel_SetMenuItems
 =================
 */
 static void PlayerModel_SetMenuItems( void ) {
+	model_t *m;
 	char *body;
 	char *head;
 	char *otherBody;
@@ -1203,35 +1210,43 @@ static void PlayerModel_SetMenuItems( void ) {
 
 	s_playermodel.animsfx.curvalue = (int)trap_Cvar_VariableValue( "uie_s_animsfx" );
 
+	m = &s_playermodel.model;
 	switch ( UIE_PlayerInfo_GetTeamModel() ) {
+	case MODELTYPE_DM:
+		s_playermodel.modeltype.curvalue = MODELTYPE_DM;
+		body = m->modelskin;
+		head = m->headskin;
+		otherBody = m->enemy_modelskin;
+		otherHead = m->enemy_headskin;
+		break;
 	case MODELTYPE_TEAM:
 		s_playermodel.modeltype.curvalue = MODELTYPE_TEAM;
-		body = s_playermodel.model.team_modelskin;
-		head = s_playermodel.model.team_headskin;
-		otherBody = s_playermodel.model.modelskin;
-		otherHead = s_playermodel.model.headskin;
+		body = m->team_modelskin;
+		head = m->team_headskin;
+		otherBody = m->modelskin;
+		otherHead = m->headskin;
 		break;
 	case MODELTYPE_ENEMY:
 		s_playermodel.modeltype.curvalue = MODELTYPE_ENEMY;
-		body = s_playermodel.model.enemy_modelskin;
-		head = s_playermodel.model.enemy_headskin;
-		otherBody = s_playermodel.model.team_modelskin;
-		otherHead = s_playermodel.model.team_headskin;
-		break;
-	default:
-		s_playermodel.modeltype.curvalue = MODELTYPE_DM;
-		body = s_playermodel.model.modelskin;
-		head = s_playermodel.model.headskin;
-		otherBody = s_playermodel.model.enemy_modelskin;
-		otherHead = s_playermodel.model.enemy_headskin;
+		body = m->enemy_modelskin;
+		head = m->enemy_headskin;
+		otherBody = m->team_modelskin;
+		otherHead = m->team_headskin;
 		break;
 	}
 
-	s_playermodel.splitmodel.curvalue = ( Q_stricmp( body, head ) == 0 ) ? 1 : 0;
-	s_playermodel.savedSimpleMode = ( Q_stricmp( otherBody, otherHead ) == 0 ) ? 1 : 0;
+	if ( Q_stricmp( body, head ) == 0 )
+		s_playermodel.splitmodel.curvalue = 1;
+	else
+		s_playermodel.splitmodel.curvalue = 0;
 
-	Q_strncpyz( s_playermodel.savedModel, body, sizeof( s_playermodel.savedModel ) );
-	Q_strncpyz( s_playermodel.savedOtherModel, otherBody, sizeof( s_playermodel.savedOtherModel ) );
+	if ( Q_stricmp( otherBody, otherHead ) == 0 )
+		s_playermodel.savedSimpleMode = 1;
+	else
+		s_playermodel.savedSimpleMode = 0;
+
+	strncpy( s_playermodel.savedModel, body, sizeof( s_playermodel.savedModel ) );
+	strncpy( s_playermodel.savedOtherModel, otherBody, sizeof( s_playermodel.savedOtherModel ) );
 
 	PlayerModel_SelectCurrent( qfalse );
 }
@@ -1246,6 +1261,7 @@ static void PlayerModel_SpinControlInit( menulist_s *s ) {
 	float scale;
 	int x, y;
 	int maxw;
+	int w;
 	int h;
 	const char *str;
 
@@ -1257,7 +1273,7 @@ static void PlayerModel_SpinControlInit( menulist_s *s ) {
 
 	s->numitems = 0;
 	while ( ( str = s->itemnames[s->numitems] ) != NULL ) {
-		int w = (int)( UI_ProportionalStringWidth( str ) * scale );
+		w = (int)( UI_ProportionalStringWidth( str ) * scale );
 		if ( w > maxw ) {
 			maxw = w;
 		}
@@ -1322,8 +1338,8 @@ static void PlayerModel_MenuDraw( void ) {
 	Menu_Draw( &s_playermodel.menu );
 
 	if ( !s_playermodel.animating ) {
-		char ch[2];
 		const char *p;
+		char ch[2];
 		int y;
 
 		ch[1] = '\0';
@@ -1347,13 +1363,14 @@ PlayerModel_MenuInit
 static void PlayerModel_MenuInit( void ) {
 	int	i, j, k;
 	int	x, y;
+	menutext_s *t;
 
 	memset( &s_playermodel, 0, sizeof( playermodel_t ) );
 
+	s_playermodel.menu.draw       = PlayerModel_MenuDraw;
 	PlayerModel_Cache();
 
 	s_playermodel.menu.key        = PlayerModel_MenuKey;
-	s_playermodel.menu.draw       = PlayerModel_MenuDraw;
 	s_playermodel.menu.wrapAround = qtrue;
 	s_playermodel.menu.fullscreen = qtrue;
 
@@ -1394,43 +1411,43 @@ static void PlayerModel_MenuInit( void ) {
 		for ( j = 0; j < PLAYERGRID_COLS; j++, k++ ) {
 			s_playermodel.pics[k].generic.type      = MTYPE_BITMAP;
 			s_playermodel.pics[k].generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_NODEFAULTINIT;
+			s_playermodel.pics[k].generic.id        = ID_PLAYERPIC0 + k;
+			s_playermodel.pics[k].generic.ownerdraw = PlayerModel_PicDraw;
+			s_playermodel.pics[k].generic.callback  = PlayerModel_PicEvent;
 			s_playermodel.pics[k].generic.x         = x;
 			s_playermodel.pics[k].generic.y         = y;
 			s_playermodel.pics[k].width             = 64;
 			s_playermodel.pics[k].height            = 64;
 			s_playermodel.pics[k].focuspic          = MODEL_SELECT;
 			s_playermodel.pics[k].focuscolor        = colorRed;
-			s_playermodel.pics[k].generic.callback  = PlayerModel_PicEvent;
-			s_playermodel.pics[k].generic.ownerdraw = PlayerModel_PicDraw;
-			s_playermodel.pics[k].generic.id        = ID_PLAYERPIC0 + k;
 			PlayerModel_PicInit( &s_playermodel.pics[k] );
 			x += 64 + 8;
 		}
 		y += 64 + 8;
 	}
 
+	y = 344;
+	x = 4;
 	s_playermodel.skinports.generic.type  = MTYPE_BITMAP;
 	s_playermodel.skinports.generic.name  = MODEL_SKINPORTS;
 	s_playermodel.skinports.generic.flags = QMF_LEFT_JUSTIFY|QMF_INACTIVE;
-	s_playermodel.skinports.generic.x     = 4;
-	s_playermodel.skinports.generic.y     = 344;
+	s_playermodel.skinports.generic.x     = x;
+	s_playermodel.skinports.generic.y     = y;
 	s_playermodel.skinports.width         = 352;
 	s_playermodel.skinports.height        = 64;
 
-	x = 4;
-	y = 344;
 	for ( i = 0; i < MAX_SKINSPERPAGE; i++ ) {
 		s_playermodel.skinpics[i].generic.type      = MTYPE_BITMAP;
 		s_playermodel.skinpics[i].generic.flags     = QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS|QMF_NODEFAULTINIT;
+		s_playermodel.skinpics[i].generic.id        = ID_SKINPIC0 + i;
+		s_playermodel.skinpics[i].generic.ownerdraw = PlayerModel_PicDraw;
+		s_playermodel.skinpics[i].generic.callback  = PlayerModel_SkinEvent;
 		s_playermodel.skinpics[i].generic.x         = x;
 		s_playermodel.skinpics[i].generic.y         = y;
 		s_playermodel.skinpics[i].width             = 64;
 		s_playermodel.skinpics[i].height            = 64;
 		s_playermodel.skinpics[i].focuspic          = MODEL_SELECT;
 		s_playermodel.skinpics[i].focuscolor        = colorRed;
-		s_playermodel.skinpics[i].generic.callback  = PlayerModel_SkinEvent;
-		s_playermodel.skinpics[i].generic.ownerdraw = PlayerModel_PicDraw;
-		s_playermodel.skinpics[i].generic.id        = ID_SKINPIC0 + i;
 		PlayerModel_PicInit( &s_playermodel.skinpics[i] );
 		x += 64 + 8;
 	}
@@ -1573,13 +1590,13 @@ static void PlayerModel_MenuInit( void ) {
 	s_playermodel.uiename.focuspic      = MODEL_UIE_NAME;
 	s_playermodel.uiename.focuscolor    = uie_name_color;
 
-	if ( numAnimControls > MAX_ANIMCONTROLS ) {
+	if ( MAX_ANIMCONTROLS < numAnimControls ) {
 		trap_Print( "Animation menu: not enough controls\n" );
 		numAnimControls = MAX_ANIMCONTROLS;
 	}
 
 	for ( i = 0; i < numAnimControls; i++ ) {
-		menutext_s *t = &s_playermodel.animitems[i];
+		t = &s_playermodel.animitems[i];
 		animControls[i].item = t;
 		t->generic.type     = MTYPE_PTEXT;
 		t->generic.flags    = QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS|QMF_SMALLFONT;

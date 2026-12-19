@@ -185,9 +185,6 @@ typedef struct {
 	menuframework_s		menu;
 
 	menutext_s			banner;
-	menutext_s			practice;
-	menubitmap_s		grlogo;
-	menutext_s			grname;
 
 	menulist_s			master;
 	menulist_s			gametype;
@@ -224,6 +221,11 @@ typedef struct {
 	int					refreshtime;
 	char				favoriteaddresses[MAX_RECENTSERVERS][MAX_ADDRESSLENGTH];
 	int					numfavoriteaddresses;
+
+	menubitmap_s		grlogo;
+	menubitmap_s		grlogo_unused;
+	menutext_s			grname;
+	menutext_s			practice;
 } recentservers_t;
 
 static recentservers_t	g_recentservers;
@@ -525,11 +527,9 @@ static void RecentServers_Remove( void ) {
 	tableptr      = &g_recentservers.table[g_recentservers.list.curvalue];
 	servernodeptr = tableptr->servernode;
 
-	for( i = 0; i < g_recentservers.numfavoriteaddresses; i++ ) {
-		if( !Q_stricmp( g_recentservers.favoriteaddresses[i], servernodeptr->adrstr ) ) {
+	for( i = 0; i < g_recentservers.numfavoriteaddresses; i++ )
+		if( !Q_stricmp( g_recentservers.favoriteaddresses[i], servernodeptr->adrstr ) )
 			break;
-		}
-	}
 
 	if( i <= g_recentservers.numfavoriteaddresses - 1 ) {
 		if( i < g_recentservers.numfavoriteaddresses - 1 ) {
@@ -539,11 +539,9 @@ static void RecentServers_Remove( void ) {
 		g_recentservers.numfavoriteaddresses--;
 	}
 
-	for( i = 0; i < g_rs_numfavoriteservers; i++ ) {
-		if( &g_rs_favoriteserverlist[i] == servernodeptr ) {
+	for( i = 0; i < g_rs_numfavoriteservers; i++ )
+		if( &g_rs_favoriteserverlist[i] == servernodeptr )
 			break;
-		}
-	}
 
 	if( i <= g_rs_numfavoriteservers - 1 ) {
 		if( i < g_rs_numfavoriteservers - 1 ) {
@@ -619,11 +617,9 @@ static void RecentServers_InsertFavorites( void ) {
 	info[0] = '\0';
 	Info_SetValueForKey( info, "hostname", "No Response" );
 	for( i = 0; i < g_recentservers.numfavoriteaddresses; i++ ) {
-		for( j = 0; j < g_rs_numfavoriteservers; j++ ) {
-			if( !Q_stricmp( g_recentservers.favoriteaddresses[i], g_rs_favoriteserverlist[j].adrstr ) ) {
+		for( j = 0; j < g_rs_numfavoriteservers; j++ )
+			if( !Q_stricmp( g_recentservers.favoriteaddresses[i], g_rs_favoriteserverlist[j].adrstr ) )
 				break;
-			}
-		}
 
 		if( j >= g_rs_numfavoriteservers ) {
 			RecentServers_Insert( g_recentservers.favoriteaddresses[i], info, RecentServers_MaxPing() );
@@ -661,11 +657,9 @@ static void RecentServers_LoadFavorites( void ) {
 
 		strcpy( g_recentservers.favoriteaddresses[g_rs_numfavoriteservers], adrstr );
 
-		for( j = 0; j < numtempitems; j++ ) {
-			if( !Q_stricmp( templist[j].adrstr, adrstr ) ) {
+		for( j = 0; j < numtempitems; j++ )
+			if( !Q_stricmp( templist[j].adrstr, adrstr ) )
 				break;
-			}
-		}
 
 		if( j < numtempitems ) {
 			memcpy( &g_rs_favoriteserverlist[g_rs_numfavoriteservers], &templist[j], sizeof( rs_servernode_t ) );
@@ -741,11 +735,9 @@ static void RecentServers_DoRefresh( void ) {
 			continue;
 		}
 
-		for( j = 0; j < MAX_PINGREQUESTS; j++ ) {
-			if( !Q_stricmp( adrstr, g_recentservers.pinglist[j].adrstr ) ) {
+		for( j = 0; j < MAX_PINGREQUESTS; j++ )
+			if( !Q_stricmp( adrstr, g_recentservers.pinglist[j].adrstr ) )
 				break;
-			}
-		}
 
 		if( j < MAX_PINGREQUESTS ) {
 			if( !time ) {
@@ -898,13 +890,11 @@ static void RecentServers_SaveChanges( void ) {
 
 	return;
 
-	for( i = 0; i < g_recentservers.numfavoriteaddresses; i++ ) {
+	for( i = 0; i < g_recentservers.numfavoriteaddresses; i++ )
 		trap_Cvar_Set( va( "server%d", i + 1 ), g_recentservers.favoriteaddresses[i] );
-	}
 
-	for( ; i < MAX_RECENTSERVERS; i++ ) {
+	for( ; i < MAX_RECENTSERVERS; i++ )
 		trap_Cvar_Set( va( "server%d", i + 1 ), "" );
-	}
 }
 
 
@@ -927,32 +917,32 @@ static void RecentServers_SetType( int type ) {
 	switch( type ) {
 	default:
 	case AS_LOCAL:
-		g_recentservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_recentservers.save.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
+		g_recentservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_recentservers.serverlist = g_rs_localserverlist;
 		g_recentservers.numservers = &g_rs_numlocalservers;
 		g_recentservers.maxservers = MAX_LOCALSERVERS;
 		break;
 
 	case AS_GLOBAL:
-		g_recentservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_recentservers.save.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
+		g_recentservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_recentservers.serverlist = g_rs_globalserverlist;
 		g_recentservers.numservers = &g_rs_numglobalservers;
 		g_recentservers.maxservers = MAX_GLOBALSERVERS;
 		break;
 
 	case AS_FAVORITES:
-		g_recentservers.remove.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
 		g_recentservers.save.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
+		g_recentservers.remove.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
 		g_recentservers.serverlist = g_rs_favoriteserverlist;
 		g_recentservers.numservers = &g_rs_numfavoriteservers;
 		g_recentservers.maxservers = MAX_RECENTSERVERS;
 		break;
 
 	case AS_MPLAYER:
-		g_recentservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_recentservers.save.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
+		g_recentservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_recentservers.serverlist = g_rs_mplayerserverlist;
 		g_recentservers.numservers = &g_rs_nummplayerservers;
 		g_recentservers.maxservers = MAX_GLOBALSERVERS;
@@ -983,11 +973,9 @@ static void RecentServers_SaveToFavorites( void ) {
 	}
 
 	servernode = g_recentservers.table[g_recentservers.list.curvalue].servernode;
-	for( i = 0; i < g_rs_numfavoriteservers; i++ ) {
-		if( !Q_stricmp( g_recentservers.favoriteaddresses[i], servernode->adrstr ) ) {
+	for( i = 0; i < g_rs_numfavoriteservers; i++ )
+		if( !Q_stricmp( g_recentservers.favoriteaddresses[i], servernode->adrstr ) )
 			return;
-		}
-	}
 
 	strcpy( g_recentservers.favoriteaddresses[g_rs_numfavoriteservers], servernode->adrstr );
 	memcpy( &g_rs_favoriteserverlist[g_rs_numfavoriteservers], servernode, sizeof( rs_servernode_t ) );
@@ -1141,7 +1129,7 @@ static void RecentServers_MenuInit( void ) {
 	int			type;
 	int			y;
 	static char	statusbuffer[MAX_STATUSLENGTH];
-	static char	grname_buf[64];
+	static char	grname_buf[MAX_LEAGUELENGTH];
 
 	memset( &g_recentservers, 0, sizeof( recentservers_t ) );
 
@@ -1178,8 +1166,8 @@ static void RecentServers_MenuInit( void ) {
 
 	g_recentservers.practice.generic.type  = MTYPE_TEXT;
 	g_recentservers.practice.generic.flags = QMF_HIDDEN;
-	g_recentservers.practice.generic.x     = 546;
-	g_recentservers.practice.generic.y     = 46;
+	g_recentservers.practice.generic.x     = g_recentservers.grlogo.generic.x + g_recentservers.grlogo.width / 2;
+	g_recentservers.practice.generic.y     = g_recentservers.grlogo.generic.y + 6;
 	g_recentservers.practice.string        = "practice";
 	g_recentservers.practice.style         = UI_CENTER|UI_SMALLFONT;
 	g_recentservers.practice.color         = menu_text_color;
@@ -1466,7 +1454,7 @@ void UI_AddToRecentServers( const char *address ) {
 	char	resolved[MAX_ADDRESSLENGTH];
 
 	for( i = 0; i < MAX_RECENTSERVERS; i++ ) {
-		trap_Cvar_VariableStringBuffer( va( "ui_lastServer%d", i + 1 ), adrstr, sizeof( adrstr ) );
+		trap_Cvar_VariableStringBuffer( va( "ui_lastServer%d", i + 1 ), adrstr, MAX_ADDRESSLENGTH );
 		if( !strcmp( adrstr, address ) || !strcmp( adrstr, va( "%s:27960", address ) ) ) {
 			return;
 		}

@@ -210,9 +210,8 @@ MapVote_BuildMapList
 static void MapVote_BuildMapList( void ) {
 	if ( s_mapvote.gametype.curvalue > 4 ) {
 		s_mapvote.numMaps = UI_BuildMapListByType( s_mapvote.mapList, MAX_MAPS_LIST, mapvote_gametype_remap[4], 0 );
-	} else {
+	} else
 		s_mapvote.numMaps = UI_BuildMapListByType( s_mapvote.mapList, MAX_MAPS_LIST, mapvote_gametype_remap[s_mapvote.gametype.curvalue], 0 );
-	}
 
 	s_mapvote.page = 0;
 	s_mapvote.maxPages = s_mapvote.numMaps / MAPS_PER_PAGE;
@@ -274,23 +273,20 @@ static void MapVote_SetMapList( void ) {
 		s_mapvote.list.curvalue = s_mapvote.list.numitems - 1;
 	}
 
-	if ( s_mapvote.page == 0 || s_mapvote.maxPages == 1 ) {
+	if ( s_mapvote.page == 0 || s_mapvote.maxPages == 1 )
 		s_mapvote.up.generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-	} else {
+	else
 		s_mapvote.up.generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
-	}
 
-	if ( s_mapvote.page == s_mapvote.maxPages - 1 || s_mapvote.maxPages == 1 ) {
+	if ( s_mapvote.page == s_mapvote.maxPages - 1 || s_mapvote.maxPages == 1 )
 		s_mapvote.down.generic.flags |= ( QMF_HIDDEN | QMF_INACTIVE );
-	} else {
+	else
 		s_mapvote.down.generic.flags &= ~( QMF_HIDDEN | QMF_INACTIVE );
-	}
 
-	if ( s_mapvote.maxPages == 1 ) {
+	if ( s_mapvote.maxPages == 1 )
 		s_mapvote.arrows.generic.flags |= QMF_GRAYED;
-	} else {
+	else
 		s_mapvote.arrows.generic.flags &= ~QMF_GRAYED;
-	}
 }
 
 /*
@@ -311,8 +307,8 @@ MapVote_DoVote
 =================
 */
 static void MapVote_DoVote( void ) {
-	int			index;
 	const char	*info;
+	int			index;
 
 	index = s_mapvote.page * MAPS_PER_PAGE + s_mapvote.list.curvalue;
 	info = UI_GetArenaInfoByNumber( s_mapvote.mapList[index] );
@@ -333,7 +329,6 @@ static void MapVote_Event( void *ptr, int event ) {
 
 	switch ( ( (menucommon_s *)ptr )->id ) {
 	case ID_VOTE:
-	case ID_MAPLIST:
 		MapVote_DoVote();
 		break;
 

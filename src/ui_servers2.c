@@ -184,9 +184,6 @@ typedef struct {
 	menuframework_s		menu;
 
 	menutext_s			banner;
-	menutext_s			practice;
-	menubitmap_s		grlogo;
-	menutext_s			grname;
 
 	menulist_s			master;
 	menulist_s			gametype;
@@ -223,6 +220,11 @@ typedef struct {
 	int					refreshtime;
 	char				favoriteaddresses[MAX_FAVORITESERVERS][MAX_ADDRESSLENGTH];
 	int					numfavoriteaddresses;
+
+	menubitmap_s		grlogo;
+	menubitmap_s		grlogo_unused;
+	menutext_s			grname;
+	menutext_s			practice;
 } arenaservers_t;
 
 static arenaservers_t	g_arenaservers;
@@ -572,11 +574,9 @@ static void ArenaServers_Remove( void ) {
 	tableptr      = &g_arenaservers.table[g_arenaservers.list.curvalue];
 	servernodeptr = tableptr->servernode;
 
-	for( i = 0; i < g_arenaservers.numfavoriteaddresses; i++ ) {
-		if( !Q_stricmp( g_arenaservers.favoriteaddresses[i], servernodeptr->adrstr ) ) {
+	for( i = 0; i < g_arenaservers.numfavoriteaddresses; i++ )
+		if( !Q_stricmp( g_arenaservers.favoriteaddresses[i], servernodeptr->adrstr ) )
 			break;
-		}
-	}
 
 	if( i <= g_arenaservers.numfavoriteaddresses - 1 ) {
 		if( i < g_arenaservers.numfavoriteaddresses - 1 ) {
@@ -586,11 +586,9 @@ static void ArenaServers_Remove( void ) {
 		g_arenaservers.numfavoriteaddresses--;
 	}
 
-	for( i = 0; i < g_numfavoriteservers; i++ ) {
-		if( &g_favoriteserverlist[i] == servernodeptr ) {
+	for( i = 0; i < g_numfavoriteservers; i++ )
+		if( &g_favoriteserverlist[i] == servernodeptr )
 			break;
-		}
-	}
 
 	if( i <= g_numfavoriteservers - 1 ) {
 		if( i < g_numfavoriteservers - 1 ) {
@@ -693,11 +691,9 @@ void ArenaServers_InsertFavorites( void ) {
 	info[0] = '\0';
 	Info_SetValueForKey( info, "hostname", "No Response" );
 	for( i = 0; i < g_arenaservers.numfavoriteaddresses; i++ ) {
-		for( j = 0; j < g_numfavoriteservers; j++ ) {
-			if( !Q_stricmp( g_arenaservers.favoriteaddresses[i], g_favoriteserverlist[j].adrstr ) ) {
+		for( j = 0; j < g_numfavoriteservers; j++ )
+			if( !Q_stricmp( g_arenaservers.favoriteaddresses[i], g_favoriteserverlist[j].adrstr ) )
 				break;
-			}
-		}
 
 		if( j >= g_numfavoriteservers ) {
 			ArenaServers_Insert( g_arenaservers.favoriteaddresses[i], info, ArenaServers_MaxPing() );
@@ -743,11 +739,9 @@ void ArenaServers_LoadFavorites( void ) {
 
 		strcpy( g_arenaservers.favoriteaddresses[g_numfavoriteservers], adrstr );
 
-		for( j = 0; j < numtempitems; j++ ) {
-			if( !Q_stricmp( templist[j].adrstr, adrstr ) ) {
+		for( j = 0; j < numtempitems; j++ )
+			if( !Q_stricmp( templist[j].adrstr, adrstr ) )
 				break;
-			}
-		}
 
 		if( j < numtempitems ) {
 			memcpy( &g_favoriteserverlist[g_numfavoriteservers], &templist[j], sizeof( servernode_t ) );
@@ -835,11 +829,9 @@ static void ArenaServers_DoRefresh( void ) {
 			continue;
 		}
 
-		for( j = 0; j < MAX_PINGREQUESTS; j++ ) {
-			if( !Q_stricmp( adrstr, g_arenaservers.pinglist[j].adrstr ) ) {
+		for( j = 0; j < MAX_PINGREQUESTS; j++ )
+			if( !Q_stricmp( adrstr, g_arenaservers.pinglist[j].adrstr ) )
 				break;
-			}
-		}
 
 		if( j < MAX_PINGREQUESTS ) {
 			if( !time ) {
@@ -999,13 +991,11 @@ ArenaServers_SaveChanges
 void ArenaServers_SaveChanges( void ) {
 	int	i;
 
-	for( i = 0; i < g_arenaservers.numfavoriteaddresses; i++ ) {
+	for( i = 0; i < g_arenaservers.numfavoriteaddresses; i++ )
 		trap_Cvar_Set( va( "server%d", i + 1 ), g_arenaservers.favoriteaddresses[i] );
-	}
 
-	for( ; i < MAX_FAVORITESERVERS; i++ ) {
+	for( ; i < MAX_FAVORITESERVERS; i++ )
 		trap_Cvar_Set( va( "server%d", i + 1 ), "" );
-	}
 }
 
 
@@ -1039,32 +1029,32 @@ void ArenaServers_SetType( int type ) {
 	switch( type ) {
 	default:
 	case AS_LOCAL:
-		g_arenaservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_arenaservers.save.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
+		g_arenaservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_arenaservers.serverlist = g_localserverlist;
 		g_arenaservers.numservers = &g_numlocalservers;
 		g_arenaservers.maxservers = MAX_LOCALSERVERS;
 		break;
 
 	case AS_GLOBAL:
-		g_arenaservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_arenaservers.save.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
+		g_arenaservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_arenaservers.serverlist = g_globalserverlist;
 		g_arenaservers.numservers = &g_numglobalservers;
 		g_arenaservers.maxservers = MAX_GLOBALSERVERS;
 		break;
 
 	case AS_FAVORITES:
-		g_arenaservers.remove.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
 		g_arenaservers.save.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
+		g_arenaservers.remove.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
 		g_arenaservers.serverlist = g_favoriteserverlist;
 		g_arenaservers.numservers = &g_numfavoriteservers;
 		g_arenaservers.maxservers = MAX_FAVORITESERVERS;
 		break;
 
 	case AS_MPLAYER:
-		g_arenaservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_arenaservers.save.generic.flags &= ~(QMF_INACTIVE|QMF_HIDDEN);
+		g_arenaservers.remove.generic.flags |= (QMF_INACTIVE|QMF_HIDDEN);
 		g_arenaservers.serverlist = g_mplayerserverlist;
 		g_arenaservers.numservers = &g_nummplayerservers;
 		g_arenaservers.maxservers = MAX_GLOBALSERVERS;
@@ -1100,11 +1090,9 @@ static void ArenaServers_AddFavorite( void ) {
 	}
 
 	servernode = g_arenaservers.table[g_arenaservers.list.curvalue].servernode;
-	for( i = 0; i < g_numfavoriteservers; i++ ) {
-		if( !Q_stricmp( g_arenaservers.favoriteaddresses[i], servernode->adrstr ) ) {
+	for( i = 0; i < g_numfavoriteservers; i++ )
+		if( !Q_stricmp( g_arenaservers.favoriteaddresses[i], servernode->adrstr ) )
 			return;
-		}
-	}
 
 	strcpy( g_arenaservers.favoriteaddresses[g_numfavoriteservers], servernode->adrstr );
 	memcpy( &g_favoriteserverlist[g_numfavoriteservers], servernode, sizeof( servernode_t ) );
@@ -1257,7 +1245,7 @@ static void ArenaServers_MenuInit( void ) {
 	int			type;
 	int			y;
 	static char	statusbuffer[MAX_STATUSLENGTH];
-	static char	grname_buf[64];
+	static char	grname_buf[MAX_LEAGUELENGTH];
 
 	memset( &g_arenaservers, 0, sizeof( arenaservers_t ) );
 
@@ -1294,8 +1282,8 @@ static void ArenaServers_MenuInit( void ) {
 
 	g_arenaservers.practice.generic.type  = MTYPE_TEXT;
 	g_arenaservers.practice.generic.flags = QMF_HIDDEN;
-	g_arenaservers.practice.generic.x     = 546;
-	g_arenaservers.practice.generic.y     = 46;
+	g_arenaservers.practice.generic.x     = g_arenaservers.grlogo.generic.x + g_arenaservers.grlogo.width / 2;
+	g_arenaservers.practice.generic.y     = g_arenaservers.grlogo.generic.y + 6;
 	g_arenaservers.practice.string        = "practice";
 	g_arenaservers.practice.style         = UI_CENTER|UI_SMALLFONT;
 	g_arenaservers.practice.color         = menu_text_color;

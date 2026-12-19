@@ -952,10 +952,10 @@ sfxHandle_t ScrollList_Key( menulist_s *l, int key )
 					index = column * l->height + cursory;
 					if (l->top + index < l->numitems)
 					{
-						delta = uis.realtime - clickTime;
-						clickTime = uis.realtime;
 						l->oldvalue = l->curvalue;
 						l->curvalue = l->top + index;
+						delta = uis.realtime - clickTime;
+						clickTime = uis.realtime;
 
 						if (l->oldvalue != l->curvalue)
 						{
@@ -1220,6 +1220,8 @@ void ScrollList_Draw( menulist_s *l )
 	float*		color;
 	qboolean	hasfocus;
 	int			style;
+	int			charwidth = SMALLCHAR_WIDTH;
+	int			charheight = SMALLCHAR_HEIGHT;
 
 	hasfocus = (l->generic.parent->cursor == l->generic.menuPosition);
 
@@ -1235,10 +1237,10 @@ void ScrollList_Draw( menulist_s *l )
 			{
 				u = x - 2;
 				if( l->generic.flags & QMF_CENTER_JUSTIFY ) {
-					u -= (l->width * SMALLCHAR_WIDTH) / 2 + 1;
+					u -= (l->width * charwidth) / 2 + 1;
 				}
 
-				UI_FillRect(u,y,l->width*SMALLCHAR_WIDTH,SMALLCHAR_HEIGHT+2,listbar_color);
+				UI_FillRect(u,y,l->width*charwidth,charheight+2,listbar_color);
 				color = text_color_highlight;
 
 				if (hasfocus)
@@ -1262,9 +1264,9 @@ void ScrollList_Draw( menulist_s *l )
 				style,
 				color);
 
-			y += SMALLCHAR_HEIGHT;
+			y += charheight;
 		}
-		x += (l->width + l->seperation) * SMALLCHAR_WIDTH;
+		x += (l->width + l->seperation) * charwidth;
 	}
 }
 
